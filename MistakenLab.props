@@ -24,8 +24,8 @@
 
     <Copyright>Copyright © $(Authors) 2026 - $([System.DateTime]::Now.ToString("yyyy"))</Copyright>
     <RepositoryType>Git</RepositoryType>
-    <RepositoryUrl>https://github.com/galaxy119/EXILED</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/galaxy119/EXILED</PackageProjectUrl>
+    <RepositoryUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</RepositoryUrl>
+    <PackageProjectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</PackageProjectUrl>
     <PackageLicenseExpression>CC-BY-SA-3.0</PackageLicenseExpression>
   </PropertyGroup>
 
