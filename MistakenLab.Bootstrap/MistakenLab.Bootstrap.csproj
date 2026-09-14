@@ -17,7 +17,6 @@
   <ItemGroup>
     <Reference Include="Assembly-CSharp" Publicize="true" Private="false" />
     <Reference Include="UnityEngine.CoreModule" Private="false" />
-    <Reference Include="NorthwoodLib" Private="false" />
   </ItemGroup>
 
 </Project>

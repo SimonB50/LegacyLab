@@ -1,24 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
-  <PropertyGroup Condition="$(BaseProperties) == '' OR $(BaseProperties) == 'true'">
-    <Authors>Mistaken Development</Authors>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="$(BuildProperties) == '' OR $(BuildProperties) == 'true'">
-    <TargetFramework>net48</TargetFramework>
-    <LangVersion>9.0</LangVersion>
-    <PlatformTarget>x64</PlatformTarget>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>$(MSBuildThisFileDirectory)\bin\$(Configuration)\</OutputPath>
-  </PropertyGroup>
-
   <PropertyGroup>
     <!-- This is the global version and is used for all projects that don't have a version -->
     <Version Condition="$(Version) == ''">1.0.0</Version>
+    <MajorVersion>5</MajorVersion>
 
     <HarmonyVersion>2.2.2</HarmonyVersion>
-    <YamlDotNetVersion>18.1.0</YamlDotNetVersion>
+    <YamlDotNetVersion>9.1.4</YamlDotNetVersion>
     <StyleCopVersion>1.1.118</StyleCopVersion>
     <SemanticVersioningVersion>3.0.0</SemanticVersioningVersion>
 
@@ -27,6 +16,28 @@
     <RepositoryUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</RepositoryUrl>
     <PackageProjectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</PackageProjectUrl>
     <PackageLicenseExpression>CC-BY-SA-3.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(BaseProperties) == '' OR $(BaseProperties) == 'true'">
+    <Authors>Mistaken Development</Authors>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MajorVersion) == '5'">
+    <TargetFramework>net35</TargetFramework>
+    <DefineConstants>$(DefineConstants);SERVER_IS_5</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MajorVersion) == '13'">
+    <TargetFramework>net472</TargetFramework>
+    <DefineConstants>$(DefineConstants);SERVER_IS_13</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(BuildProperties) == '' OR $(BuildProperties) == 'true'">
+    <LangVersion>9.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)\bin\$(Configuration)\</OutputPath>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

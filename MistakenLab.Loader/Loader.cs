@@ -14,7 +14,8 @@ namespace MistakenLab.Loader
         /// <param name="dependencies">The dependencies that could have been loaded by MistakenLib.Bootstrap.</param>
         public static void Run(Assembly[] dependencies = null)
         {
-            ServerConsole.AddLog($"Welcome to MistakenLab", ConsoleColor.Green);
+            Utils.Console.AddLog("Welcome to MistakenLab", ConsoleColor.Green);
+            Utils.Console.AddLog($"Game version: {Utils.Version.Get()}", ConsoleColor.Green);
         }
     }
 }
