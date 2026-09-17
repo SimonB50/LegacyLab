@@ -42,11 +42,11 @@ namespace MistakenLab.Bootstrap
                     return;
                 }
 
-                /*if (!File.Exists(Path.Combine(dependenciesPath, "MistakenLab.API.dll")))
+                if (!File.Exists(Path.Combine(dependenciesPath, "MistakenLab.API.dll")))
                 {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] MistakenLab.API.dll was not found, MistakenLab won't be loaded!", ConsoleColor.DarkRed);
+                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] MistakenLab.API.dll was not found, MistakenLab won't be loaded!");
                     return;
-                }*/
+                }
 
                 if (!File.Exists(Path.Combine(dependenciesPath, "YamlDotNet.dll")))
                 {
@@ -63,7 +63,7 @@ namespace MistakenLab.Bootstrap
                         {
                             new[]
                             {
-                                // Assembly.Load(File.ReadAllBytes(Path.Combine(dependenciesPath, "MistakenLab.API.dll"))),
+                                Assembly.Load(File.ReadAllBytes(Path.Combine(dependenciesPath, "MistakenLab.API.dll"))),
                                 Assembly.Load(File.ReadAllBytes(Path.Combine(dependenciesPath, "YamlDotNet.dll"))),
                             },
                         });

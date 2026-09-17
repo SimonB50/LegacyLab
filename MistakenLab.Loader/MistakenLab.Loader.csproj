@@ -12,6 +12,10 @@
   <Import Project="../MistakenLab.props" />
 
   <ItemGroup>
+    <ProjectReference Include="../MistakenLab.API/MistakenLab.API.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="StyleCop.Analyzers" Version="$(StyleCopVersion)" IncludeAssets="All" PrivateAssets="All" />
   </ItemGroup>
 

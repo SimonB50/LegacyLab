@@ -1,15 +1,15 @@
-﻿namespace MistakenLab.Loader.Utils
+﻿namespace MistakenLab.API.Features
 {
     /// <summary>
     /// Utilities for interacting with game version.
     /// </summary>
-    public static class Version
+    public static class GameInfo
     {
         /// <summary>
         /// Get server's current version.
         /// </summary>
         /// <returns>Version of the server.</returns>
-        public static string Get()
+        public static string GetVersion()
         {
 #if SERVER_IS_5
             return UnityEngine.Object.FindObjectOfType<CustomNetworkManager>().CompatibleVersions[0];
