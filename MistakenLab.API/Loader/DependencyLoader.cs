@@ -19,6 +19,11 @@ public static class DependencyLoader
         {
             try
             {
+                string name = AssemblyName.GetAssemblyName(file.FullName).Name;
+
+                if (AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == name))
+                    continue;
+
                 Assembly assembly = Assembly.Load(File.ReadAllBytes(file.FullName));
                 Dependencies.Add(assembly);
                 ConsoleLogger.Info($"Loaded dependency: {assembly.GetName().Name}");

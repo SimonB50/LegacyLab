@@ -17,10 +17,8 @@ public static class PluginLoader
     public static void LoadAll()
     {
         DependencyLoader.LoadFrom(PathManager.GlobalDependencies);
-        DependencyLoader.LoadFrom(PathManager.PortDependencies);
 
         LoadFrom(PathManager.GlobalPlugins);
-        LoadFrom(PathManager.PortPlugins);
 
         foreach (Plugin plugin in Plugins.Keys.OrderBy(p => p.Priority))
             EnablePlugin(plugin);

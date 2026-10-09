@@ -7,7 +7,23 @@ namespace MistakenLab.API.Events;
 
 public abstract partial class EventModule
 {
-    public void RegisterAll() => EventManager.RegisterHandler(this);
+    private static readonly List<EventModule> Modules = new List<EventModule>();
 
-    public void UnregisterAll() => EventManager.UnregisterHandler(this);
+    protected EventModule() => Modules.Add(this);
+
+    public static void RegisterAll()
+    {
+        foreach (EventModule module in Modules)
+        {
+            EventManager.RegisterHandler(module);
+        }
+    }
+
+    public static void UnregisterAll()
+    {
+        foreach (EventModule module in Modules)
+        {
+            EventManager.UnregisterHandler(module);
+        }
+    }
 }

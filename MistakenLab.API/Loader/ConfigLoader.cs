@@ -22,18 +22,9 @@ public static class ConfigLoader
 
     public static void LoadConfig<TConfig>(Plugin<TConfig> plugin) where TConfig : class, new()
     {
-        FileInfo portConfig = new(Path.Combine(PathManager.PortConfigs.FullName, plugin.ConfigName));
         FileInfo globalConfig = new(Path.Combine(PathManager.GlobalConfigs.FullName, plugin.ConfigName));
 
-        if (!portConfig.Exists && !globalConfig.Exists)
-        {
-            plugin.Config = new TConfig();
-            Save(plugin.Config, portConfig.FullName);
-            ConsoleLogger.Info($"[Config] Created default config for '{plugin.Name}' at {portConfig.FullName}");
-            return;
-        }
-
-        FileInfo target = portConfig.Exists ? portConfig : globalConfig;
+        FileInfo target = globalConfig;
 
         try
         {

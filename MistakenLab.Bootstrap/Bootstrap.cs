@@ -2,21 +2,26 @@ namespace MistakenLab.Bootstrap
 {
     using System;
     using System.IO;
+    using System.Linq;
     using System.Reflection;
+    using System.Runtime.CompilerServices;
+
+    using MistakenLab.API.Loader;
+    using MistakenLab.API.Loader.Plugin;
 
     /// <summary>
     /// The assembly loader class for MistakenLab.
     /// </summary>
     public sealed class Bootstrap
     {
+        private const string ApiDllName = "MistakenLab.API.dll";
+        private const string YamlDllName = "YamlDotNet.dll";
+
         /// <summary>
         /// Gets a value indicating whether MistakenLab has already been loaded or not.
         /// </summary>
         public static bool IsLoaded { get; private set; }
 
-        /// <summary>
-        /// Internally called loading method.
-        /// </summary>
         public static void Load()
         {
             if (IsLoaded)
@@ -30,43 +35,43 @@ namespace MistakenLab.Bootstrap
                 ServerConsole.AddLog("[MistakenLab.Bootstrap] MistakenLab is loading...");
 
                 string rootPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MistakenLab");
+                string globalPath = Path.Combine(rootPath, "global");
+                string dependenciesPath = Path.Combine(globalPath, "dependencies");
 
-                string dependenciesPath = Path.Combine(Path.Combine(rootPath, "Plugins"), "dependencies");
+                Directory.CreateDirectory(rootPath);
+                Directory.CreateDirectory(globalPath);
+                Directory.CreateDirectory(Path.Combine(globalPath, "plugins"));
+                Directory.CreateDirectory(dependenciesPath);
+                Directory.CreateDirectory(Path.Combine(globalPath, "configs"));
 
-                if (!Directory.Exists(rootPath))
-                    Directory.CreateDirectory(rootPath);
+                string apiPath = Path.Combine(dependenciesPath, ApiDllName);
+                string yamlPath = Path.Combine(dependenciesPath, YamlDllName);
 
-                if (!File.Exists(Path.Combine(rootPath, "MistakenLab.Loader.dll")))
+                if (!File.Exists(apiPath))
                 {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] MistakenLab.Loader.dll was not found, MistakenLab won't be loaded!");
+                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {ApiDllName} was not found, MistakenLab won't be loaded!");
                     return;
                 }
 
-                if (!File.Exists(Path.Combine(dependenciesPath, "MistakenLab.API.dll")))
+                if (!File.Exists(yamlPath))
                 {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] MistakenLab.API.dll was not found, MistakenLab won't be loaded!");
+                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {YamlDllName} was not found, MistakenLab won't be loaded!");
                     return;
                 }
 
-                if (!File.Exists(Path.Combine(dependenciesPath, "YamlDotNet.dll")))
+                Assembly[] preloaded =
                 {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] YamlDotNet.dll was not found, MistakenLab won't be loaded!");
-                    return;
-                }
+                    Assembly.Load(File.ReadAllBytes(yamlPath)),
+                    Assembly.Load(File.ReadAllBytes(apiPath)),
+                };
 
-                Assembly.Load(File.ReadAllBytes(Path.Combine(rootPath, "MistakenLab.Loader.dll")))
-                    .GetType("MistakenLab.Loader.Loader")
-                    .GetMethod("Run")
-                    ?.Invoke(
-                        null,
-                        new object[]
-                        {
-                            new[]
-                            {
-                                Assembly.Load(File.ReadAllBytes(Path.Combine(dependenciesPath, "MistakenLab.API.dll"))),
-                                Assembly.Load(File.ReadAllBytes(Path.Combine(dependenciesPath, "YamlDotNet.dll"))),
-                            },
-                        });
+                AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>
+                {
+                    string requested = new AssemblyName(args.Name).Name;
+                    return preloaded.FirstOrDefault(a => a.GetName().Name == requested);
+                };
+
+                InitializeApi();
 
                 IsLoaded = true;
             }
@@ -74,6 +79,13 @@ namespace MistakenLab.Bootstrap
             {
                 ServerConsole.AddLog($"[MistakenLab.Bootstrap] MistakenLab loading error: {exception}");
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void InitializeApi()
+        {
+            PathManager.Initialize();
+            PluginLoader.LoadAll();
         }
     }
 }
