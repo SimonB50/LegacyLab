@@ -41,6 +41,9 @@ public static class WaitingForPlayersPatch
     public static void OnWaitingForPlayers()
     {
         ConsoleLogger.Info("We are so back!");
+
+        // Cache clear??
+        Features.Wrappers.Player.Initialize();
         ServerEvents.OnWaitingForPlayers();
     }
 }

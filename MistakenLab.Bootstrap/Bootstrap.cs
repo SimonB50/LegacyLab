@@ -94,8 +94,8 @@ namespace MistakenLab.Bootstrap
         private static void InitializeApi()
         {
             PathManager.Initialize();
-            PluginLoader.LoadAll();
             HarmonyManager.Initialize();
+            PluginLoader.LoadAll();
         }
     }
 }

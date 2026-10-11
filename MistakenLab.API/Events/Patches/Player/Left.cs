@@ -13,6 +13,10 @@ public class LeftPatch
         if (player == null)
             return;
 
-        PlayerEvents.OnPlayerLeft(new PlayerLeftEventArgs(Features.Wrappers.Player.Get(player)));
+        var wrapper = Features.Wrappers.Player.Get(player);
+        PlayerEvents.OnPlayerLeft(new PlayerLeftEventArgs(wrapper));
+
+        // Simon dał tutaj memory leak bo nigdy nie usuwał gracza z cache
+        Features.Wrappers.Player.Remove(player);
     }
 }

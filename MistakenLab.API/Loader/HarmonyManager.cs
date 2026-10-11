@@ -18,7 +18,7 @@ public class HarmonyManager
         }
         catch (Exception e)
         {
-            ConsoleLogger.Error($"Error on patch harmony: {e.Data} -- {e.StackTrace}");
+            ConsoleLogger.Error($"Error on patch harmony: {e.Message} -- {e.StackTrace}");
         }
     }
 }

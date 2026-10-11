@@ -146,6 +146,10 @@ public class Player
         return player;
     }
 
+    public static Player Get(int id) => IdsCache.TryGetValue(id, out Player player) ? player : null;
+
+    public static Player Get(string userId) => UserIdsCache.TryGetValue(userId, out Player player) ? player : null;
+
     public static void Remove(GameObject go)
     {
         if (!Dictionary.TryGetValue(go, out Player player))
