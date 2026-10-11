@@ -1,0 +1,46 @@
+﻿using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+
+using MistakenLab.API.Features;
+
+namespace MistakenLab.API.Events.Patches.Server;
+
+[HarmonyPatch]
+public static class WaitingForPlayersPatch
+{
+    [HarmonyTargetMethod]
+    public static MethodBase TargetMethod()
+    {
+        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "Init");
+        return AccessTools.EnumeratorMoveNext(originalInit);
+    }
+
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        bool injected = false;
+        foreach (CodeInstruction instruction in instructions)
+        {
+            if (!injected && instruction.opcode == OpCodes.Ldstr && instruction.operand is string str && str == "Waiting for players..")
+            {
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(WaitingForPlayersPatch), nameof(OnWaitingForPlayers)));
+                injected = true;
+            }
+
+            yield return instruction;
+        }
+
+        if (!injected)
+        {
+            ConsoleLogger.Error("[HarmonyPatch] Failed to patch WaitingForPlayers server event.");
+        }
+    }
+
+    public static void OnWaitingForPlayers()
+    {
+        ConsoleLogger.Info("We are so back!");
+        ServerEvents.OnWaitingForPlayers();
+    }
+}

@@ -16,6 +16,7 @@ namespace MistakenLab.Bootstrap
     {
         private const string ApiDllName = "MistakenLab.API.dll";
         private const string YamlDllName = "YamlDotNet.dll";
+        private const string HarmonyDllName = "0Harmony.dll";
 
         /// <summary>
         /// Gets a value indicating whether MistakenLab has already been loaded or not.
@@ -46,6 +47,7 @@ namespace MistakenLab.Bootstrap
 
                 string apiPath = Path.Combine(dependenciesPath, ApiDllName);
                 string yamlPath = Path.Combine(dependenciesPath, YamlDllName);
+                string harmonyPath = Path.Combine(dependenciesPath, HarmonyDllName);
 
                 if (!File.Exists(apiPath))
                 {
@@ -59,9 +61,16 @@ namespace MistakenLab.Bootstrap
                     return;
                 }
 
+                if (!File.Exists(harmonyPath))
+                {
+                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {HarmonyDllName} was not found, MistakenLab won't be loaded!");
+                    return;
+                }
+
                 Assembly[] preloaded =
                 {
                     Assembly.Load(File.ReadAllBytes(yamlPath)),
+                    Assembly.Load(File.ReadAllBytes(harmonyPath)),
                     Assembly.Load(File.ReadAllBytes(apiPath)),
                 };
 
@@ -86,6 +95,7 @@ namespace MistakenLab.Bootstrap
         {
             PathManager.Initialize();
             PluginLoader.LoadAll();
+            HarmonyManager.Initialize();
         }
     }
 }
