@@ -6,10 +6,10 @@ namespace MistakenLab.API.Events;
 
 public class PlayerEvents
 {
-    public static Action<PlayerJoinedEventArgs> PlayerJoined;
-    public static Action<PlayerLeftEventArgs> PlayerLeft;
-    public static Action<PlayerBanningEventArgs> PlayerBanning;
-    public static Action<PlayerBannedEventArgs> PlayerBanned;
+    public static event Action<PlayerJoinedEventArgs> PlayerJoined;
+    public static event Action<PlayerLeftEventArgs> PlayerLeft;
+    public static event Action<PlayerBanningEventArgs> PlayerBanning;
+    public static event Action<PlayerBannedEventArgs> PlayerBanned;
 
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 

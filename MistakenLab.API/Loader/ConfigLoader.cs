@@ -28,6 +28,14 @@ public static class ConfigLoader
 
         try
         {
+            if (!target.Exists)
+            {
+                plugin.Config = new TConfig();
+                Save(plugin.Config, target.FullName);
+                ConsoleLogger.Info($"[Config] Generated default config for '{plugin.Name}' at {target.FullName}");
+                return;
+            }
+
             string content = File.ReadAllText(target.FullName);
             plugin.Config = Deserializer.Deserialize<TConfig>(content) ?? new TConfig();
 
@@ -46,6 +54,10 @@ public static class ConfigLoader
     {
         try
         {
+            string dir = Path.GetDirectoryName(path);
+            if(!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
             File.WriteAllText(path, Serializer.Serialize(config));
         }
         catch (Exception e)

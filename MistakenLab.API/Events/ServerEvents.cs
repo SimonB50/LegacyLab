@@ -7,7 +7,7 @@ namespace MistakenLab.API.Events;
 
 public class ServerEvents
 {
-    public static Action WaitingForPlayers;
+    public static event Action WaitingForPlayers;
 
     public static void OnWaitingForPlayers() => WaitingForPlayers?.Invoke();
 }

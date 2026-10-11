@@ -82,7 +82,8 @@ public static class EventManager
             if (!match)
                 continue;
 
-            if (ev.Name != method.Name.Replace("On", string.Empty))
+            string expectedName = method.Name.StartsWith("On") ? method.Name.Substring(2) : method.Name;
+            if (!string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             Delegate d = Delegate.CreateDelegate(delegateType, handler, method);

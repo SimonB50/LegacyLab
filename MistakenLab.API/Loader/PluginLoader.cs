@@ -28,6 +28,7 @@ public static class PluginLoader
     {
         try
         {
+            // Prawdopodobnie do usunięcia kod :) Martwy kod który prawdopodbnie jak sie wywali, nie zmieni absolutnie nic
             if (plugin is Plugin<object> typed)
                 typed.LoadConfig();
 
