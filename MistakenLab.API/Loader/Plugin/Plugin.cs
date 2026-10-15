@@ -19,6 +19,12 @@ public abstract class Plugin
 
     public virtual LoadPriority Priority { get; set; } = LoadPriority.Medium;
 
+    /// <summary>
+    /// Gets a value indicating whether the plugin should be enabled.
+    /// Checked by the loader after config is loaded. Defaults to <see langword="true"/>.
+    /// </summary>
+    public virtual bool IsEnabled { get; } = true;
+
     public abstract void OnEnabled();
 
     public abstract void OnDisabled();

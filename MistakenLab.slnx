@@ -2,4 +2,5 @@
   <Project Path="MistakenLab.API/MistakenLab.API.csproj" />
   <Project Path="MistakenLab.Bootstrap/MistakenLab.Bootstrap.csproj" />
   <Project Path="MistakenLab.Patcher/MistakenLab.Patcher.csproj" />
+  <Project Path="MistakenLab.ExamplePlugin/MistakenLab.ExamplePlugin.csproj" />
 </Solution>

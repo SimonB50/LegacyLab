@@ -43,6 +43,12 @@ public static class PluginLoader
                 method.Invoke(null, new object[] { plugin });
             }
 
+            if (!plugin.IsEnabled)
+            {
+                ConsoleLogger.Info($"Skipped: {plugin.Name} (disabled via config)");
+                return;
+            }
+
             plugin.OnEnabled();
             ConsoleLogger.Info($"Enabled: {plugin.Name}");
         }
