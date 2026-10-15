@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
+
+using MistakenLab.API.Features.Enums;
 
 using RemoteAdmin;
 
@@ -57,7 +60,7 @@ public class Player
 #if SERVER_IS_5
         get => QueryProcessor != null ? QueryProcessor.playerID : -1;
         set { if (QueryProcessor != null) QueryProcessor.playerID = value; }
-#elif SERVER_IS_6 || SERVER_IS_13
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_13
         get => QueryProcessor != null ? QueryProcessor.PlayerId : -1;
         set { if (QueryProcessor != null) QueryProcessor.PlayerId = value; }
 #endif
@@ -121,25 +124,45 @@ public class Player
 
     public void SetHP(int amount) => PlayerStats?.SetHPAmount(amount);
 
-    public void Hurt(float amount, string damageType = "WORLD", string attacker = "Server")
+    public void Hurt(float amount, DamageType damageType = null, Player attacker = null)
     {
+        if (damageType == null)
+            damageType = DamageType.None;
+        if (attacker == null)
+            attacker = this;
 #if SERVER_IS_5
-        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker, damageType), GameObject);
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
-        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker, damageType, -1), GameObject);
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
+#elif SERVER_IS_7
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
 #endif
     }
 
-    public void Kill(string reason = "Server")
+    public void Kill(DamageType damageType = null)
     {
+        if (damageType == null)
+            damageType = DamageType.None;
 #if SERVER_IS_5
-        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, reason, "SUICIDE"), GameObject);
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
-        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, reason, "SUICIDE", -1), GameObject);
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
+#elif SERVER_IS_7
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
 #endif
     }
 
-    public void Ban(string reason, int duration) => PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
+    public void Ban(string reason, int duration, Player issuer = null) {
+#if SERVER_IS_7
+        if (issuer == null)
+            issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
+#endif
+#if SERVER_IS_5 || SERVER_IS_6
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
+#elif SERVER_IS_7
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer.Nickname);
+#endif
+    }
 
     public void Kick(string reason) => Connection?.Disconnect();
 

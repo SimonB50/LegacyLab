@@ -30,14 +30,10 @@
     <Reference Include="UnityEngine.CoreModule" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
-    <Reference Condition="$(MajorVersion) == '5' Or $(MajorVersion) == '6'" Include="UnityEngine.Networking" Private="false">
+    <Reference Condition="$(MajorVersion) == '5' Or $(MajorVersion) == '6' Or $(MajorVersion) == '7'" Include="UnityEngine.Networking" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.Networking.dll</HintPath>
     </Reference>
     <Reference Include="System.ComponentModel.DataAnnotations" Private="false" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Features\Plugins\" />
   </ItemGroup>
 
 </Project>

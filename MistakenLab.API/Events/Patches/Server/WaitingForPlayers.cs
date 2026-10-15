@@ -15,7 +15,7 @@ public static class WaitingForPlayersPatch
     {
 #if SERVER_IS_5
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "Init");
-#elif SERVER_IS_6
+#elif SERVER_IS_6 || SERVER_IS_7
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "_Init");
 #elif SERVER_IS_13
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "Init");

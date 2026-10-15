@@ -1,4 +1,4 @@
-namespace MistakenLab.API.Features
+﻿namespace MistakenLab.API.Features
 {
     /// <summary>
     /// Utilities for interacting with game version.
@@ -13,6 +13,8 @@ namespace MistakenLab.API.Features
         {
 #if SERVER_IS_5 || SERVER_IS_6
             return UnityEngine.Object.FindObjectOfType<CustomNetworkManager>().CompatibleVersions[0];
+#elif SERVER_IS_7
+            return CustomNetworkManager.CompatibleVersions[0];
 #elif SERVER_IS_13
             return GameCore.Version.VersionString;
 #endif
