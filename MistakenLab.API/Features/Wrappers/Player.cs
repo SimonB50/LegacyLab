@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 using RemoteAdmin;
 
@@ -54,8 +54,13 @@ public class Player
 
     public int Id
     {
+#if SERVER_IS_5
         get => QueryProcessor != null ? QueryProcessor.playerID : -1;
         set { if (QueryProcessor != null) QueryProcessor.playerID = value; }
+#elif SERVER_IS_6 || SERVER_IS_13
+        get => QueryProcessor != null ? QueryProcessor.PlayerId : -1;
+        set { if (QueryProcessor != null) QueryProcessor.PlayerId = value; }
+#endif
     }
 
     public string UserId
@@ -118,12 +123,20 @@ public class Player
 
     public void Hurt(float amount, string damageType = "WORLD", string attacker = "Server")
     {
+#if SERVER_IS_5
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker, damageType), GameObject);
+#elif SERVER_IS_6
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker, damageType, -1), GameObject);
+#endif
     }
 
     public void Kill(string reason = "Server")
     {
+#if SERVER_IS_5
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, reason, "SUICIDE"), GameObject);
+#elif SERVER_IS_6
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, reason, "SUICIDE", -1), GameObject);
+#endif
     }
 
     public void Ban(string reason, int duration) => PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);

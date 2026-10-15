@@ -1,4 +1,4 @@
-﻿namespace MistakenLab.API.Features
+namespace MistakenLab.API.Features
 {
     using System;
 
@@ -16,7 +16,7 @@
         /// <param name="color">Message color, only applicable on versions where it's supported.</param>
         public static void AddLog(string message, ConsoleColor color = ConsoleColor.Gray)
         {
-#if SERVER_IS_5
+#if SERVER_IS_5 || SERVER_IS_6
             ServerConsole.AddLog($"{message} LOGTYPE-{(int)color}");
 #elif SERVER_IS_13
             ServerConsole.AddLog(message, color);
