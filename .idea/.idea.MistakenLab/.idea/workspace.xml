@@ -14,14 +14,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Enums/DamageType.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Directory.Build.targets" beforeDir="false" afterPath="$PROJECT_DIR$/Directory.Build.targets" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.props" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.props" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Enums/DamageType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -29,8 +23,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="5" />
-    <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
+    <option name="cachedIndexableFilesCount" value="10" />
   </component>
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
@@ -80,61 +73,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="6.545728407426719E-187" />
-      <entry key="MS500" value="5.796843775923302E-38" />
-      <entry key="S2" value="4.90704333962108E-10" />
-      <entry key="S5" value="1.9324996751592617E-4" />
-      <entry key="S10" value="0.01760939450082085" />
-      <entry key="S30" value="0.992062554816588" />
-      <entry key="S60" value="4.261822902729251" />
-      <entry key="M2" value="10.489314297454415" />
-      <entry key="M5" value="24.953468218888247" />
-      <entry key="M10" value="50.224373501235" />
-      <entry key="M15" value="74.32581490728947" />
-      <entry key="M30" value="131.69334814811663" />
-      <entry key="H1" value="214.26862854233008" />
-      <entry key="H2" value="327.7736976610689" />
-      <entry key="H4" value="469.2630819594713" />
-      <entry key="D1" value="806.9551535394168" />
-      <entry key="W1" value="924.3276407217966" />
+      <entry key="MS100" value="1.0139430071898887" />
+      <entry key="MS500" value="1.6600515246909855" />
+      <entry key="S2" value="4.064272205161455" />
+      <entry key="S5" value="6.755961538774164" />
+      <entry key="S10" value="9.06110818403647" />
+      <entry key="S30" value="11.87273750907327" />
+      <entry key="S60" value="12.872677495573933" />
+      <entry key="M2" value="14.029218261484138" />
+      <entry key="M5" value="21.81678765951637" />
+      <entry key="M10" value="42.42058599270313" />
+      <entry key="M15" value="64.91328781850848" />
+      <entry key="M30" value="123.04217361235081" />
+      <entry key="H1" value="208.9888441490432" />
+      <entry key="H2" value="326.6858760016104" />
+      <entry key="H4" value="472.33785797843774" />
+      <entry key="D1" value="817.793773517397" />
+      <entry key="W1" value="937.8094731003009" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000000000001081" />
-      <entry key="S5" value="1.0000073985373399" />
-      <entry key="S10" value="1.0038734138932335" />
-      <entry key="S30" value="1.4496105184372303" />
-      <entry key="S60" value="2.8806255944867125" />
-      <entry key="M2" value="5.115653901841424" />
-      <entry key="M5" value="9.114391614315826" />
-      <entry key="M10" value="14.600847970014534" />
-      <entry key="M15" value="18.908738435280426" />
-      <entry key="M30" value="27.319154873461855" />
-      <entry key="H1" value="38.98693835700708" />
-      <entry key="H2" value="59.0705685991108" />
-      <entry key="H4" value="90.68156011286206" />
-      <entry key="D1" value="176.1519293588109" />
-      <entry key="W1" value="206.21053349667332" />
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="3.140051001169298E-295" />
+      <entry key="S2" value="2.367195766726939E-74" />
+      <entry key="S5" value="3.5456583294862E-30" />
+      <entry key="S10" value="1.8902784701072822E-15" />
+      <entry key="S30" value="1.7900573423334733E-5" />
+      <entry key="S60" value="0.010122659322649531" />
+      <entry key="M2" value="0.30325296629741527" />
+      <entry key="M5" value="2.943670841426344" />
+      <entry key="M10" value="8.297721599267323" />
+      <entry key="M15" value="12.973278502064295" />
+      <entry key="M30" value="22.628765073230564" />
+      <entry key="H1" value="35.48264025879414" />
+      <entry key="H2" value="56.35332551596779" />
+      <entry key="H4" value="88.5713333215831" />
+      <entry key="D1" value="175.4620116382662" />
+      <entry key="W1" value="206.09496143974528" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.0012708416557050126" />
-      <entry key="MS500" value="0.2635228558226844" />
-      <entry key="S2" value="0.7164808256759305" />
-      <entry key="S5" value="0.8753459684811357" />
-      <entry key="S10" value="0.9558752314771846" />
-      <entry key="S30" value="2.377050533924832" />
-      <entry key="S60" value="7.050006604716335" />
-      <entry key="M2" value="15.511023734665912" />
-      <entry key="M5" value="33.98951546648787" />
-      <entry key="M10" value="64.75485647554629" />
-      <entry key="M15" value="93.17102204247065" />
-      <entry key="M30" value="158.96492900825027" />
-      <entry key="H1" value="253.22221733079064" />
-      <entry key="H2" value="386.8205247276671" />
-      <entry key="H4" value="559.9277268700997" />
-      <entry key="D1" value="983.1021238925255" />
-      <entry key="W1" value="1130.5373603604262" />
+      <entry key="MS100" value="0.979498420833261" />
+      <entry key="MS500" value="1.6496034942184674" />
+      <entry key="S2" value="4.057708149699528" />
+      <entry key="S5" value="6.751258771843368" />
+      <entry key="S10" value="9.057709651632742" />
+      <entry key="S30" value="11.871148426947334" />
+      <entry key="S60" value="12.881585031778195" />
+      <entry key="M2" value="14.326432408109063" />
+      <entry key="M5" value="24.734961371342308" />
+      <entry key="M10" value="50.67822063972312" />
+      <entry key="M15" value="77.8429117811769" />
+      <entry key="M30" value="145.63149959949732" />
+      <entry key="H1" value="244.44111590124038" />
+      <entry key="H2" value="383.0165438228628" />
+      <entry key="H4" value="560.8926655893405" />
+      <entry key="D1" value="993.2508448825488" />
+      <entry key="W1" value="1143.903621039573" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -225,7 +218,8 @@
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
     <MESSAGE value="Project setup" />
-    <option name="LAST_COMMIT_MESSAGE" value="Project setup" />
+    <MESSAGE value="Added experimental support for SCP:SL v7" />
+    <option name="LAST_COMMIT_MESSAGE" value="Added experimental support for SCP:SL v7" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
