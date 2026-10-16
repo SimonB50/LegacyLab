@@ -97,6 +97,8 @@ namespace MistakenLab.Patcher
                 module.Write(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)), "Assembly-CSharp-MistakenLab.dll"));
 
                 Console.WriteLine("Patching completed successfully!");
+
+                Environment.Exit(0);
             }
             catch (Exception exception)
             {

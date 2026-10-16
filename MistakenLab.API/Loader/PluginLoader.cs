@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 
 using MistakenLab.API.Features;
-using MistakenLab.API.Loader;
 
 namespace MistakenLab.API.Loader.Plugin;
 
