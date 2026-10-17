@@ -14,13 +14,21 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/RemoteAdminHooks.cs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Banning.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Banning.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banned.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banned.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Joined.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Joined.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Left.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Left.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/RemoteAdminHooks.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/ConsoleLogger.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/ConsoleLogger.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.props" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.props" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -28,7 +36,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="9" />
+    <option name="cachedIndexableFilesCount" value="10" />
   </component>
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
@@ -39,18 +47,61 @@
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="HighlightingSettingsPerFile">
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/15/5e4b0b58/CustomNetworkManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/88/303e2724/QueryProcessor.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/95/be01e822/BanPlayer.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/a1/1d165592/ServerRoles.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/c3/ca672f27/PlayerManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/0cf7afcef5894befaf4513d88755c8b1188000/e1/2b822329/ServerConsole.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/255414689d344b1385ae719f6cce8c55e3800/c0/4e4182ef/HarmonyPatch.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/10/01486c87/Role.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/1f/37bb7bff/ServerConsole.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/2a/dbf3c976/Team.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/95/e9ed93c9/QueryProcessor.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/b5/595ce6ba/PlayerCommandSender.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/c1/4a4d3ff1/CommandProcessor.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/d6/3f61a8b4/RoleType.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/de/72f2a7c9/PlayerManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/e2/5bf01c24/BanPlayer.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/eb/d2283431/CharacterClassManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/272e168a6a4543f19545eec349160d101a9200/f9/0f014385/IOutput.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/402af08d116e430d9d66ba6ee06ad4bb3618b0/a5/243bbfcf/Queue`1.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/00/6c2528ac/Team.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/04/d74da4dd/CustomNetworkManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/2c/f656baec/PlayerManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/3f/8b7ec46b/BanPlayer.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/44/3ee84877/PlayerStats.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/6f/edc5b125/AntiFakeCommands.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/71/0f282955/FileManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/95/f9d2d09d/ServerRoles.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/4f6e9a8754ec4e8f92124cca5632495cd7e00/ee/68b93ba4/QueryProcessor.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/779eeaa560fb45299916315c3944d1b4118200/1c/e4b640f7/TypeDef.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/a2aec57d20f74057a3f12b6d6be3f46534600/14/a13947ba/NotNullWhenAttribute.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/a37d39612cc242898edfad720c11de773e800/26/9ecf202b/NetworkIdentity.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/c28a86ac98994084a29d1009e48b7ad81b77a8/0c/c5806a9b/ConsoleColor.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/c28a86ac98994084a29d1009e48b7ad81b77a8/25/b4341393/Assembly.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/c28a86ac98994084a29d1009e48b7ad81b77a8/a7/f6794965/Version.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/c943cd62688948f1a104b57e30434347531738/de/6d7e5203/RuntimeAssembly.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/c943cd62688948f1a104b57e30434347531738/e1/7c5ff3da/Assembly.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/24/8f3867f4/CustomNetworkManager.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/33/f388fdaa/BanHandler.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/5c/a7922bec/BanPlayer.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/5e/b379ac2c/ServerConsole.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/c0/4460ba88/DamageTypes.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/c5/bb862575/BanDetails.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/cb0d7745c8b9475ba52666129ad48ba115ee00/ff/3e802d98/PlayerStats.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/d2231a672bf64c4cae58c1391cfd1c2d3e600/85/abaacc69/NetworkConnection.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/LoadPriority.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/OptionalBoolean.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Banning.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/JoinedEventArgs.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/RemoteAdminHooks.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/Paths.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="jar://$APPLICATION_HOME_DIR$/lib/intellij.rider.jar!/schemas/msbuild/Microsoft.Build.Commontypes.xsd" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Features/Wrappers/Player.cs" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="McpProjectServerCommands">
     <commands />
@@ -59,62 +110,65 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000097735571767" />
-      <entry key="MS500" value="1.1340812069743884" />
-      <entry key="S2" value="2.2026807645354594" />
-      <entry key="S5" value="3.8368978710508306" />
-      <entry key="S10" value="5.287040000873071" />
-      <entry key="S30" value="7.13016692309172" />
-      <entry key="S60" value="8.276575775266803" />
-      <entry key="M2" value="9.862500691196974" />
-      <entry key="M5" value="12.908699330701001" />
-      <entry key="M10" value="20.013729823132415" />
-      <entry key="M15" value="31.31830433379956" />
-      <entry key="M30" value="68.40392537730938" />
-      <entry key="H1" value="127.32771658882767" />
-      <entry key="H2" value="223.0181797421878" />
-      <entry key="H4" value="399.66715943580783" />
-      <entry key="D1" value="1024.8315840261653" />
-      <entry key="W1" value="1293.4040521785703" />
+      <entry key="MS100" value="2.2429924419687205E-8" />
+      <entry key="MS500" value="0.0295234005278003" />
+      <entry key="S2" value="0.4521306351880354" />
+      <entry key="S5" value="1.7495198784768982" />
+      <entry key="S10" value="4.201099964004867" />
+      <entry key="S30" value="8.88790810812847" />
+      <entry key="S60" value="12.582988278224462" />
+      <entry key="M2" value="18.022127424773625" />
+      <entry key="M5" value="27.784132458690685" />
+      <entry key="M10" value="37.84514725486385" />
+      <entry key="M15" value="49.4327315728087" />
+      <entry key="M30" value="92.2033736190523" />
+      <entry key="H1" value="174.93220839840163" />
+      <entry key="H2" value="307.8764153991639" />
+      <entry key="H4" value="519.8480753288344" />
+      <entry key="D1" value="1299.3410653432422" />
+      <entry key="W1" value="1664.760189852766" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="2.869599737026471E-16" />
-      <entry key="MS500" value="7.790480857510087E-4" />
-      <entry key="S2" value="0.16706715082892898" />
-      <entry key="S5" value="0.4888375875086025" />
-      <entry key="S10" value="0.7034270907190033" />
-      <entry key="S30" value="1.2748352471632" />
-      <entry key="S60" value="2.3680895946731413" />
-      <entry key="M2" value="4.029796289884614" />
-      <entry key="M5" value="6.285285169750815" />
-      <entry key="M10" value="8.350126659380933" />
-      <entry key="M15" value="10.568866567952737" />
-      <entry key="M30" value="17.659462120413778" />
-      <entry key="H1" value="29.859920804985016" />
-      <entry key="H2" value="48.687611140656486" />
-      <entry key="H4" value="82.37551870762333" />
-      <entry key="D1" value="216.20278395063363" />
-      <entry key="W1" value="277.42315591241083" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000000014648915" />
+      <entry key="S2" value="1.0075496856968624" />
+      <entry key="S5" value="1.2022573049506327" />
+      <entry key="S10" value="1.6300013697527804" />
+      <entry key="S30" value="2.5017883008865374" />
+      <entry key="S60" value="3.4266905943235195" />
+      <entry key="M2" value="5.089275622499724" />
+      <entry key="M5" value="8.723398822297874" />
+      <entry key="M10" value="13.274495075725804" />
+      <entry key="M15" value="18.069112568528105" />
+      <entry key="M30" value="32.253417937609825" />
+      <entry key="H1" value="54.21787206927313" />
+      <entry key="H2" value="84.82408002560237" />
+      <entry key="H4" value="129.04568779489335" />
+      <entry key="D1" value="295.1248264576596" />
+      <entry key="W1" value="376.77866011626327" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9726643883783355" />
-      <entry key="MS500" value="1.1277872208145612" />
-      <entry key="S2" value="2.302838852335866" />
-      <entry key="S5" value="4.238081474838517" />
-      <entry key="S10" value="5.924194793772359" />
-      <entry key="S30" value="8.3621050413666" />
-      <entry key="S60" value="10.604663434803452" />
-      <entry key="M2" value="13.856234954773381" />
-      <entry key="M5" value="19.168034335652372" />
-      <entry key="M10" value="28.34382612427935" />
-      <entry key="M15" value="41.868224886656904" />
-      <entry key="M30" value="86.04474924477584" />
-      <entry key="H1" value="157.17032151681775" />
-      <entry key="H2" value="271.69057566704856" />
-      <entry key="H4" value="482.0290645872969" />
-      <entry key="D1" value="1241.0283918363796" />
-      <entry key="W1" value="1570.8261224644561" />
+      <entry key="MS100" value="3.739135064336944E-6" />
+      <entry key="MS500" value="0.10179507382870658" />
+      <entry key="S2" value="0.9466968650273856" />
+      <entry key="S5" value="2.621437448149051" />
+      <entry key="S10" value="5.567361717613611" />
+      <entry key="S30" value="11.191066701741873" />
+      <entry key="S60" value="15.814121667638567" />
+      <entry key="M2" value="22.938815487719342" />
+      <entry key="M5" value="36.39500175403599" />
+      <entry key="M10" value="51.04401999627234" />
+      <entry key="M15" value="67.43886961975797" />
+      <entry key="M30" value="124.40708332710462" />
+      <entry key="H1" value="229.11142043503875" />
+      <entry key="H2" value="392.67153666557476" />
+      <entry key="H4" value="648.8719905745745" />
+      <entry key="D1" value="1594.457696324212" />
+      <entry key="W1" value="2041.537367277665" />
     </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
   </component>
   <component name="ProjectColorInfo">{
   &quot;customColor&quot;: &quot;&quot;,

@@ -1,12 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using MistakenLab.API.Features.Enums;
+using MistakenLab.API.Enums;
 
 using RemoteAdmin;
 
 using UnityEngine;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 using UnityEngine.Networking;
+#elif SERVER_IS_9
+using Mirror;
+#endif
 
 namespace MistakenLab.API.Features.Wrappers;
 
@@ -55,26 +59,28 @@ public class Player
 
     #region Properties
 
-    public int Id
-    {
+    public int Id =>
 #if SERVER_IS_5
-        get => QueryProcessor != null ? QueryProcessor.playerID : -1;
-        set { if (QueryProcessor != null) QueryProcessor.playerID = value; }
-#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_13
-        get => QueryProcessor != null ? QueryProcessor.PlayerId : -1;
-        set { if (QueryProcessor != null) QueryProcessor.PlayerId = value; }
+        QueryProcessor != null ? QueryProcessor.playerID : -1;
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_13
+        QueryProcessor != null ? QueryProcessor.PlayerId : -1;
 #endif
-    }
 
-    public string UserId
-    {
-        get => CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
-        set { if (CharacterClassManager != null) CharacterClassManager.NetworkSteamId = value; }
-    }
+    public string UserId =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
+#elif SERVER_IS_9
+        CharacterClassManager != null ? CharacterClassManager.UserId : string.Empty;
+#endif
 
     public bool IsHost => GameObject != null && (GameObject.name == "Host" || (NetworkIdentity != null && NetworkIdentity.isLocalPlayer));
 
-    public string Nickname => NicknameSync != null ? NicknameSync.myNick : string.Empty;
+    public string Nickname =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        NicknameSync != null ? NicknameSync.myNick : string.Empty;
+#elif SERVER_IS_9 || SERVER_IS_13
+        NicknameSync != null ? NicknameSync.MyNick : string.Empty;
+#endif
 
     public NetworkConnection Connection => NetworkIdentity != null ? NetworkIdentity.connectionToClient : null;
 
@@ -82,23 +88,36 @@ public class Player
 
     public bool IsVerified => CharacterClassManager != null && CharacterClassManager.IsVerified;
 
-    // TODO: Implement enum
-    public int RoleType
+    public Enums.RoleType RoleType
     {
-        get => CharacterClassManager != null ? CharacterClassManager.curClass : -1;
-        set => CharacterClassManager?.SetPlayersClass(value, GameObject);
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.curClass) : Enums.RoleType.None;
+#elif SERVER_IS_9
+        get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.CurClass) : Enums.RoleType.None;
+#endif
+        set => CharacterClassManager?.SetPlayersClass(value.Value, GameObject);
     }
 
     public Team Team
     {
         get
         {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             if (CharacterClassManager == null || CharacterClassManager.klasy == null)
+#elif SERVER_IS_9
+            if (CharacterClassManager == null || CharacterClassManager.Classes == null)
+#endif
                 return Team.RIP;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             int cur = CharacterClassManager.curClass;
             if (cur >= 0 && cur < CharacterClassManager.klasy.Length)
                 return CharacterClassManager.klasy[cur].team;
+#elif SERVER_IS_9
+            IEnumerable<Role> roles = CharacterClassManager.Classes.Where(c => c.roleId == CharacterClassManager.CurClass);
+            if (roles.Count() > 0)
+                return roles.First().team;
+#endif
 
             return Team.RIP;
         }
@@ -119,7 +138,7 @@ public class Player
         if (Connection != null && CharacterClassManager != null)
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
             CharacterClassManager.CallTargetConsolePrint(Connection, text, color);
-#elif SERVER_IS_8
+#elif SERVER_IS_8 || SERVER_IS_9
             CharacterClassManager.TargetConsolePrint(Connection, text, color);
 #endif
     }
@@ -138,7 +157,7 @@ public class Player
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
-#elif SERVER_IS_7 || SERVER_IS_8
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
 #endif
     }
@@ -151,19 +170,19 @@ public class Player
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
-#elif SERVER_IS_7
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
 #endif
     }
 
     public void Ban(string reason, int duration, Player issuer = null) {
-#if SERVER_IS_7 || SERVER_IS_8
+#if SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         if (issuer == null)
             issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
 #endif
 #if SERVER_IS_5 || SERVER_IS_6
         PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
-#elif SERVER_IS_7 || SERVER_IS_8
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer?.Nickname ?? "Server");
 #endif
     }

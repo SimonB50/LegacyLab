@@ -8,7 +8,7 @@ namespace MistakenLab.API.Events.Patches.Player;
 [HarmonyPatch(typeof(PlayerManager), nameof(PlayerManager.AddPlayer))]
 public class JoinedPatch
 {
-    public static void Postfix(PlayerManager __instance, GameObject player)
+    public static void Postfix(GameObject player)
     {
         if (player == null)
             return;

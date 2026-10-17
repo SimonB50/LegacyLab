@@ -6,11 +6,13 @@ using UnityEngine;
 
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Player;
+
+using RemoteAdmin;
+
 using PlayerWrapper = MistakenLab.API.Features.Wrappers.Player;
 
 namespace MistakenLab.API.Events.Patches.RemoteAdmin;
 
-#if SERVER_IS_8
 public sealed class RaContext
 {
     private readonly Dictionary<PlayerWrapper, string> _denied = new();
@@ -21,7 +23,7 @@ public sealed class RaContext
     public string XValue { get; }
     public List<PlayerWrapper> Targets { get; }
 
-    internal IReadOnlyDictionary<PlayerWrapper, string> Denied => _denied;
+    internal Dictionary<PlayerWrapper, string> Denied => _denied;
 
     internal RaContext(global::RemoteAdmin.QueryProcessor sender, string program, string x, List<PlayerWrapper> targets)
     {
@@ -41,13 +43,12 @@ public sealed class RaContext
     }
 }
 
-public static class RemoteAdminHooks
+public static class Hooks
 {
     private static readonly Dictionary<string, Action<RaContext>> Handlers = new(StringComparer.OrdinalIgnoreCase);
 
-    static RemoteAdminHooks()
+    static Hooks()
     {
-        // Ban Hook, ogólnie aby dodać więcej to w zasadzie identycznie
         Register("BAN", ctx =>
         {
             if (!ctx.TryGetInt(out int duration))
@@ -87,11 +88,16 @@ public static class RemoteAdminHooks
             if (!int.TryParse(s, out int id))
                 continue;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             foreach (GameObject go in PlayerManager.singleton.players)
+#elif SERVER_IS_9
+            foreach (GameObject go in PlayerManager.players)
+#endif
             {
-                if (go != null && go.GetComponent<global::RemoteAdmin.QueryProcessor>()?.PlayerId == id)
+                PlayerWrapper ply = PlayerWrapper.Get(go);
+                if (ply != null && ply.Id == id)
                 {
-                    result.Add(PlayerWrapper.Get(go));
+                    result.Add(ply);
                     break;
                 }
             }
@@ -100,7 +106,8 @@ public static class RemoteAdminHooks
     }
 }
 
-[HarmonyPatch(typeof(global::RemoteAdmin.QueryProcessor), "StandardizedQueryModel1")]
+#if SERVER_IS_8
+[HarmonyPatch(typeof(global::RemoteAdmin.QueryProcessor), nameof(global::RemoteAdmin.QueryProcessor.StandardizedQueryModel1))]
 public static class RemoteAdminQueryPatch
 {
     public static bool Prefix(
@@ -110,10 +117,10 @@ public static class RemoteAdminQueryPatch
         string xValue,
         ref bool replySent)
     {
-        if (!RemoteAdminHooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+        if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
             return true;
 
-        var targets = RemoteAdminHooks.Resolve(playerIds);
+        var targets = Hooks.Resolve(playerIds);
         if (targets.Count == 0)
             return true; // Error z gierki (np. missing argumenty)
 
@@ -122,7 +129,7 @@ public static class RemoteAdminQueryPatch
 
         if (ctx.Denied.Count == 0)
         {
-            RemoteAdminHooks.ActiveProgram = programName;
+            Hooks.ActiveProgram = programName;
             return true;
         }
 
@@ -135,10 +142,55 @@ public static class RemoteAdminQueryPatch
         }
 
         playerIds = string.Join(".", ctx.Targets.Select(p => p.Id));
-        RemoteAdminHooks.ActiveProgram = programName;
+        Hooks.ActiveProgram = programName;
         return true;
     }
 
-    public static void Finalizer() => RemoteAdminHooks.ActiveProgram = null;
+    public static void Finalizer() => Hooks.ActiveProgram = null;
+}
+#endif
+
+#if SERVER_IS_9
+[HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.StandardizedQueryModel1))]
+public static class RemoteAdminQueryPatch
+{
+    public static bool Prefix(
+        CommandSender sender,
+        string programName,
+        ref string playerIds,
+        string xValue,
+        ref bool replySent)
+    {
+        if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+            return true;
+
+        var targets = Hooks.Resolve(playerIds);
+        if (targets.Count == 0)
+            return true; // Error z gierki (np. missing argumenty)
+
+        QueryProcessor processor = sender is PlayerCommandSender ? (sender as PlayerCommandSender).Processor : (QueryProcessor)null;
+        var ctx = new RaContext(processor, programName, xValue, new List<PlayerWrapper>(targets));
+        handler(ctx);
+
+        if (ctx.Denied.Count == 0)
+        {
+            Hooks.ActiveProgram = programName;
+            return true;
+        }
+
+        if (ctx.Targets.Count == 0)
+        {
+            processor.TargetReply(processor.connectionToClient,
+                $"{programName}#{ctx.Denied.Values.First()}", false, true, string.Empty);
+            replySent = true;
+            return false;
+        }
+
+        playerIds = string.Join(".", ctx.Targets.Select(p => p.Id));
+        Hooks.ActiveProgram = programName;
+        return true;
+    }
+
+    public static void Finalizer() => Hooks.ActiveProgram = null;
 }
 #endif

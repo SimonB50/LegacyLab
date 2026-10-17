@@ -3,9 +3,7 @@ using System;
 using MistakenLab.API.Enums.Plugin;
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Player;
-#if SERVER_IS_8
 using MistakenLab.API.Events.Patches.RemoteAdmin;
-#endif
 using MistakenLab.API.Features;
 using MistakenLab.API.Loader.Plugin;
 
@@ -43,11 +41,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerBanning += OnPlayerBanning;
         PlayerEvents.PlayerBanned += OnPlayerBanned;
 
-#if SERVER_IS_8
         // Example: Register a custom hook for a Remote Admin command.
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution.
-        RemoteAdminHooks.Register("GOD", OnGodCommandExecuting);
-#endif
+        Hooks.Register("GOD", OnGodCommandExecuting);
     }
 
     /// <inheritdoc />
@@ -83,7 +79,6 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} has been banned for {ev.Duration} minute(s).");
     }
 
-#if SERVER_IS_8
     /// <summary>
     /// Example handler for intercepting the Remote Admin "GOD" command.
     /// Demonstrates how to use <see cref="RaContext"/> to filter targets or deny commands.
@@ -93,5 +88,4 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     {
         ConsoleLogger.Info($"[{Name}] Remote Admin GOD command executed by {ctx.Sender?.Nickname} on {ctx.Targets.Count} player(s).");
     }
-#endif
 }

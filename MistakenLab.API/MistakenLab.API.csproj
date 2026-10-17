@@ -33,6 +33,9 @@
     <Reference Condition="$(MajorVersion) == '5' Or $(MajorVersion) == '6' Or $(MajorVersion) == '7' Or $(MajorVersion) == '8'" Include="UnityEngine.Networking" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.Networking.dll</HintPath>
     </Reference>
+    <Reference Condition="$(MajorVersion) == '9'" Include="Mirror" Publicize="true" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Mirror.dll</HintPath>
+    </Reference>
     <Reference Include="System.ComponentModel.DataAnnotations" Private="false" />
   </ItemGroup>
 
