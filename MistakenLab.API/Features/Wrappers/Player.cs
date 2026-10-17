@@ -60,7 +60,7 @@ public class Player
 #if SERVER_IS_5
         get => QueryProcessor != null ? QueryProcessor.playerID : -1;
         set { if (QueryProcessor != null) QueryProcessor.playerID = value; }
-#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_13
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_13
         get => QueryProcessor != null ? QueryProcessor.PlayerId : -1;
         set { if (QueryProcessor != null) QueryProcessor.PlayerId = value; }
 #endif
@@ -117,7 +117,11 @@ public class Player
     public void SendConsoleMessage(string text, string color = "green")
     {
         if (Connection != null && CharacterClassManager != null)
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
             CharacterClassManager.CallTargetConsolePrint(Connection, text, color);
+#elif SERVER_IS_8
+            CharacterClassManager.TargetConsolePrint(Connection, text, color);
+#endif
     }
 
     public void Heal() => PlayerStats?.SetHPAmount(MaxHP);
@@ -134,7 +138,7 @@ public class Player
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
-#elif SERVER_IS_7
+#elif SERVER_IS_7 || SERVER_IS_8
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
 #endif
     }

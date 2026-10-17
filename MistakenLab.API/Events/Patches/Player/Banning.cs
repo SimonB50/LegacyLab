@@ -1,10 +1,18 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
+
+using HarmonyLib;
 using UnityEngine;
 
 using MistakenLab.API.Events.EventArgs.Player;
+using MistakenLab.API.Features;
+
+using RemoteAdmin;
 
 namespace MistakenLab.API.Events.Patches.Player;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser))]
 public class BanningPatch
 {
@@ -25,3 +33,4 @@ public class BanningPatch
         return true;
     }
 }
+#endif

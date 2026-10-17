@@ -49,21 +49,12 @@ namespace MistakenLab.Bootstrap
                 string yamlPath = Path.Combine(dependenciesPath, YamlDllName);
                 string harmonyPath = Path.Combine(dependenciesPath, HarmonyDllName);
 
-                if (!File.Exists(apiPath))
+                if (!File.Exists(apiPath) || !File.Exists(yamlPath) || !File.Exists(harmonyPath))
                 {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {ApiDllName} was not found, MistakenLab won't be loaded!");
-                    return;
-                }
-
-                if (!File.Exists(yamlPath))
-                {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {YamlDllName} was not found, MistakenLab won't be loaded!");
-                    return;
-                }
-
-                if (!File.Exists(harmonyPath))
-                {
-                    ServerConsole.AddLog($"[MistakenLab.Bootstrap] {HarmonyDllName} was not found, MistakenLab won't be loaded!");
+                    ServerConsole.AddLog("[MistakenLab.Bootstrap] Load aborted - missing core dependencies:");
+                    ServerConsole.AddLog($"  - {ApiDllName}: {(File.Exists(apiPath) ? "Found" : "MISSING")}");
+                    ServerConsole.AddLog($"  - {YamlDllName}: {(File.Exists(yamlPath) ? "Found" : "MISSING")}");
+                    ServerConsole.AddLog($"  - {HarmonyDllName}: {(File.Exists(harmonyPath) ? "Found" : "MISSING")}");
                     return;
                 }
 
@@ -71,7 +62,9 @@ namespace MistakenLab.Bootstrap
                 {
                     Assembly.Load(File.ReadAllBytes(yamlPath)),
                     Assembly.Load(File.ReadAllBytes(harmonyPath)),
-                    Assembly.Load(File.ReadAllBytes(apiPath)),
+                    File.Exists(Path.ChangeExtension(apiPath, ".pdb"))
+                        ? Assembly.Load(File.ReadAllBytes(apiPath), File.ReadAllBytes(Path.ChangeExtension(apiPath, ".pdb")))
+                        : Assembly.Load(File.ReadAllBytes(apiPath)),
                 };
 
                 AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>

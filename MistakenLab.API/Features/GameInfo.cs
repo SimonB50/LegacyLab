@@ -13,7 +13,7 @@
         {
 #if SERVER_IS_5 || SERVER_IS_6
             return UnityEngine.Object.FindObjectOfType<CustomNetworkManager>().CompatibleVersions[0];
-#elif SERVER_IS_7
+#elif SERVER_IS_7 || SERVER_IS_8
             return CustomNetworkManager.CompatibleVersions[0];
 #elif SERVER_IS_13
             return GameCore.Version.VersionString;
