@@ -157,14 +157,14 @@ public class Player
     }
 
     public void Ban(string reason, int duration, Player issuer = null) {
-#if SERVER_IS_7
+#if SERVER_IS_7 || SERVER_IS_8
         if (issuer == null)
             issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
 #endif
 #if SERVER_IS_5 || SERVER_IS_6
         PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
-#elif SERVER_IS_7
-        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer.Nickname);
+#elif SERVER_IS_7 || SERVER_IS_8
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer?.Nickname ?? "Server");
 #endif
     }
 
