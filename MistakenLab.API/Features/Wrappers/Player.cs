@@ -1,0 +1,209 @@
+using System.Collections.Generic;
+using System.Linq;
+
+using MistakenLab.API.Features.Enums;
+
+using RemoteAdmin;
+
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace MistakenLab.API.Features.Wrappers;
+
+public class Player
+{
+    public GameObject GameObject { get; }
+
+    #region Cache
+
+    private static Dictionary<GameObject, Player> Dictionary { get; } = new();
+
+    private static Dictionary<string, Player> UserIdsCache { get; } = new();
+
+    private static Dictionary<int, Player> IdsCache { get; } = new();
+
+    public static IEnumerable<Player> List => Dictionary.Values;
+
+    #endregion
+
+    #region Components
+
+    public CharacterClassManager CharacterClassManager => GameObject.GetComponent<CharacterClassManager>();
+
+    public PlayerStats PlayerStats => GameObject.GetComponent<PlayerStats>();
+
+    public Inventory Inventory => GameObject.GetComponent<Inventory>();
+
+    public ServerRoles ServerRoles => GameObject.GetComponent<ServerRoles>();
+
+    public QueryProcessor QueryProcessor => GameObject.GetComponent<QueryProcessor>();
+
+    public PlyMovementSync PlyMovementSync => GameObject.GetComponent<PlyMovementSync>();
+
+    public NicknameSync NicknameSync => GameObject.GetComponent<NicknameSync>();
+
+    public SpectatorManager SpectatorManager => GameObject.GetComponent<SpectatorManager>();
+
+    public NetworkIdentity NetworkIdentity => GameObject.GetComponent<NetworkIdentity>();
+
+    #endregion
+
+    public Player(GameObject gameObject)
+    {
+        GameObject = gameObject;
+    }
+
+    #region Properties
+
+    public int Id
+    {
+#if SERVER_IS_5
+        get => QueryProcessor != null ? QueryProcessor.playerID : -1;
+        set { if (QueryProcessor != null) QueryProcessor.playerID = value; }
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_13
+        get => QueryProcessor != null ? QueryProcessor.PlayerId : -1;
+        set { if (QueryProcessor != null) QueryProcessor.PlayerId = value; }
+#endif
+    }
+
+    public string UserId
+    {
+        get => CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
+        set { if (CharacterClassManager != null) CharacterClassManager.NetworkSteamId = value; }
+    }
+
+    public bool IsHost => GameObject != null && (GameObject.name == "Host" || (NetworkIdentity != null && NetworkIdentity.isLocalPlayer));
+
+    public string Nickname => NicknameSync != null ? NicknameSync.myNick : string.Empty;
+
+    public NetworkConnection Connection => NetworkIdentity != null ? NetworkIdentity.connectionToClient : null;
+
+    public string IpAddress => Connection != null ? Connection.address : string.Empty;
+
+    public bool IsVerified => CharacterClassManager != null && CharacterClassManager.IsVerified;
+
+    // TODO: Implement enum
+    public int RoleType
+    {
+        get => CharacterClassManager != null ? CharacterClassManager.curClass : -1;
+        set => CharacterClassManager?.SetPlayersClass(value, GameObject);
+    }
+
+    public Team Team
+    {
+        get
+        {
+            if (CharacterClassManager == null || CharacterClassManager.klasy == null)
+                return Team.RIP;
+
+            int cur = CharacterClassManager.curClass;
+            if (cur >= 0 && cur < CharacterClassManager.klasy.Length)
+                return CharacterClassManager.klasy[cur].team;
+
+            return Team.RIP;
+        }
+    }
+
+    public int MaxHP
+    {
+        get => PlayerStats != null ? PlayerStats.maxHP : 0;
+        set { if (PlayerStats != null) PlayerStats.maxHP = value; } // TODO: Test that
+    }
+
+    #endregion
+
+    #region Actions
+
+    public void SendConsoleMessage(string text, string color = "green")
+    {
+        if (Connection != null && CharacterClassManager != null)
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
+            CharacterClassManager.CallTargetConsolePrint(Connection, text, color);
+#elif SERVER_IS_8
+            CharacterClassManager.TargetConsolePrint(Connection, text, color);
+#endif
+    }
+
+    public void Heal() => PlayerStats?.SetHPAmount(MaxHP);
+
+    public void SetHP(int amount) => PlayerStats?.SetHPAmount(amount);
+
+    public void Hurt(float amount, DamageType damageType = null, Player attacker = null)
+    {
+        if (damageType == null)
+            damageType = DamageType.None;
+        if (attacker == null)
+            attacker = this;
+#if SERVER_IS_5
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
+#elif SERVER_IS_6
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
+#elif SERVER_IS_7 || SERVER_IS_8
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
+#endif
+    }
+
+    public void Kill(DamageType damageType = null)
+    {
+        if (damageType == null)
+            damageType = DamageType.None;
+#if SERVER_IS_5
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Id.ToString(), damageType.Value), GameObject);
+#elif SERVER_IS_6
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
+#elif SERVER_IS_7
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
+#endif
+    }
+
+    public void Ban(string reason, int duration, Player issuer = null) {
+#if SERVER_IS_7
+        if (issuer == null)
+            issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
+#endif
+#if SERVER_IS_5 || SERVER_IS_6
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
+#elif SERVER_IS_7
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer.Nickname);
+#endif
+    }
+
+    public void Kick(string reason) => Connection?.Disconnect();
+
+    public void Explode(bool inWarhead = true) => PlayerStats.Explode(inWarhead);
+
+    #endregion
+
+    public static Player Get(GameObject go)
+    {
+        if (Dictionary.TryGetValue(go, out Player player))
+            return player;
+
+        player = new Player(go);
+        Dictionary[go] = player;
+        IdsCache[player.Id] = player;
+
+        return player;
+    }
+
+    public static Player Get(int id) => IdsCache.TryGetValue(id, out Player player) ? player : null;
+
+    public static Player Get(string userId) => UserIdsCache.TryGetValue(userId, out Player player) ? player : null;
+
+    public static void Remove(GameObject go)
+    {
+        if (!Dictionary.TryGetValue(go, out Player player))
+            return;
+
+        Dictionary.Remove(go);
+        UserIdsCache.Remove(player.UserId);
+        IdsCache.Remove(player.Id);
+    }
+
+    public static void Initialize()
+    {
+        Dictionary.Clear();
+        UserIdsCache.Clear();
+        IdsCache.Clear();
+    }
+}

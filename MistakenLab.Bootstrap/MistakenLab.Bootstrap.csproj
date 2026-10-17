@@ -12,11 +12,18 @@
 
   <ItemGroup>
     <PackageReference Include="StyleCop.Analyzers" Version="$(StyleCopVersion)" IncludeAssets="All" PrivateAssets="All" />
+    <ProjectReference Include="..\MistakenLab.API\MistakenLab.API.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Assembly-CSharp" Publicize="true" Private="false" />
     <Reference Include="UnityEngine.CoreModule" Private="false" />
   </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <Copy SourceFiles="..\bin\$(Configuration)\v$(MajorVersion)\MistakenLab.Bootstrap.dll" DestinationFolder="..\MistakenLab.Patcher\bin\$(Configuration)" />
+    <Exec WorkingDirectory="$(SolutionDir)MistakenLab.Patcher\bin\$(Configuration)" Command="$(SolutionDir)MistakenLab.Patcher\bin\$(Configuration)\MistakenLab.Patcher.exe $(SolutionDir)deps\v$(MajorVersion)\Assembly-CSharp.dll" />
+    <Move SourceFiles="..\deps\v$(MajorVersion)\Assembly-CSharp-MistakenLab.dll" DestinationFiles="..\bin\$(Configuration)\v$(MajorVersion)\Assembly-CSharp.dll" />
+  </Target>
 
 </Project>

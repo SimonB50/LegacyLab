@@ -2,9 +2,8 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <PropertyGroup>
-    <!-- This is the global version and is used for all projects that don't have a version -->
     <Version Condition="$(Version) == ''">1.0.0</Version>
-    <MajorVersion>5</MajorVersion>
+    <MajorVersion Condition="$(MajorVersion) == ''">8</MajorVersion>
 
     <HarmonyVersion>2.2.2</HarmonyVersion>
     <YamlDotNetVersion>9.1.4</YamlDotNetVersion>
@@ -27,6 +26,21 @@
     <DefineConstants>$(DefineConstants);SERVER_IS_5</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$(MajorVersion) == '6'">
+    <TargetFramework>net472</TargetFramework>
+    <DefineConstants>$(DefineConstants);SERVER_IS_6</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MajorVersion) == '7'">
+    <TargetFramework>net35</TargetFramework>
+    <DefineConstants>$(DefineConstants);SERVER_IS_7</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MajorVersion) == '8'">
+    <TargetFramework>net472</TargetFramework>
+    <DefineConstants>$(DefineConstants);SERVER_IS_8</DefineConstants>
+  </PropertyGroup>
+
   <PropertyGroup Condition="$(MajorVersion) == '13'">
     <TargetFramework>net472</TargetFramework>
     <DefineConstants>$(DefineConstants);SERVER_IS_13</DefineConstants>
@@ -36,19 +50,16 @@
     <LangVersion>12.0</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>$(MSBuildThisFileDirectory)\bin\$(Configuration)\</OutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)\bin\$(Configuration)\v$(MajorVersion)\</OutputPath>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <DebugType>Portable</DebugType>
   </PropertyGroup>
 
   <!-- Disable warning about disabled generation of xml files on debug build -->
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);SA0001</NoWarn>
   </PropertyGroup>
 
