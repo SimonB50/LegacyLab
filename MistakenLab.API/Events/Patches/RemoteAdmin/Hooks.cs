@@ -22,24 +22,46 @@ public sealed class RaContext
     public string Program { get; }
     public string XValue { get; }
     public List<PlayerWrapper> Targets { get; }
+    public string Reason { get; }
 
-    internal Dictionary<PlayerWrapper, string> Denied => _denied;
+    internal Dictionary<PlayerWrapper, string> Denied => this._denied;
 
-    internal RaContext(global::RemoteAdmin.QueryProcessor sender, string program, string x, List<PlayerWrapper> targets)
+    internal RaContext(global::RemoteAdmin.QueryProcessor sender, string program, string x, List<PlayerWrapper> targets, string reason = "")
     {
-        RawSender = sender;
-        Sender = sender != null ? PlayerWrapper.Get(sender.gameObject) : null;
-        Program = program;
-        XValue = x;
-        Targets = targets;
+        this.RawSender = sender;
+        this.Sender = sender != null ? PlayerWrapper.Get(sender.gameObject) : null;
+        this.Program = program;
+        this.XValue = x;
+        this.Targets = targets;
+        this.Reason = reason ?? string.Empty;
     }
 
-    public bool TryGetInt(out int value) => int.TryParse(XValue, out value);
+    public bool TryGetInt(out int value)
+    {
+#if SERVER_IS_10
+        try
+        {
+            value = Misc.RelativeTimeToSeconds(this.XValue, 60);
+            if (value < 0)
+            {
+                value = 0;
+            }
+
+            return true;
+        }
+        catch
+        {
+            return int.TryParse(this.XValue, out value);
+        }
+#else
+        return int.TryParse(this.XValue, out value);
+#endif
+    }
 
     public void Deny(PlayerWrapper target, string response = null)
     {
-        _denied[target] = response ?? "Action cancelled by plugin.";
-        Targets.Remove(target);
+        this._denied[target] = response ?? "Action cancelled by plugin.";
+        this.Targets.Remove(target);
     }
 }
 
@@ -52,11 +74,13 @@ public static class Hooks
         Register("BAN", ctx =>
         {
             if (!ctx.TryGetInt(out int duration))
+            {
                 return;
+            }
 
             foreach (var target in ctx.Targets.ToList())
             {
-                var ev = new PlayerBanningEventArgs(target, duration, string.Empty);
+                var ev = new PlayerBanningEventArgs(target, duration, ctx.Reason);
                 PlayerEvents.OnPlayerBanning(ev);
 
                 if (!ev.IsAllowed)
@@ -86,7 +110,9 @@ public static class Hooks
         foreach (string s in playerIds.Split('.'))
         {
             if (!int.TryParse(s, out int id))
+            {
                 continue;
+            }
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             foreach (GameObject go in PlayerManager.singleton.players)
@@ -102,6 +128,7 @@ public static class Hooks
                 }
             }
         }
+
         return result;
     }
 }
@@ -118,11 +145,15 @@ public static class RemoteAdminQueryPatch
         ref bool replySent)
     {
         if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+        {
             return true;
+        }
 
         var targets = Hooks.Resolve(playerIds);
         if (targets.Count == 0)
-            return true; // Error z gierki (np. missing argumenty)
+        {
+            return true;
+        }
 
         var ctx = new RaContext(__instance, programName, xValue, new List<PlayerWrapper>(targets));
         handler(ctx);
@@ -135,8 +166,12 @@ public static class RemoteAdminQueryPatch
 
         if (ctx.Targets.Count == 0)
         {
-            __instance.TargetReply(__instance.connectionToClient,
-                $"{programName}#{ctx.Denied.Values.First()}", false, true, string.Empty);
+            __instance.TargetReply(
+                __instance.connectionToClient,
+                $"{programName}#{ctx.Denied.Values.First()}",
+                false,
+                true,
+                string.Empty);
             replySent = true;
             return false;
         }
@@ -159,17 +194,24 @@ public static class RemoteAdminQueryPatch
         string programName,
         ref string playerIds,
         string xValue,
-        ref bool replySent)
+        ref bool replySent,
+        string arg1 = "")
     {
         if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+        {
             return true;
+        }
 
         var targets = Hooks.Resolve(playerIds);
         if (targets.Count == 0)
-            return true; // Error z gierki (np. missing argumenty)
+        {
+            return true;
+        }
 
-        QueryProcessor processor = sender is PlayerCommandSender ? (sender as PlayerCommandSender).Processor : (QueryProcessor)null;
-        var ctx = new RaContext(processor, programName, xValue, new List<PlayerWrapper>(targets));
+        QueryProcessor processor = sender is PlayerCommandSender playerCommandSender
+            ? playerCommandSender.Processor
+            : null;
+        var ctx = new RaContext(processor, programName, xValue, new List<PlayerWrapper>(targets), arg1);
         handler(ctx);
 
         if (ctx.Denied.Count == 0)
@@ -180,14 +222,78 @@ public static class RemoteAdminQueryPatch
 
         if (ctx.Targets.Count == 0)
         {
-            processor.TargetReply(processor.connectionToClient,
-                $"{programName}#{ctx.Denied.Values.First()}", false, true, string.Empty);
+            sender.RaReply($"{programName}#{ctx.Denied.Values.First()}", false, true, string.Empty);
             replySent = true;
             return false;
         }
 
         playerIds = string.Join(".", ctx.Targets.Select(p => p.Id));
         Hooks.ActiveProgram = programName;
+        return true;
+    }
+
+    public static void Finalizer() => Hooks.ActiveProgram = null;
+}
+#endif
+
+#if SERVER_IS_10
+[HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.ProcessQuery))]
+public static class RemoteAdminProcessQueryPatch
+{
+    public static bool Prefix(ref string q, CommandSender sender)
+    {
+        if (string.IsNullOrEmpty(q))
+        {
+            return true;
+        }
+
+        string[] query = q.Split(' ');
+        if (query.Length < 3)
+        {
+            return true;
+        }
+
+        string command = query[0].ToUpper();
+        if (command != "BAN")
+        {
+            return true;
+        }
+
+        if (!Hooks.TryGetHandler(command, out var handler))
+        {
+            return true;
+        }
+
+        var targets = Hooks.Resolve(query[1]);
+        if (targets.Count == 0)
+        {
+            return true;
+        }
+
+        string reason = query.Length > 3 ? string.Join(" ", query.Skip(3)) : string.Empty;
+
+        QueryProcessor processor = sender is PlayerCommandSender playerCommandSender
+            ? playerCommandSender.Processor
+            : null;
+
+        var ctx = new RaContext(processor, command, query[2], new List<PlayerWrapper>(targets), reason);
+        handler(ctx);
+
+        if (ctx.Denied.Count == 0)
+        {
+            Hooks.ActiveProgram = command;
+            return true;
+        }
+
+        if (ctx.Targets.Count == 0)
+        {
+            sender.RaReply($"{command}#{ctx.Denied.Values.First()}", false, true, string.Empty);
+            return false;
+        }
+
+        query[1] = string.Join(".", ctx.Targets.Select(p => p.Id));
+        q = string.Join(" ", query);
+        Hooks.ActiveProgram = command;
         return true;
     }
 
