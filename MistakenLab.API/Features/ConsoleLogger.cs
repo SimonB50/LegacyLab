@@ -18,7 +18,7 @@ namespace MistakenLab.API.Features
         {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 ||  SERVER_IS_8 || SERVER_IS_9
             ServerConsole.AddLog($"{message} LOGTYPE-{(int)color}");
-#elif SERVER_IS_13
+#elif SERVER_IS_10 || SERVER_IS_13
             ServerConsole.AddLog(message, color);
 #endif
         }

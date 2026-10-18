@@ -90,7 +90,7 @@ public static class Hooks
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             foreach (GameObject go in PlayerManager.singleton.players)
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10
             foreach (GameObject go in PlayerManager.players)
 #endif
             {
@@ -150,7 +150,7 @@ public static class RemoteAdminQueryPatch
 }
 #endif
 
-#if SERVER_IS_9
+#if SERVER_IS_9 || SERVER_IS_10
 [HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.StandardizedQueryModel1))]
 public static class RemoteAdminQueryPatch
 {

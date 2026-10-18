@@ -13,10 +13,10 @@ public static class WaitingForPlayersPatch
     [HarmonyTargetMethod]
     public static MethodBase TargetMethod()
     {
-#if SERVER_IS_5 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_13
-        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "Init");
+#if SERVER_IS_5 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_13
+        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager.Init));
 #elif SERVER_IS_6
-        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), "_Init");
+        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager._Init));
 #endif
         return AccessTools.EnumeratorMoveNext(originalInit);
     }
@@ -27,7 +27,11 @@ public static class WaitingForPlayersPatch
         bool injected = false;
         foreach (CodeInstruction instruction in instructions)
         {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
             if (!injected && instruction.opcode == OpCodes.Ldstr && instruction.operand is string str && str == "Waiting for players..")
+#elif SERVER_IS_10
+            if (!injected && instruction.opcode == OpCodes.Ldstr && instruction.operand is string str && str == "Waiting for players...")
+#endif
             {
                 yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(WaitingForPlayersPatch), nameof(OnWaitingForPlayers)));
                 injected = true;

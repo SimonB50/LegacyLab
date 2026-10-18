@@ -8,7 +8,7 @@ using RemoteAdmin;
 using UnityEngine;
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 using UnityEngine.Networking;
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10
 using Mirror;
 #endif
 
@@ -42,7 +42,7 @@ public class Player
 
     public QueryProcessor QueryProcessor => GameObject.GetComponent<QueryProcessor>();
 
-    public PlyMovementSync PlyMovementSync => GameObject.GetComponent<PlyMovementSync>();
+    /*public PlyMovementSync PlyMovementSync => GameObject.GetComponent<PlyMovementSync>();*/
 
     public NicknameSync NicknameSync => GameObject.GetComponent<NicknameSync>();
 
@@ -62,14 +62,14 @@ public class Player
     public int Id =>
 #if SERVER_IS_5
         QueryProcessor != null ? QueryProcessor.playerID : -1;
-#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_13
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_13
         QueryProcessor != null ? QueryProcessor.PlayerId : -1;
 #endif
 
     public string UserId =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10
         CharacterClassManager != null ? CharacterClassManager.UserId : string.Empty;
 #endif
 
@@ -78,7 +78,7 @@ public class Player
     public string Nickname =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         NicknameSync != null ? NicknameSync.myNick : string.Empty;
-#elif SERVER_IS_9 || SERVER_IS_13
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_13
         NicknameSync != null ? NicknameSync.MyNick : string.Empty;
 #endif
 
@@ -138,7 +138,7 @@ public class Player
         if (Connection != null && CharacterClassManager != null)
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
             CharacterClassManager.CallTargetConsolePrint(Connection, text, color);
-#elif SERVER_IS_8 || SERVER_IS_9
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
             CharacterClassManager.TargetConsolePrint(Connection, text, color);
 #endif
     }

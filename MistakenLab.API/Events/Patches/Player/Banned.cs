@@ -9,7 +9,7 @@ namespace MistakenLab.API.Events.Patches.Player;
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser))]
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new Type[] {
     typeof(GameObject),
     typeof(int),
@@ -27,7 +27,7 @@ public class BannedPatch
         return;
         PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(user), duration, reason));
     }
-#elif SERVER_IS_8 || SERVER_IS_9
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
     public static void Postfix(BanPlayer __instance, GameObject user, int duration, string reason, bool __result)
     {
         if (user == null || !__result)
