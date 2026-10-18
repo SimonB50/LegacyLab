@@ -116,7 +116,7 @@ public static class Hooks
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             foreach (GameObject go in PlayerManager.singleton.players)
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
             foreach (GameObject go in PlayerManager.players)
 #endif
             {

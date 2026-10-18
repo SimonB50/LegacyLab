@@ -1,14 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using MistakenLab.API.Enums;
-
+using InventorySystem;
+using PlayerStatsSystem;
 using RemoteAdmin;
+
+using MistakenLab.API.Enums;
 
 using UnityEngine;
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 using UnityEngine.Networking;
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
 using Mirror;
 #endif
 
@@ -62,14 +64,14 @@ public class Player
     public int Id =>
 #if SERVER_IS_5
         QueryProcessor != null ? QueryProcessor.playerID : -1;
-#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_13
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_13
         QueryProcessor != null ? QueryProcessor.PlayerId : -1;
 #endif
 
     public string UserId =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         CharacterClassManager != null ? CharacterClassManager.UserId : string.Empty;
 #endif
 
@@ -78,7 +80,7 @@ public class Player
     public string Nickname =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         NicknameSync != null ? NicknameSync.myNick : string.Empty;
-#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_13
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_13
         NicknameSync != null ? NicknameSync.MyNick : string.Empty;
 #endif
 
@@ -92,10 +94,14 @@ public class Player
     {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.curClass) : Enums.RoleType.None;
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.CurClass) : Enums.RoleType.None;
 #endif
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         set => CharacterClassManager?.SetPlayersClass(value.Value, GameObject);
+#elif SERVER_IS_11
+        set => CharacterClassManager?.SetPlayersClass(value.Value, GameObject, CharacterClassManager.SpawnReason.ForceClass);
+#endif
     }
 
     public Team Team
@@ -125,8 +131,13 @@ public class Player
 
     public int MaxHP
     {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         get => PlayerStats != null ? PlayerStats.maxHP : 0;
-        set { if (PlayerStats != null) PlayerStats.maxHP = value; } // TODO: Test that
+        // set { if (PlayerStats != null) PlayerStats.maxHP = value; } // TODO: Test that
+#elif SERVER_IS_11
+        get => PlayerStats != null ? (int)PlayerStats.GetModule<HealthStat>().MaxValue : 0;
+        // set { if (PlayerStats != null) CharacterClassManager.CurRole.maxHP = value; } // TODO: Test that
+#endif
     }
 
     #endregion
@@ -138,15 +149,26 @@ public class Player
         if (Connection != null && CharacterClassManager != null)
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
             CharacterClassManager.CallTargetConsolePrint(Connection, text, color);
-#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
             CharacterClassManager.TargetConsolePrint(Connection, text, color);
 #endif
     }
 
-    public void Heal() => PlayerStats?.SetHPAmount(MaxHP);
+    public void Heal() =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        PlayerStats?.SetHPAmount(MaxHP);
+#elif SERVER_IS_11
+        PlayerStats.GetModule<HealthStat>().ServerHeal(MaxHP);
+#endif
 
-    public void SetHP(int amount) => PlayerStats?.SetHPAmount(amount);
+    public void SetHP(int amount) =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        PlayerStats?.SetHPAmount(amount);
+#elif SERVER_IS_11
+        PlayerStats.GetModule<HealthStat>().CurValue = amount;
+#endif
 
+    // TODO: Implement v11
     public void Hurt(float amount, DamageType damageType = null, Player attacker = null)
     {
         if (damageType == null)
@@ -157,11 +179,12 @@ public class Player
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
-#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
 #endif
     }
 
+    // TODO: Implement v11
     public void Kill(DamageType damageType = null)
     {
         if (damageType == null)
@@ -176,20 +199,20 @@ public class Player
     }
 
     public void Ban(string reason, int duration, Player issuer = null) {
-#if SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#if SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         if (issuer == null)
             issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
 #endif
 #if SERVER_IS_5 || SERVER_IS_6
         PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
-#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer?.Nickname ?? "Server");
 #endif
     }
 
     public void Kick(string reason) => Connection?.Disconnect();
 
-    public void Explode(bool inWarhead = true) => PlayerStats.Explode(inWarhead);
+    /*public void Explode(bool inWarhead = true) => PlayerStats.Explode(inWarhead);*/
 
     #endregion
 

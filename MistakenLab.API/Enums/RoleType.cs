@@ -1,5 +1,5 @@
 ﻿namespace MistakenLab.API.Enums;
-#if SERVER_IS_9 || SERVER_IS_10
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_11
 using RoleTypes = global::RoleType;
 #endif
 
@@ -9,7 +9,7 @@ public class RoleType
     internal RoleType(int value) { Value = value; }
 
     public int Value { get; private set; }
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_11
     internal RoleType(RoleTypes value) { Value = value; }
 
     public RoleTypes Value { get; private set; }
@@ -20,7 +20,7 @@ public class RoleType
         new RoleType(-1);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.None);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.None);
 #endif
 
@@ -29,7 +29,7 @@ public class RoleType
         new RoleType(0);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp173);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp173);
 #endif
 
@@ -38,7 +38,7 @@ public class RoleType
         new RoleType(1);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.ClassD);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.ClassD);
 #endif
 
@@ -47,7 +47,7 @@ public class RoleType
         new RoleType(2);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Spectator);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Spectator);
 #endif
 
@@ -56,7 +56,7 @@ public class RoleType
         new RoleType(3);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp106);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp106);
 #endif
 
@@ -67,14 +67,18 @@ public class RoleType
         new RoleType(ClassTypes.NtfScientist);
 #elif SERVER_IS_9 || SERVER_IS_10
         new RoleType(RoleTypes.NtfScientist);
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.NtfSpecialist);
 #endif
+
+    public static RoleType NtfSpecialist => NtfScientist;
 
     public static RoleType Scp049 =>
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(5);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp049);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp049);
 #endif
 
@@ -83,7 +87,7 @@ public class RoleType
         new RoleType(6);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scientist);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scientist);
 #endif
 
@@ -92,7 +96,7 @@ public class RoleType
         new RoleType(7);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp079);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp079);
 #endif
 
@@ -103,6 +107,15 @@ public class RoleType
         new RoleType(ClassTypes.ChaosInsurgency);
 #elif SERVER_IS_9 || SERVER_IS_10
         new RoleType(RoleTypes.ChaosInsurgency);
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.ChaosRifleman);
+#endif
+
+    public static RoleType ChaosConscript =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        RoleType.ChaosInsurgency;
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.ChaosConscript);
 #endif
 
     public static RoleType Scp096 =>
@@ -110,7 +123,7 @@ public class RoleType
         new RoleType(9);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp096);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp096);
 #endif
 
@@ -119,7 +132,7 @@ public class RoleType
         new RoleType(10);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp0492);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp0492);
 #endif
 
@@ -130,7 +143,11 @@ public class RoleType
         new RoleType(ClassTypes.NtfLieutenant);
 #elif SERVER_IS_9 || SERVER_IS_10
         new RoleType(RoleTypes.NtfLieutenant);
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.NtfSergeant);
 #endif
+
+    public static RoleType NtfSergeant => NtfLieutenant;
 
     public static RoleType NtfCommander =>
 #if SERVER_IS_5 || SERVER_IS_6
@@ -139,7 +156,11 @@ public class RoleType
         new RoleType(ClassTypes.NtfCommander);
 #elif SERVER_IS_9 || SERVER_IS_10
         new RoleType(RoleTypes.NtfCommander);
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.NtfCaptain);
 #endif
+
+    public static RoleType NtfCaptain => NtfCommander;
 
     public static RoleType NtfCadet =>
 #if SERVER_IS_5 || SERVER_IS_6
@@ -148,14 +169,18 @@ public class RoleType
         new RoleType(ClassTypes.NtfCadet);
 #elif SERVER_IS_9 || SERVER_IS_10
         new RoleType(RoleTypes.NtfCadet);
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.NtfPrivate);
 #endif
+
+    public static RoleType NtfPrivate => NtfCadet;
 
     public static RoleType Tutorial =>
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(14);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Tutorial);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Tutorial);
 #endif
 
@@ -166,7 +191,7 @@ public class RoleType
         new RoleType(15);
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.FacilityGuard);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.FacilityGuard);
 #endif
 
@@ -175,7 +200,7 @@ public class RoleType
         RoleType.None;
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp93953);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp93953);
 #endif
 
@@ -184,15 +209,36 @@ public class RoleType
         RoleType.None;
 #elif SERVER_IS_7 || SERVER_IS_8
         new RoleType(ClassTypes.Scp93989);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         new RoleType(RoleTypes.Scp93989);
+#endif
+
+    public static RoleType ChaosRifleman =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        RoleType.ChaosInsurgency;
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.ChaosRifleman);
+#endif
+
+    public static RoleType ChaosRepressor =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        RoleType.ChaosInsurgency;
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.ChaosRepressor);
+#endif
+
+    public static RoleType ChaosMarauder =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        RoleType.ChaosInsurgency;
+#elif SERVER_IS_11
+        new RoleType(RoleTypes.ChaosMarauder);
 #endif
 
     public int ToInt()
     {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         return Value;
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         return (int)Value;
 #endif
     }
@@ -201,7 +247,7 @@ public class RoleType
     {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         return new RoleType(value);
-#elif SERVER_IS_9 || SERVER_IS_10
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         return new RoleType((RoleTypes)value);
 #endif
     }
