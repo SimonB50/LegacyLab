@@ -223,7 +223,9 @@ public class Player
 
     public void Kill(string customReason)
     {
-#if SERVER_IS_5 || SERVER_IS_6
+#if SERVER_IS_5
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Id.ToString(), customReason), GameObject);
+#elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, customReason, Id), GameObject);
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         Kill(DamageType.None);
@@ -233,8 +235,7 @@ public class Player
     }
 
 #if SERVER_IS_11
-    public void Hurt(PlayerStatsSystem.DamageHandlerBase damageHandler) => PlayerStats?.DealDamage(damageHandler);
-    public void Kill(PlayerStatsSystem.DamageHandlerBase damageHandler) => PlayerStats?.DealDamage(damageHandler);
+    public void DealDamage(PlayerStatsSystem.DamageHandlerBase damageHandler) => PlayerStats?.DealDamage(damageHandler);
 #endif
 
     public void Ban(string reason, int duration, Player issuer = null) {

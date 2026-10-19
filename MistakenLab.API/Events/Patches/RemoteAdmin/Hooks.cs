@@ -26,6 +26,9 @@ public sealed class RaContext
     public string[] Arguments { get; }
     public bool IsDenied { get; private set; }
     public string DenialReason { get; private set; }
+    public bool IsHandled { get; private set; }
+    public string ReplyMessage { get; private set; }
+    public bool ReplySuccess { get; private set; }
 
     internal Dictionary<PlayerWrapper, string> Denied => this._denied;
 
@@ -94,6 +97,13 @@ public sealed class RaContext
     {
         this._denied[target] = response ?? "Action cancelled by plugin.";
         this.Targets.Remove(target);
+    }
+
+    public void Reply(string message, bool success = true)
+    {
+        this.IsHandled = true;
+        this.ReplyMessage = message;
+        this.ReplySuccess = success;
     }
 }
 
@@ -176,7 +186,102 @@ public static class Hooks
         return hubs.Select(h => PlayerWrapper.Get(h.gameObject)).Where(p => p != null).ToList();
     }
 #endif
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+    internal static void ReplyLegacy(global::RemoteAdmin.QueryProcessor qp, string message, bool success)
+    {
+        if (qp == null)
+        {
+            return;
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6
+        qp.TargetReply(qp.connectionToClient, message, success, true);
+#elif SERVER_IS_7 || SERVER_IS_8
+        qp.TargetReply(qp.connectionToClient, message, success, true, string.Empty);
+#endif
+    }
+#endif
 }
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+[HarmonyPatch(typeof(global::RemoteAdmin.QueryProcessor), nameof(global::RemoteAdmin.QueryProcessor.ProcessQuery))]
+public static class RemoteAdminProcessQueryLegacyPatch
+{
+    public static bool Prefix(global::RemoteAdmin.QueryProcessor __instance, ref string q)
+    {
+        if (string.IsNullOrEmpty(q))
+        {
+            return true;
+        }
+
+        string[] query = q.Trim().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (query.Length == 0)
+        {
+            return true;
+        }
+
+        string command = query[0].ToUpper();
+        if (!Hooks.TryGetHandler(command, out var handler))
+        {
+            return true;
+        }
+
+        List<PlayerWrapper> targets = new();
+        string xValue = string.Empty;
+        string reason = string.Empty;
+
+        if (query.Length > 1)
+        {
+            targets = Hooks.Resolve(query[1]);
+            if (query.Length > 2)
+            {
+                xValue = query[2];
+                if (query.Length > 3)
+                {
+                    reason = string.Join(" ", query.Skip(3).ToArray());
+                }
+            }
+            else
+            {
+                xValue = query[1];
+            }
+        }
+
+        var ctx = new RaContext(__instance, command, xValue, new List<PlayerWrapper>(targets), reason, query);
+        handler(ctx);
+
+        if (ctx.IsHandled)
+        {
+            Hooks.ReplyLegacy(__instance, $"{command}#{ctx.ReplyMessage}", ctx.ReplySuccess);
+            return false;
+        }
+
+        if (ctx.IsDenied)
+        {
+            Hooks.ReplyLegacy(__instance, $"{command}#{ctx.DenialReason}", false);
+            return false;
+        }
+
+        if (ctx.Denied.Count > 0)
+        {
+            if (ctx.Targets.Count == 0)
+            {
+                Hooks.ReplyLegacy(__instance, $"{command}#{ctx.Denied.Values.First()}", false);
+                return false;
+            }
+
+            query[1] = string.Join(".", ctx.Targets.Select(p => p.Id.ToString()).ToArray());
+            q = string.Join(" ", query);
+        }
+
+        Hooks.ActiveProgram = command;
+        return true;
+    }
+
+    public static void Finalizer() => Hooks.ActiveProgram = null;
+}
+#endif
 
 #if SERVER_IS_8
 [HarmonyPatch(typeof(global::RemoteAdmin.QueryProcessor), nameof(global::RemoteAdmin.QueryProcessor.StandardizedQueryModel1))]
@@ -189,7 +294,7 @@ public static class RemoteAdminQueryPatch
         string xValue,
         ref bool replySent)
     {
-        if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+        if (Hooks.IsActive(programName) || !Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
         {
             return true;
         }
@@ -202,6 +307,18 @@ public static class RemoteAdminQueryPatch
 
         var ctx = new RaContext(__instance, programName, xValue, new List<PlayerWrapper>(targets));
         handler(ctx);
+
+        if (ctx.IsHandled)
+        {
+            __instance.TargetReply(
+                __instance.connectionToClient,
+                $"{programName}#{ctx.ReplyMessage}",
+                ctx.ReplySuccess,
+                true,
+                string.Empty);
+            replySent = true;
+            return false;
+        }
 
         if (ctx.Denied.Count == 0)
         {
@@ -242,7 +359,7 @@ public static class RemoteAdminQueryPatch
         ref bool replySent,
         string arg1 = "")
     {
-        if (!Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
+        if (Hooks.IsActive(programName) || !Hooks.TryGetHandler(programName, out var handler) || string.IsNullOrEmpty(playerIds))
         {
             return true;
         }
@@ -258,6 +375,13 @@ public static class RemoteAdminQueryPatch
             : null;
         var ctx = new RaContext(processor, programName, xValue, new List<PlayerWrapper>(targets), arg1);
         handler(ctx);
+
+        if (ctx.IsHandled)
+        {
+            sender.RaReply($"{programName}#{ctx.ReplyMessage}", ctx.ReplySuccess, true, string.Empty);
+            replySent = true;
+            return false;
+        }
 
         if (ctx.Denied.Count == 0)
         {
@@ -281,48 +405,68 @@ public static class RemoteAdminQueryPatch
 }
 #endif
 
-#if SERVER_IS_10
+#if SERVER_IS_9 || SERVER_IS_10
 [HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.ProcessQuery))]
 public static class RemoteAdminProcessQueryPatch
 {
     public static bool Prefix(ref string q, CommandSender sender)
     {
-        if (string.IsNullOrEmpty(q))
+        if (string.IsNullOrEmpty(q) || q.StartsWith("@", StringComparison.Ordinal) || q.StartsWith("$", StringComparison.Ordinal))
         {
             return true;
         }
 
-        string[] query = q.Split(' ');
-        if (query.Length < 3)
+        string[] query = q.Trim().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (query.Length == 0)
         {
             return true;
         }
 
         string command = query[0].ToUpper();
-        if (command != "BAN")
-        {
-            return true;
-        }
-
         if (!Hooks.TryGetHandler(command, out var handler))
         {
             return true;
         }
 
-        var targets = Hooks.Resolve(query[1]);
-        if (targets.Count == 0)
-        {
-            return true;
-        }
+        List<PlayerWrapper> targets = new();
+        string xValue = string.Empty;
+        string reason = string.Empty;
 
-        string reason = query.Length > 3 ? string.Join(" ", query.Skip(3)) : string.Empty;
+        if (query.Length > 1)
+        {
+            targets = Hooks.Resolve(query[1]);
+            if (query.Length > 2)
+            {
+                xValue = query[2];
+                if (query.Length > 3)
+                {
+                    reason = string.Join(" ", query.Skip(3).ToArray());
+                }
+            }
+            else
+            {
+                xValue = query[1];
+            }
+        }
 
         QueryProcessor processor = sender is PlayerCommandSender playerCommandSender
             ? playerCommandSender.Processor
             : null;
 
-        var ctx = new RaContext(processor, command, query[2], new List<PlayerWrapper>(targets), reason, query);
+        var ctx = new RaContext(processor, command, xValue, new List<PlayerWrapper>(targets), reason, query);
         handler(ctx);
+
+        if (ctx.IsHandled)
+        {
+            sender.RaReply($"{command}#{ctx.ReplyMessage}", ctx.ReplySuccess, true, string.Empty);
+            return false;
+        }
+
+        if (ctx.IsDenied)
+        {
+            sender.RaReply($"{command}#{ctx.DenialReason}", false, true, string.Empty);
+            return false;
+        }
 
         if (ctx.Denied.Count == 0)
         {
@@ -401,6 +545,12 @@ public static class RemoteAdminProcessQueryPatch
 
         var ctx = new RaContext(processor, command, xValue, new List<PlayerWrapper>(targets), reason, query);
         handler(ctx);
+
+        if (ctx.IsHandled)
+        {
+            sender.RaReply($"{command}#{ctx.ReplyMessage}", ctx.ReplySuccess, true, string.Empty);
+            return false;
+        }
 
         if (ctx.IsDenied)
         {

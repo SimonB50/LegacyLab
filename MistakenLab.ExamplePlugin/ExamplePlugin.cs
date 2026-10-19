@@ -1,5 +1,6 @@
 using System;
 
+using MistakenLab.API.Enums;
 using MistakenLab.API.Enums.Plugin;
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Player;
@@ -44,6 +45,12 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         // Example: Register a custom hook for a Remote Admin command.
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution.
         Hooks.Register("GOD", OnGodCommandExecuting);
+
+        // Example: Register custom Remote Admin commands that demonstrate DamageType and Player damage methods.
+        // Usage: KILLWITH <PlayerId> [DamageType|CustomReason]
+        // Usage: HURTWITH <PlayerId> <Amount> [DamageType|CustomReason]
+        Hooks.Register("KILLWITH", OnKillWithCommand);
+        Hooks.Register("HURTWITH", OnHurtWithCommand);
     }
 
     /// <inheritdoc />
@@ -87,5 +94,205 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private void OnGodCommandExecuting(RaContext ctx)
     {
         ConsoleLogger.Info($"[{Name}] Remote Admin GOD command executed by {ctx.Sender?.Nickname} on {ctx.Targets.Count} player(s).");
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating <see cref="DamageType"/> and <see cref="Player.Kill"/>.
+    /// <para>
+    /// Usage: KILLWITH &lt;PlayerId&gt; [DamageType|CustomReason]
+    /// </para>
+    /// Examples:
+    /// <list type="bullet">
+    ///   <item><description>KILLWITH 1 falldown</description></item>
+    ///   <item><description>KILLWITH 1 tesla</description></item>
+    ///   <item><description>KILLWITH 1 nuke</description></item>
+    ///   <item><description>KILLWITH 1 scp049</description></item>
+    ///   <item><description>KILLWITH 1 bleeding</description></item>
+    ///   <item><description>KILLWITH 1 Struck by divine lightning (custom death reason)</description></item>
+    /// </list>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnKillWithCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("Usage: KILLWITH <PlayerId> [DamageType|CustomReason]\nExamples:\n  KILLWITH 1 falldown\n  KILLWITH 1 tesla\n  KILLWITH 1 nuke\n  KILLWITH 1 scp049\n  KILLWITH 1 Custom Reason Here", false);
+            return;
+        }
+
+        // Combine XValue and Reason to get full argument string
+        string input = string.IsNullOrEmpty(ctx.Reason)
+            ? ctx.XValue
+            : $"{ctx.XValue} {ctx.Reason}".Trim();
+
+        if (string.IsNullOrEmpty(input))
+        {
+            input = "falldown";
+        }
+
+        DamageType damageType = ParseDamageType(input);
+
+        int count = 0;
+        foreach (var target in ctx.Targets)
+        {
+            if (damageType != null)
+            {
+                // Kill using mapped DamageType (Universal, Warhead, Recontainment, or ScpDamageHandler in v11)
+                target.Kill(damageType);
+            }
+            else
+            {
+                // Kill using custom reason (supported across all versions via CustomReasonDamageHandler in v11)
+                target.Kill(input);
+            }
+
+            count++;
+        }
+
+        string typeDisplay = damageType != null ? damageType.ToString() : $"\"{input}\" (Custom Reason)";
+        ctx.Reply($"Successfully killed {count} player(s) with {typeDisplay}!", true);
+        ConsoleLogger.Info($"[{Name}] Executed KILLWITH on {count} player(s) with {typeDisplay} by {ctx.Sender?.Nickname ?? "Server"}.");
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating <see cref="DamageType"/> and <see cref="Player.Hurt"/>.
+    /// <para>
+    /// Usage: HURTWITH &lt;PlayerId&gt; &lt;Amount&gt; [DamageType|CustomReason]
+    /// </para>
+    /// Examples:
+    /// <list type="bullet">
+    ///   <item><description>HURTWITH 1 25 falldown</description></item>
+    ///   <item><description>HURTWITH 1 50 e11</description></item>
+    ///   <item><description>HURTWITH 1 15 Stung by angry bees</description></item>
+    /// </list>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnHurtWithCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0 || !float.TryParse(ctx.XValue, out float amount) || amount <= 0f)
+        {
+            ctx.Reply("Usage: HURTWITH <PlayerId> <Amount> [DamageType|CustomReason]\nExamples:\n  HURTWITH 1 25 falldown\n  HURTWITH 1 50 e11\n  HURTWITH 1 15 Stung by angry bees", false);
+            return;
+        }
+
+        string input = string.IsNullOrEmpty(ctx.Reason) ? "falldown" : ctx.Reason.Trim();
+        DamageType damageType = ParseDamageType(input);
+
+        int count = 0;
+        foreach (var target in ctx.Targets)
+        {
+            if (damageType != null)
+            {
+                // Hurt using DamageType, attributing attacker to the admin who executed the command
+                target.Hurt(amount, damageType, ctx.Sender);
+            }
+            else
+            {
+                // Hurt using custom reason
+                target.Hurt(amount, input, ctx.Sender);
+            }
+
+            count++;
+        }
+
+        string typeDisplay = damageType != null ? damageType.ToString() : $"\"{input}\" (Custom Reason)";
+        ctx.Reply($"Successfully dealt {amount} damage to {count} player(s) with {typeDisplay}!", true);
+        ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
+    }
+
+    /// <summary>
+    /// Parses a string into a <see cref="DamageType"/>.
+    /// Returns null if the string represents a custom death reason rather than a standard damage type.
+    /// </summary>
+    /// <param name="typeName">The name of the damage type.</param>
+    /// <returns>The matched <see cref="DamageType"/>, or null if custom reason.</returns>
+    private static DamageType ParseDamageType(string typeName)
+    {
+        if (string.IsNullOrEmpty(typeName))
+        {
+            return DamageType.None;
+        }
+
+        switch (typeName.Trim().ToLowerInvariant())
+        {
+            case "falldown":
+            case "fall":
+                return DamageType.Falldown;
+            case "tesla":
+                return DamageType.Tesla;
+            case "nuke":
+            case "warhead":
+                return DamageType.Nuke;
+            case "decont":
+            case "decontamination":
+                return DamageType.Decont;
+            case "wall":
+            case "crushed":
+                return DamageType.Wall;
+            case "pocket":
+            case "pocketdecay":
+                return DamageType.Pocket;
+            case "bleeding":
+            case "bleed":
+                return DamageType.Bleeding;
+            case "poison":
+            case "poisoned":
+                return DamageType.Poison;
+            case "asphyxiation":
+                return DamageType.Asphyxiation;
+            case "scp207":
+            case "cola":
+                return DamageType.Scp207;
+            case "severedhands":
+            case "hands":
+                return DamageType.SeveredHands;
+            case "hypothermia":
+                return DamageType.Hypothermia;
+            case "microhid":
+            case "hid":
+                return DamageType.MicroHid;
+            case "grenade":
+            case "explosion":
+                return DamageType.Grenade;
+            case "scp049":
+                return DamageType.Scp049;
+            case "scp0492":
+            case "zombie":
+                return DamageType.Scp0492;
+            case "scp096":
+                return DamageType.Scp096;
+            case "scp173":
+                return DamageType.Scp173;
+            case "scp939":
+                return DamageType.Scp939;
+            case "recontainment":
+            case "contain":
+                return DamageType.Recontainment;
+            case "lure":
+                return DamageType.Lure;
+            case "com15":
+                return DamageType.Com15;
+            case "e11":
+            case "e11standardrifle":
+                return DamageType.E11StandardRifle;
+            case "logicer":
+                return DamageType.Logicer;
+            case "usp":
+            case "revolver":
+                return DamageType.Usp;
+            case "p90":
+            case "crossvec":
+                return DamageType.P90;
+            case "shotgun":
+                return DamageType.Shotgun;
+            case "disruptor":
+                return DamageType.Disruptor;
+            case "scp018":
+                return DamageType.Scp018;
+            case "none":
+                return DamageType.None;
+            default:
+                return null;
+        }
     }
 }
