@@ -29,7 +29,7 @@ public static class WaitingForPlayersPatch
         {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
             if (!injected && instruction.opcode == OpCodes.Ldstr && instruction.operand is string str && str == "Waiting for players..")
-#elif SERVER_IS_10
+#elif SERVER_IS_10 || SERVER_IS_11
             if (!injected && instruction.opcode == OpCodes.Ldstr && instruction.operand is string str && str == "Waiting for players...")
 #endif
             {

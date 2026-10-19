@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 
+#if SERVER_IS_11
 using InventorySystem;
 using PlayerStatsSystem;
+#endif
 using RemoteAdmin;
 
 using MistakenLab.API.Enums;

@@ -23,10 +23,19 @@ public sealed class RaContext
     public string XValue { get; }
     public List<PlayerWrapper> Targets { get; }
     public string Reason { get; }
+    public string[] Arguments { get; }
+    public bool IsDenied { get; private set; }
+    public string DenialReason { get; private set; }
 
     internal Dictionary<PlayerWrapper, string> Denied => this._denied;
 
-    internal RaContext(global::RemoteAdmin.QueryProcessor sender, string program, string x, List<PlayerWrapper> targets, string reason = "")
+    internal RaContext(
+        global::RemoteAdmin.QueryProcessor sender,
+        string program,
+        string x,
+        List<PlayerWrapper> targets,
+        string reason = "",
+        string[] arguments = null)
     {
         this.RawSender = sender;
         this.Sender = sender != null ? PlayerWrapper.Get(sender.gameObject) : null;
@@ -34,6 +43,7 @@ public sealed class RaContext
         this.XValue = x;
         this.Targets = targets;
         this.Reason = reason ?? string.Empty;
+        this.Arguments = arguments ?? Array.Empty<string>();
     }
 
     public bool TryGetInt(out int value)
@@ -53,9 +63,31 @@ public sealed class RaContext
         {
             return int.TryParse(this.XValue, out value);
         }
+#elif SERVER_IS_11
+        try
+        {
+            long seconds = Misc.RelativeTimeToSeconds(this.XValue, 60);
+            if (seconds < 0)
+            {
+                seconds = 0;
+            }
+
+            value = (int)seconds;
+            return true;
+        }
+        catch
+        {
+            return int.TryParse(this.XValue, out value);
+        }
 #else
         return int.TryParse(this.XValue, out value);
 #endif
+    }
+
+    public void Deny(string response = null)
+    {
+        this.IsDenied = true;
+        this.DenialReason = response ?? "Action cancelled by plugin.";
     }
 
     public void Deny(PlayerWrapper target, string response = null)
@@ -131,6 +163,19 @@ public static class Hooks
 
         return result;
     }
+
+#if SERVER_IS_11
+    internal static List<PlayerWrapper> Resolve(ArraySegment<string> args, out string[] newargs)
+    {
+        var hubs = Utils.RAUtils.ProcessPlayerIdOrNamesList(args, 0, out newargs, false);
+        if (hubs == null || hubs.Count == 0)
+        {
+            return new List<PlayerWrapper>();
+        }
+
+        return hubs.Select(h => PlayerWrapper.Get(h.gameObject)).Where(p => p != null).ToList();
+    }
+#endif
 }
 
 #if SERVER_IS_8
@@ -276,7 +321,7 @@ public static class RemoteAdminProcessQueryPatch
             ? playerCommandSender.Processor
             : null;
 
-        var ctx = new RaContext(processor, command, query[2], new List<PlayerWrapper>(targets), reason);
+        var ctx = new RaContext(processor, command, query[2], new List<PlayerWrapper>(targets), reason, query);
         handler(ctx);
 
         if (ctx.Denied.Count == 0)
@@ -293,6 +338,88 @@ public static class RemoteAdminProcessQueryPatch
 
         query[1] = string.Join(".", ctx.Targets.Select(p => p.Id));
         q = string.Join(" ", query);
+        Hooks.ActiveProgram = command;
+        return true;
+    }
+
+    public static void Finalizer() => Hooks.ActiveProgram = null;
+}
+#endif
+
+#if SERVER_IS_11
+[HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.ProcessQuery))]
+public static class RemoteAdminProcessQueryPatch
+{
+    public static bool Prefix(ref string q, CommandSender sender)
+    {
+        if (string.IsNullOrEmpty(q) || q.StartsWith("@", StringComparison.Ordinal) || q.StartsWith("$", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        string[] query = q.Trim().Split(global::RemoteAdmin.QueryProcessor.SpaceArray, 512, StringSplitOptions.RemoveEmptyEntries);
+        if (query.Length == 0)
+        {
+            return true;
+        }
+
+        string command = query[0].ToUpperInvariant();
+        if (!Hooks.TryGetHandler(command, out var handler))
+        {
+            return true;
+        }
+
+        List<PlayerWrapper> targets = new();
+        string xValue = string.Empty;
+        string reason = string.Empty;
+
+        if (query.Length > 1)
+        {
+            var segment = new ArraySegment<string>(query, 1, query.Length - 1);
+            targets = Hooks.Resolve(segment, out string[] newargs);
+            if (newargs != null && newargs.Length > 0)
+            {
+                xValue = newargs[0];
+                if (newargs.Length > 1)
+                {
+                    reason = string.Join(" ", newargs.Skip(1));
+                }
+            }
+            else if (targets.Count == 0)
+            {
+                xValue = query[1];
+                if (query.Length > 2)
+                {
+                    reason = string.Join(" ", query.Skip(2));
+                }
+            }
+        }
+
+        QueryProcessor processor = sender is PlayerCommandSender playerCommandSender
+            ? playerCommandSender.Processor
+            : null;
+
+        var ctx = new RaContext(processor, command, xValue, new List<PlayerWrapper>(targets), reason, query);
+        handler(ctx);
+
+        if (ctx.IsDenied)
+        {
+            sender.RaReply($"{command}#{ctx.DenialReason}", false, true, string.Empty);
+            return false;
+        }
+
+        if (ctx.Denied.Count > 0)
+        {
+            if (ctx.Targets.Count == 0)
+            {
+                sender.RaReply($"{command}#{ctx.Denied.Values.First()}", false, true, string.Empty);
+                return false;
+            }
+
+            query[1] = string.Join(".", ctx.Targets.Select(p => p.Id));
+            q = string.Join(" ", query);
+        }
+
         Hooks.ActiveProgram = command;
         return true;
     }
