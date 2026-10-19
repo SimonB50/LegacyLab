@@ -170,23 +170,27 @@ public class Player
         PlayerStats.GetModule<HealthStat>().CurValue = amount;
 #endif
 
-    // TODO: Implement v11
     public void Hurt(float amount, DamageType damageType = null, Player attacker = null)
     {
         if (damageType == null)
             damageType = DamageType.None;
+#if SERVER_IS_5
         if (attacker == null)
             attacker = this;
-#if SERVER_IS_5
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
+        if (attacker == null)
+            attacker = this;
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        if (attacker == null)
+            attacker = this;
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, damageType.Value, attacker.Id), GameObject);
+#elif SERVER_IS_11
+        PlayerStats?.DealDamage(damageType.ToHandler(amount, attacker));
 #endif
     }
 
-    // TODO: Implement v11
     public void Kill(DamageType damageType = null)
     {
         if (damageType == null)
@@ -195,10 +199,43 @@ public class Player
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Id.ToString(), damageType.Value), GameObject);
 #elif SERVER_IS_6
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
-#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, damageType.Value, Id), GameObject);
+#elif SERVER_IS_11
+        PlayerStats?.DealDamage(damageType.ToHandler(-1f));
 #endif
     }
+
+    public void Hurt(float amount, string customReason, Player attacker = null)
+    {
+#if SERVER_IS_5
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, Id.ToString(), customReason), GameObject);
+#elif SERVER_IS_6
+        if (attacker == null)
+            attacker = this;
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(amount, attacker.Nickname, customReason, attacker.Id), GameObject);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Hurt(amount, DamageType.None, attacker);
+#elif SERVER_IS_11
+        PlayerStats?.DealDamage(new PlayerStatsSystem.CustomReasonDamageHandler(customReason, amount));
+#endif
+    }
+
+    public void Kill(string customReason)
+    {
+#if SERVER_IS_5 || SERVER_IS_6
+        PlayerStats?.HurtPlayer(new PlayerStats.HitInfo(99999f, Nickname, customReason, Id), GameObject);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Kill(DamageType.None);
+#elif SERVER_IS_11
+        PlayerStats?.DealDamage(new PlayerStatsSystem.CustomReasonDamageHandler(customReason, -1f));
+#endif
+    }
+
+#if SERVER_IS_11
+    public void Hurt(PlayerStatsSystem.DamageHandlerBase damageHandler) => PlayerStats?.DealDamage(damageHandler);
+    public void Kill(PlayerStatsSystem.DamageHandlerBase damageHandler) => PlayerStats?.DealDamage(damageHandler);
+#endif
 
     public void Ban(string reason, int duration, Player issuer = null) {
 #if SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11

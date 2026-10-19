@@ -43,7 +43,7 @@ public sealed class RaContext
         this.XValue = x;
         this.Targets = targets;
         this.Reason = reason ?? string.Empty;
-        this.Arguments = arguments ?? Array.Empty<string>();
+        this.Arguments = arguments ?? new string[0];
     }
 
     public bool TryGetInt(out int value)
