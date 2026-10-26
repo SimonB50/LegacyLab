@@ -47,10 +47,22 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         Hooks.Register("GOD", OnGodCommandExecuting);
 
         // Example: Register custom Remote Admin commands that demonstrate DamageType and Player damage methods.
+        // On v11+, description, usage, and aliases are also synced to the Remote Admin UI for autocomplete and HELP.
         // Usage: KILLWITH <PlayerId> [DamageType|CustomReason]
         // Usage: HURTWITH <PlayerId> <Amount> [DamageType|CustomReason]
-        Hooks.Register("KILLWITH", OnKillWithCommand);
-        Hooks.Register("HURTWITH", OnHurtWithCommand);
+        Hooks.Register(
+            "KILLWITH",
+            OnKillWithCommand,
+            description: "Kills a player with a specific DamageType or custom reason.",
+            usage: new[] { "%player%", "DamageType/CustomReason" },
+            aliases: new[] { "kw" });
+
+        Hooks.Register(
+            "HURTWITH",
+            OnHurtWithCommand,
+            description: "Deals damage to a player with a specific DamageType or custom reason.",
+            usage: new[] { "%player%", "Amount", "DamageType/CustomReason" },
+            aliases: new[] { "hw" });
     }
 
     /// <inheritdoc />

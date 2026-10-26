@@ -111,6 +111,9 @@ public sealed class RaContext
 public static class Hooks
 {
     private static readonly Dictionary<string, Action<RaContext>> Handlers = new(StringComparer.OrdinalIgnoreCase);
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    private static readonly Dictionary<string, CustomRaCommand> CustomCommands = new(StringComparer.OrdinalIgnoreCase);
+#endif
 
     static Hooks()
     {
@@ -146,7 +149,97 @@ public static class Hooks
     public static bool IsActive(string program)
         => string.Equals(ActiveProgram, program, StringComparison.OrdinalIgnoreCase);
 
-    public static void Register(string program, Action<RaContext> handler) => Handlers[program] = handler;
+    public static void Register(
+        string program,
+        Action<RaContext> handler,
+        string description = null,
+        string[] usage = null,
+        string[] aliases = null)
+    {
+        if (string.IsNullOrWhiteSpace(program) || handler == null)
+        {
+            return;
+        }
+
+        Handlers[program] = handler;
+        if (aliases != null)
+        {
+            foreach (string alias in aliases)
+            {
+                if (!string.IsNullOrWhiteSpace(alias))
+                {
+                    Handlers[alias] = handler;
+                }
+            }
+        }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        RegisterCommandMetadata(program, description, usage, aliases);
+#endif
+    }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    internal static void RegisterCommandMetadata(
+        string program,
+        string description,
+        string[] usage,
+        string[] aliases)
+    {
+        var cmdHandler = CommandProcessor.RemoteAdminCommandHandler;
+        if (cmdHandler == null)
+        {
+            return;
+        }
+
+        if (CustomCommands.TryGetValue(program, out var existingCustom))
+        {
+            cmdHandler.UnregisterCommand(existingCustom);
+            CustomCommands.Remove(program);
+        }
+
+        // Do not overwrite built-in vanilla commands (such as BAN, GOD, etc.)
+        if (cmdHandler.TryGetCommand(program, out _))
+        {
+            return;
+        }
+
+        var customCmd = new CustomRaCommand(
+            program.ToLowerInvariant(),
+            description ?? "Custom plugin command.",
+            usage,
+            aliases);
+
+        CustomCommands[program] = customCmd;
+        cmdHandler.RegisterCommand(customCmd);
+        RefreshSyncedCommandCache();
+    }
+
+    internal static void ReRegisterAllCustomCommands(CommandSystem.ICommandHandler cmdHandler)
+    {
+        if (cmdHandler == null)
+        {
+            return;
+        }
+
+        foreach (var customCmd in CustomCommands.Values)
+        {
+            if (!cmdHandler.TryGetCommand(customCmd.Command, out _))
+            {
+                cmdHandler.RegisterCommand(customCmd);
+            }
+        }
+
+        RefreshSyncedCommandCache();
+    }
+
+    internal static void RefreshSyncedCommandCache()
+    {
+        if (Mirror.NetworkServer.active)
+        {
+            QueryProcessor._commands = QueryProcessor.ParseCommandsToStruct(CommandProcessor.GetAllCommands());
+        }
+    }
+#endif
 
     internal static bool TryGetHandler(string program, out Action<RaContext> handler)
     {
@@ -591,5 +684,39 @@ public static class RemoteAdminProcessQueryPatch
     }
 
     public static void Finalizer() => Hooks.ActiveProgram = null;
+}
+
+[HarmonyPatch(typeof(CommandSystem.RemoteAdminCommandHandler), nameof(CommandSystem.RemoteAdminCommandHandler.LoadGeneratedCommands))]
+public static class RemoteAdminLoadGeneratedCommandsPatch
+{
+    public static void Postfix(CommandSystem.RemoteAdminCommandHandler __instance)
+    {
+        Hooks.ReRegisterAllCustomCommands(__instance);
+    }
+}
+
+internal sealed class CustomRaCommand : CommandSystem.ICommand, CommandSystem.IUsageProvider
+{
+    public CustomRaCommand(string command, string description, string[] usage, string[] aliases)
+    {
+        this.Command = command;
+        this.Description = description;
+        this.Usage = usage;
+        this.Aliases = aliases;
+    }
+
+    public string Command { get; }
+
+    public string[] Aliases { get; }
+
+    public string Description { get; }
+
+    public string[] Usage { get; }
+
+    public bool Execute(ArraySegment<string> arguments, CommandSystem.ICommandSender sender, out string response)
+    {
+        response = "Done!";
+        return true;
+    }
 }
 #endif
