@@ -33,11 +33,17 @@
     <Reference Condition="$(MajorVersion) == '5' Or $(MajorVersion) == '6' Or $(MajorVersion) == '7' Or $(MajorVersion) == '8'" Include="UnityEngine.Networking" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.Networking.dll</HintPath>
     </Reference>
-    <Reference Condition="$(MajorVersion) == '9' Or $(MajorVersion) == '10' Or $(MajorVersion) == '11'" Include="Mirror" Publicize="true" Private="false">
+    <Reference Condition="$(MajorVersion) == '9' Or $(MajorVersion) == '10' Or $(MajorVersion) == '11' Or $(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="Mirror" Publicize="true" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Mirror.dll</HintPath>
     </Reference>
-    <Reference Condition="$(MajorVersion) == '11'" Include="CommandSystem.Core" Private="false">
+    <Reference Condition="$(MajorVersion) == '11' Or $(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="CommandSystem.Core" Private="false">
       <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\CommandSystem.Core.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="PluginAPI" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\PluginAPI.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '13'" Include="Pooling" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Pooling.dll</HintPath>
     </Reference>
     <Reference Include="System.ComponentModel.DataAnnotations" Private="false" />
   </ItemGroup>

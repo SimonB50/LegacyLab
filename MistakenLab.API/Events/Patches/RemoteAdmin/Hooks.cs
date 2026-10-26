@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
-using UnityEngine;
 
-using MistakenLab.API.Events;
+using HarmonyLib;
+
 using MistakenLab.API.Events.EventArgs.Player;
 
 using RemoteAdmin;
+
+using UnityEngine;
 
 using PlayerWrapper = MistakenLab.API.Features.Wrappers.Player;
 
@@ -66,7 +67,7 @@ public sealed class RaContext
         {
             return int.TryParse(this.XValue, out value);
         }
-#elif SERVER_IS_11
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         try
         {
             long seconds = Misc.RelativeTimeToSeconds(this.XValue, 60);
@@ -133,7 +134,14 @@ public static class Hooks
         });
     }
 
-    [ThreadStatic] public static string ActiveProgram;
+    [ThreadStatic]
+    private static string _activeProgram;
+
+    public static string ActiveProgram
+    {
+        get => _activeProgram;
+        set => _activeProgram = value;
+    }
 
     public static bool IsActive(string program)
         => string.Equals(ActiveProgram, program, StringComparison.OrdinalIgnoreCase);
@@ -160,6 +168,8 @@ public static class Hooks
             foreach (GameObject go in PlayerManager.singleton.players)
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
             foreach (GameObject go in PlayerManager.players)
+#elif SERVER_IS_12 || SERVER_IS_13
+            foreach (GameObject go in ReferenceHub.AllHubs.Select(h => h.gameObject))
 #endif
             {
                 PlayerWrapper ply = PlayerWrapper.Get(go);
@@ -174,7 +184,7 @@ public static class Hooks
         return result;
     }
 
-#if SERVER_IS_11
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
     internal static List<PlayerWrapper> Resolve(ArraySegment<string> args, out string[] newargs)
     {
         var hubs = Utils.RAUtils.ProcessPlayerIdOrNamesList(args, 0, out newargs, false);
@@ -490,7 +500,7 @@ public static class RemoteAdminProcessQueryPatch
 }
 #endif
 
-#if SERVER_IS_11
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 [HarmonyPatch(typeof(global::RemoteAdmin.CommandProcessor), nameof(global::RemoteAdmin.CommandProcessor.ProcessQuery))]
 public static class RemoteAdminProcessQueryPatch
 {
@@ -539,9 +549,15 @@ public static class RemoteAdminProcessQueryPatch
             }
         }
 
-        QueryProcessor processor = sender is PlayerCommandSender playerCommandSender
-            ? playerCommandSender.Processor
-            : null;
+        QueryProcessor processor = null;
+        if (sender is PlayerCommandSender playerCommandSender)
+        {
+#if SERVER_IS_11
+            processor = playerCommandSender.Processor;
+#elif SERVER_IS_12 || SERVER_IS_13
+            processor = playerCommandSender.ReferenceHub.queryProcessor;
+#endif
+        }
 
         var ctx = new RaContext(processor, command, xValue, new List<PlayerWrapper>(targets), reason, query);
         handler(ctx);

@@ -71,6 +71,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private void OnPlayerBanning(PlayerBanningEventArgs ev)
     {
         ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being banned for {ev.Duration} minute(s).");
+
         // Example: Fully disable banning and display it in RemoteAdmin
         ev.IsAllowed = false; // Disable command execution
         ev.Response = "Not Skibidi!"; // Display this text in RA of the user
@@ -225,7 +226,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 return DamageType.Nuke;
             case "decont":
             case "decontamination":
-                return DamageType.Decont;
+                return DamageType.Decontamination;
             case "wall":
             case "crushed":
                 return DamageType.Wall;
@@ -287,8 +288,6 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 return DamageType.Shotgun;
             case "disruptor":
                 return DamageType.Disruptor;
-            case "scp018":
-                return DamageType.Scp018;
             case "none":
                 return DamageType.None;
             default:

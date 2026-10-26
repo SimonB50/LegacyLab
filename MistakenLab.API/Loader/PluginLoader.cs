@@ -56,8 +56,14 @@ public static class PluginLoader
     {
         foreach (Plugin plugin in Plugins.Keys)
         {
-            try { plugin.OnDisabled(); }
-            catch (Exception e) { ConsoleLogger.Error($"Failed to disable '{plugin.Name}': {e}"); }
+            try
+            {
+                plugin.OnDisabled();
+            }
+            catch (Exception e)
+            {
+                ConsoleLogger.Error($"Failed to disable '{plugin.Name}': {e}");
+            }
         }
 
         Plugins.Clear();

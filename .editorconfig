@@ -1,5 +1,6 @@
 # EditorConfig is awesome: https://EditorConfig.org
 root = true
+
 ###############################
 # Basic conventions           #
 ###############################
@@ -10,16 +11,60 @@ insert_final_newline = true
 indent_size = 4
 indent_style = space
 trim_trailing_whitespace = true
+
 # Project files
 [*.{csproj,json,md,nuspec,yml,props,targets}]
 indent_size = 2
 indent_style = space
-# Solution Files
+
+# Solution files
 [*.{sln,xml}]
 indent_style = tab
+
 ###############################
-# .NET Coding Conventions     #
+# C# conventions              #
 ###############################
 [*.cs]
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = true
+
+# Formatting preferences
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = when_multiline:suggestion
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+
+# Roslyn code-style analyzers that are worth enforcing
+dotnet_diagnostic.IDE0011.severity = suggestion
+dotnet_diagnostic.IDE0065.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+
+# IDE0005 cannot see usings that are only needed in inactive #if branches,
+# so it incorrectly flags imports in this multi-version codebase.
+dotnet_diagnostic.IDE0005.severity = none
+
+###############################
+# StyleCop rules              #
+###############################
+
+# Documentation is not generated for every project, so documentation rules add no value.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+dotnet_diagnostic.SA0001.severity = none
+dotnet_diagnostic.SA1633.severity = none
+dotnet_diagnostic.SA1649.severity = none
+
+# These rules conflict with the established style of the repository.
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1124.severity = none
+dotnet_diagnostic.SA1127.severity = none
+dotnet_diagnostic.SA1200.severity = none
+dotnet_diagnostic.SA1201.severity = none
+dotnet_diagnostic.SA1202.severity = none
+dotnet_diagnostic.SA1204.severity = none
+dotnet_diagnostic.SA1309.severity = none
+dotnet_diagnostic.SA1402.severity = none
+dotnet_diagnostic.SA1503.severity = none
+
+# Harmony patch arguments use the conventional __instance/__result names.
+[**/Events/Patches/**/*.cs]
+dotnet_diagnostic.SA1313.severity = none

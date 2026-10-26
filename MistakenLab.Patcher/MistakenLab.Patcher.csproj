@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>netcoreapp9</TargetFramework>
-    <LangVersion>9.0</LangVersion>
+    <LangVersion>12.0</LangVersion>
     <RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
     <BuildProperties>false</BuildProperties>
 
@@ -13,7 +13,6 @@
 
     <!-- Since this is a program and no documentation is required in the .xml files -->
     <GenerateDocumentationFile>False</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);SA0001</NoWarn>
 
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\</OutputPath>
@@ -30,7 +29,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="StyleCop.Analyzers" Version="1.1.118" IncludeAssets="All" PrivateAssets="All" />
+    <PackageReference Include="StyleCop.Analyzers" Version="$(StyleCopVersion)" IncludeAssets="All" PrivateAssets="All" />
     <PackageReference Include="dnlib" Version="3.3.2" />
   </ItemGroup>
 

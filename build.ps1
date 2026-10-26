@@ -1,0 +1,249 @@
+﻿<#
+.SYNOPSIS
+    Builds every supported SCP: Secret Laboratory version.
+
+.DESCRIPTION
+    Discovers the supported MajorVersion values from MistakenLab.props and builds
+    the whole MistakenLab solution for each one: Patcher, API, ExamplePlugin and
+    Bootstrap. Projects are built in dependency order because Bootstrap injects
+    itself through the already-built Patcher after compiling. Failures are
+    collected so that one broken version does not stop the remaining builds.
+
+    The API, Bootstrap and ExamplePlugin obj directories are cleared before each
+    version. This prevents stale restore/compile state from leaking between
+    versions with different target frameworks (for example net35 to net472).
+
+.PARAMETER Configuration
+    Build configuration. Defaults to Debug.
+
+.PARAMETER Versions
+    Optional version override, for example: -Versions 11,12
+
+.PARAMETER SkipExample
+    Build only Patcher, API and Bootstrap.
+
+.EXAMPLE
+    .\build.ps1
+
+.EXAMPLE
+    .\build.ps1 -Configuration Release -Versions 11,12
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('Debug', 'Release', 'Programs')]
+    [string]$Configuration = 'Debug',
+
+    [int[]]$Versions,
+
+    [switch]$SkipExample
+)
+
+$ErrorActionPreference = 'Stop'
+
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+
+$repoRoot = $PSScriptRoot
+$solutionDirectory = $repoRoot + [System.IO.Path]::DirectorySeparatorChar
+$propsPath = Join-Path $repoRoot 'MistakenLab.props'
+$patcherProject = Join-Path $repoRoot 'MistakenLab.Patcher\MistakenLab.Patcher.csproj'
+$apiProject = Join-Path $repoRoot 'MistakenLab.API\MistakenLab.API.csproj'
+$bootstrapProject = Join-Path $repoRoot 'MistakenLab.Bootstrap\MistakenLab.Bootstrap.csproj'
+$exampleProject = Join-Path $repoRoot 'MistakenLab.ExamplePlugin\MistakenLab.ExamplePlugin.csproj'
+
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue))
+{
+    Write-Host 'dotnet was not found on PATH.' -ForegroundColor Red
+    exit 1
+}
+
+if (-not (Test-Path -LiteralPath $propsPath))
+{
+    Write-Host "Could not find $propsPath." -ForegroundColor Red
+    exit 1
+}
+
+function Get-SupportedVersions
+{
+    param([string]$Path)
+
+    $content = Get-Content -LiteralPath $Path -Raw
+    $versionMatches = [regex]::Matches($content, "MajorVersion\)\s*==\s*'(\d+)'")
+
+    $found = foreach ($match in $versionMatches)
+    {
+        [int]$match.Groups[1].Value
+    }
+
+    return @($found | Sort-Object -Unique)
+}
+
+function Clear-ProjectCache
+{
+    foreach ($projectName in @('MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin'))
+    {
+        $objDirectory = Join-Path (Join-Path $repoRoot $projectName) 'obj'
+
+        if (Test-Path -LiteralPath $objDirectory)
+        {
+            Remove-Item -LiteralPath $objDirectory -Recurse -Force
+        }
+    }
+}
+
+function Invoke-VersionBuild
+{
+    param(
+        [string]$Label,
+        [string]$ProjectPath,
+        [int]$Version
+    )
+
+    Write-Host "  $Label" -ForegroundColor Cyan
+
+    $arguments = @(
+        'build',
+        $ProjectPath,
+        '--configuration', $Configuration,
+        "--property:MajorVersion=$Version",
+        "--property:SolutionDir=$solutionDirectory",
+        '--nologo',
+        '--verbosity', 'minimal'
+    )
+
+    $output = & dotnet @arguments 2>&1
+    $exitCode = $LASTEXITCODE
+
+    foreach ($line in $output)
+    {
+        Write-Host "    $line"
+    }
+
+    if ($exitCode -eq 0)
+    {
+        Write-Host "    PASS" -ForegroundColor Green
+    }
+    else
+    {
+        Write-Host "    FAIL (exit $exitCode)" -ForegroundColor Red
+    }
+
+    return $exitCode
+}
+
+if (-not $Versions -or $Versions.Count -eq 0)
+{
+    $Versions = Get-SupportedVersions -Path $propsPath
+}
+
+if (-not $Versions -or $Versions.Count -eq 0)
+{
+    Write-Host 'No supported versions were found in MistakenLab.props.' -ForegroundColor Red
+    exit 1
+}
+
+$Versions = @($Versions | Sort-Object -Unique)
+$results = New-Object System.Collections.Generic.List[object]
+
+Write-Host ''
+Write-Host 'MistakenLab multi-version build' -ForegroundColor Yellow
+Write-Host "  Configuration: $Configuration"
+Write-Host "  Versions:      $($Versions -join ', ')"
+Write-Host ''
+
+foreach ($version in $Versions)
+{
+    Write-Host "=== v$version ===" -ForegroundColor Yellow
+
+    $referenceDirectory = Join-Path (Join-Path $repoRoot 'deps') "v$version"
+    $referenceAssembly = Join-Path $referenceDirectory 'Assembly-CSharp.dll'
+
+    if (-not (Test-Path -LiteralPath $referenceAssembly))
+    {
+        Write-Host "  Missing reference assembly: $referenceAssembly" -ForegroundColor Red
+        $results.Add([pscustomobject]@{
+            Version   = $version
+            Patcher   = 'SKIP'
+            API       = 'SKIP'
+            Bootstrap = 'SKIP'
+            Example   = 'SKIP'
+            Missing   = $true
+        })
+        Write-Host ''
+        continue
+    }
+
+    $patcherExitCode = Invoke-VersionBuild -Label 'MistakenLab.Patcher' -ProjectPath $patcherProject -Version $version
+
+    if ($patcherExitCode -ne 0)
+    {
+        $results.Add([pscustomobject]@{
+            Version   = $version
+            Patcher   = 'FAIL'
+            API       = 'SKIP'
+            Bootstrap = 'SKIP'
+            Example   = 'SKIP'
+        })
+        Write-Host ''
+        continue
+    }
+
+    $apiExitCode = Invoke-VersionBuild -Label 'MistakenLab.API' -ProjectPath $apiProject -Version $version
+
+    if ($apiExitCode -ne 0)
+    {
+        $results.Add([pscustomobject]@{
+            Version   = $version
+            Patcher   = 'PASS'
+            API       = 'FAIL'
+            Bootstrap = 'SKIP'
+            Example   = 'SKIP'
+        })
+        Write-Host ''
+        continue
+    }
+
+    $exampleStatus = 'SKIP'
+
+    if (-not $SkipExample)
+    {
+        $exampleExitCode = Invoke-VersionBuild -Label 'MistakenLab.ExamplePlugin' -ProjectPath $exampleProject -Version $version
+        $exampleStatus = if ($exampleExitCode -eq 0) { 'PASS' } else { 'FAIL' }
+    }
+
+    $bootstrapExitCode = Invoke-VersionBuild -Label 'MistakenLab.Bootstrap' -ProjectPath $bootstrapProject -Version $version
+    $bootstrapStatus = if ($bootstrapExitCode -eq 0) { 'PASS' } else { 'FAIL' }
+
+    $results.Add([pscustomobject]@{
+        Version   = $version
+        Patcher   = 'PASS'
+        API       = 'PASS'
+        Bootstrap = $bootstrapStatus
+        Example   = $exampleStatus
+    })
+
+    Write-Host ''
+}
+
+Write-Host '=== Summary ===' -ForegroundColor Yellow
+$summary = $results | Select-Object Version, Patcher, API, Bootstrap, Example
+Write-Host (($summary | Format-Table -AutoSize | Out-String).TrimEnd())
+Write-Host ''
+
+$failed = @($results | Where-Object {
+    $_.Missing -or
+    $_.Patcher -ne 'PASS' -or
+    $_.API -ne 'PASS' -or
+    $_.Bootstrap -ne 'PASS' -or
+    ($_.Example -ne 'PASS' -and $_.Example -ne 'SKIP')
+})
+
+if ($failed.Count -gt 0)
+{
+    $failedVersions = ($failed | ForEach-Object { "v$($_.Version)" }) -join ', '
+    Write-Host "Build failed for: $failedVersions" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host 'All supported versions built successfully.' -ForegroundColor Green
+exit 0

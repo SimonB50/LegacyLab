@@ -70,7 +70,7 @@ public static class ConfigLoader
         try
         {
             string dir = Path.GetDirectoryName(path);
-            if(!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 Directory.CreateDirectory(dir);
 
             string yaml;
@@ -215,8 +215,14 @@ public static class ConfigLoader
 
         if (targetType.IsEnum)
         {
-            try { return Enum.Parse(targetType, raw, true); }
-            catch { return null; }
+            try
+            {
+                return Enum.Parse(targetType, raw, true);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         return null;
