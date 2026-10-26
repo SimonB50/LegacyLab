@@ -156,7 +156,7 @@ public static class Hooks
         string[] usage = null,
         string[] aliases = null)
     {
-        if (string.IsNullOrWhiteSpace(program) || handler == null)
+        if (string.IsNullOrEmpty(program) || handler == null)
         {
             return;
         }
@@ -166,7 +166,7 @@ public static class Hooks
         {
             foreach (string alias in aliases)
             {
-                if (!string.IsNullOrWhiteSpace(alias))
+                if (!string.IsNullOrEmpty(alias))
                 {
                     Handlers[alias] = handler;
                 }
@@ -194,20 +194,52 @@ public static class Hooks
         if (CustomCommands.TryGetValue(program, out var existingCustom))
         {
             cmdHandler.UnregisterCommand(existingCustom);
+            if (existingCustom.InnerCommand != null)
+            {
+                cmdHandler.RegisterCommand(existingCustom.InnerCommand);
+            }
+
             CustomCommands.Remove(program);
         }
 
-        // Do not overwrite built-in vanilla commands (such as BAN, GOD, etc.)
-        if (cmdHandler.TryGetCommand(program, out _))
+        CustomRaCommand customCmd;
+        if (cmdHandler.TryGetCommand(program, out var vanillaCmd))
         {
-            return;
-        }
+            // If no metadata override was provided for a built-in command, keep the vanilla command as-is
+            if (description == null && usage == null && aliases == null)
+            {
+                return;
+            }
 
-        var customCmd = new CustomRaCommand(
-            program.ToLowerInvariant(),
-            description ?? "Custom plugin command.",
-            usage,
-            aliases);
+            string[] effectiveAliases = aliases ?? vanillaCmd.Aliases;
+            if (effectiveAliases != null && Handlers.TryGetValue(program, out var handler))
+            {
+                foreach (string alias in effectiveAliases)
+                {
+                    if (!string.IsNullOrEmpty(alias))
+                    {
+                        Handlers[alias] = handler;
+                    }
+                }
+            }
+
+            cmdHandler.UnregisterCommand(vanillaCmd);
+            customCmd = new CustomRaCommand(
+                vanillaCmd.Command,
+                description ?? vanillaCmd.Description,
+                usage ?? (vanillaCmd as CommandSystem.IUsageProvider)?.Usage,
+                effectiveAliases,
+                vanillaCmd);
+        }
+        else
+        {
+            customCmd = new CustomRaCommand(
+                program.ToLowerInvariant(),
+                description ?? "Custom plugin command.",
+                usage,
+                aliases,
+                null);
+        }
 
         CustomCommands[program] = customCmd;
         cmdHandler.RegisterCommand(customCmd);
@@ -223,6 +255,11 @@ public static class Hooks
 
         foreach (var customCmd in CustomCommands.Values)
         {
+            if (customCmd.InnerCommand != null && cmdHandler.TryGetCommand(customCmd.Command, out var currentVanilla))
+            {
+                cmdHandler.UnregisterCommand(currentVanilla);
+            }
+
             if (!cmdHandler.TryGetCommand(customCmd.Command, out _))
             {
                 cmdHandler.RegisterCommand(customCmd);
@@ -697,12 +734,18 @@ public static class RemoteAdminLoadGeneratedCommandsPatch
 
 internal sealed class CustomRaCommand : CommandSystem.ICommand, CommandSystem.IUsageProvider
 {
-    public CustomRaCommand(string command, string description, string[] usage, string[] aliases)
+    public CustomRaCommand(
+        string command,
+        string description,
+        string[] usage,
+        string[] aliases,
+        CommandSystem.ICommand innerCommand = null)
     {
         this.Command = command;
         this.Description = description;
         this.Usage = usage;
         this.Aliases = aliases;
+        this.InnerCommand = innerCommand;
     }
 
     public string Command { get; }
@@ -713,8 +756,15 @@ internal sealed class CustomRaCommand : CommandSystem.ICommand, CommandSystem.IU
 
     public string[] Usage { get; }
 
+    internal CommandSystem.ICommand InnerCommand { get; }
+
     public bool Execute(ArraySegment<string> arguments, CommandSystem.ICommandSender sender, out string response)
     {
+        if (this.InnerCommand != null)
+        {
+            return this.InnerCommand.Execute(arguments, sender, out response);
+        }
+
         response = "Done!";
         return true;
     }

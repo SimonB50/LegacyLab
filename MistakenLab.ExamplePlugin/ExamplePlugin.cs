@@ -42,9 +42,13 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerBanning += OnPlayerBanning;
         PlayerEvents.PlayerBanned += OnPlayerBanned;
 
-        // Example: Register a custom hook for a Remote Admin command.
-        // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution.
-        Hooks.Register("GOD", OnGodCommandExecuting);
+        // Example: Register a custom hook for a built-in Remote Admin command (GOD).
+        // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution,
+        // and optionally overriding their description, usage, or aliases in the Remote Admin UI (v11+).
+        Hooks.Register(
+            "GOD",
+            OnGodCommandExecuting,
+            description: "Enables or disables Sigma Godmode (Hooked by ExamplePlugin).");
 
         // Example: Register custom Remote Admin commands that demonstrate DamageType and Player damage methods.
         // On v11+, description, usage, and aliases are also synced to the Remote Admin UI for autocomplete and HELP.
