@@ -14,52 +14,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/build.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/Assembly-CSharp-firstpass.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/Assembly-CSharp.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/CommandSystem.Core.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/Mirror.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/PluginAPI.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/UnityEngine.CoreModule.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v12/UnityEngine.dll" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/deps/v13/Pooling.dll" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.editorconfig" beforeDir="false" afterPath="$PROJECT_DIR$/.editorconfig" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Directory.Build.props" beforeDir="false" afterPath="$PROJECT_DIR$/Directory.Build.props" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/LoadPriority.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/LoadPriority.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/OptionalBoolean.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/OptionalBoolean.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Server.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Server.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banned.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banned.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Joined.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Joined.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Left.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Left.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/ServerEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/ServerEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/ConsoleLogger.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/ConsoleLogger.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Paths.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/ConfigLoader.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/ConfigLoader.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/DependencyLoader.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/DependencyLoader.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/PathManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/PathManager.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/Plugin/Plugin{TConfig}.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/Plugin/Plugin{TConfig}.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Loader/PluginLoader.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Loader/PluginLoader.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/MistakenLab.API.csproj" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.Bootstrap/Bootstrap.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Bootstrap/Bootstrap.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.Patcher/MistakenLab.Patcher.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Patcher/MistakenLab.Patcher.csproj" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.Patcher/Patcher.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Patcher/Patcher.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.props" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.props" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/deps/v13/Assembly-CSharp-MistakenLab.dll" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/deps/v13/NorthwoodLib.dll" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/stylecop.json" beforeDir="false" afterPath="$PROJECT_DIR$/stylecop.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -72,31 +30,26 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="master" />
+        <entry key="$PROJECT_DIR$" value="alpha" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="HighlightingSettingsPerFile">
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/dd98a19b660f496aa8c8581a530c3391223c00/4a/3ce08e2b/DeathTranslation.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/dd98a19b660f496aa8c8581a530c3391223c00/dd/513ccfbb/PlayerCommandSender.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/13/69446bbe/DeathTranslations.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/14/bf25e776/AttackerDamageHandler.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/1d/0606f949/PlayerRoleManager.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/47/4bc9664f/Team.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/47/cf28537d/QueryProcessor.cs" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/b8/8b2036e5/ScpDamageHandler.cs" root0="SKIP_HIGHLIGHTING" />
-    <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/f8a7dc9f7e1542b6b7f61ba2e37f074928a400/e6/d1fae813/CharacterClassManager.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/LoadPriority.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/Plugin/OptionalBoolean.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Banning.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/JoinedEventArgs.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Banning.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/GameInfo.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="jar://$APPLICATION_HOME_DIR$/lib/intellij.rider.jar!/schemas/msbuild/Microsoft.Build.Commontypes.xsd" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/Banned.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/Banning.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="McpProjectServerCommands">
     <commands />
@@ -174,30 +127,30 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "cidr.known.project.marker": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "master",
-    "ignore.virus.scanning.warn.message": "true",
-    "junie.onboarding.icon.badge.shown": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "ml.llm.mcp",
-    "to.speed.mode.migration.done": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;ml.llm.mcp&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager">
     <configuration name="MistakenLab.Patcher" type="DotNetProject" factoryName=".NET Project">
       <option name="EXE_PATH" value="" />

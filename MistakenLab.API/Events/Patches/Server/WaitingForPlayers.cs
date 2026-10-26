@@ -16,12 +16,13 @@ public static class WaitingForPlayersPatch
     {
 #if SERVER_IS_5 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager.Init));
+        return AccessTools.EnumeratorMoveNext(originalInit);
 #elif SERVER_IS_6
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager._Init));
-#elif SERVER_IS_13
-        MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager.Start));
-#endif
         return AccessTools.EnumeratorMoveNext(originalInit);
+#elif SERVER_IS_13
+        return AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager.Start));
+#endif
     }
 
     [HarmonyTranspiler]

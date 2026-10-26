@@ -13,8 +13,12 @@ namespace MistakenLab.API.Events.Patches.Player;
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser))]
 #elif SERVER_IS_9 || SERVER_IS_10
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(GameObject), typeof(int), typeof(string), typeof(string), typeof(bool) })]
-#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#elif SERVER_IS_11
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(GameObject), typeof(long), typeof(string), typeof(string), typeof(bool) })]
+#elif SERVER_IS_12
+[HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(ReferenceHub), typeof(CommandSystem.ICommandSender), typeof(string), typeof(long) })]
+#elif SERVER_IS_13
+[HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(Footprinting.Footprint), typeof(CommandSystem.ICommandSender), typeof(string), typeof(long) })]
 #endif
 public class BanningPatch
 {
@@ -52,13 +56,47 @@ public class BanningPatch
 
         return true;
     }
-#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#elif SERVER_IS_11
     public static bool Prefix(GameObject user, long duration, string reason, string issuer, ref bool __result)
     {
         if (user == null || Hooks.IsActive("BAN"))
             return true;
 
         var ev = new PlayerBanningEventArgs(Features.Wrappers.Player.Get(user), (int)duration, reason);
+        PlayerEvents.OnPlayerBanning(ev);
+
+        if (!ev.IsAllowed)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+#elif SERVER_IS_12
+    public static bool Prefix(ReferenceHub target, string reason, long duration, ref bool __result)
+    {
+        if (target == null || Hooks.IsActive("BAN"))
+            return true;
+
+        var ev = new PlayerBanningEventArgs(Features.Wrappers.Player.Get(target.gameObject), (int)duration, reason);
+        PlayerEvents.OnPlayerBanning(ev);
+
+        if (!ev.IsAllowed)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+#elif SERVER_IS_13
+    public static bool Prefix(Footprinting.Footprint target, string reason, long duration, ref bool __result)
+    {
+        if (target.Hub == null || Hooks.IsActive("BAN"))
+            return true;
+
+        var ev = new PlayerBanningEventArgs(Features.Wrappers.Player.Get(target.Hub.gameObject), (int)duration, reason);
         PlayerEvents.OnPlayerBanning(ev);
 
         if (!ev.IsAllowed)
