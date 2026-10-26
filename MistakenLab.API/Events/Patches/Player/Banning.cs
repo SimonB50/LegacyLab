@@ -25,7 +25,7 @@ public class BanningPatch
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
     public static bool Prefix(BanPlayer __instance, GameObject user, int duration, string reason, ref string __result)
     {
-        if (user == null)
+        if (user == null || Hooks.IsActive("BAN"))
             return true;
 
         var ev = new PlayerBanningEventArgs(Features.Wrappers.Player.Get(user), duration, reason);

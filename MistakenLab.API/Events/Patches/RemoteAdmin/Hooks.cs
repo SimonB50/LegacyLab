@@ -336,8 +336,10 @@ public static class Hooks
         }
 
 #if SERVER_IS_5 || SERVER_IS_6
-        qp.TargetReply(qp.connectionToClient, message, success, true);
-#elif SERVER_IS_7 || SERVER_IS_8
+        qp.CallTargetReply(qp.connectionToClient, message, success, true);
+#elif SERVER_IS_7
+        qp.CallTargetReply(qp.connectionToClient, message, success, true, string.Empty);
+#elif SERVER_IS_8
         qp.TargetReply(qp.connectionToClient, message, success, true, string.Empty);
 #endif
     }
