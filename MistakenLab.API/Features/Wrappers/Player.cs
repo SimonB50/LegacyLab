@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 
+#if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+using Hints;
+#endif
 #if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 using InventorySystem;
 using InventorySystem.Items;
@@ -654,6 +657,80 @@ public class Player
 
         Inventory.UserInventory.ReserveAmmo.Clear();
         Inventory.SendAmmoNextFrame = true;
+#endif
+    }
+
+    #endregion
+
+    #region Broadcasts & Hints
+
+    public void Broadcast(string message, ushort duration = 5, bool monospaced = false)
+    {
+        if (string.IsNullOrEmpty(message) || duration < 1 || GameObject == null)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
+        SendConsoleMessage($"[BROADCAST:{duration}] {message}", "yellow");
+#elif SERVER_IS_8
+        if (Connection == null)
+            return;
+
+        GameObject.GetComponent<global::Broadcast>()?.CallTargetAddElement(Connection, message, duration, monospaced);
+#elif SERVER_IS_9
+        if (Connection == null)
+            return;
+
+        GameObject.GetComponent<global::Broadcast>()?.TargetAddElement(Connection, message, duration, monospaced);
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (Connection == null)
+            return;
+
+        var flags = (global::Broadcast.BroadcastFlags)(monospaced ? 1 : 0);
+        GameObject.GetComponent<global::Broadcast>()?.TargetAddElement(Connection, message, duration, flags);
+#endif
+    }
+
+    public void ClearBroadcasts()
+    {
+        if (GameObject == null)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
+        SendConsoleMessage("[CLEAR]", "grey");
+#elif SERVER_IS_8
+        if (Connection == null)
+            return;
+
+        GameObject.GetComponent<global::Broadcast>()?.CallTargetClearElements(Connection);
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (Connection == null)
+            return;
+
+        GameObject.GetComponent<global::Broadcast>()?.TargetClearElements(Connection);
+#endif
+    }
+
+    public void ShowHint(string message, float duration = 3f)
+    {
+        if (string.IsNullOrEmpty(message) || duration <= 0f || GameObject == null)
+            return;
+
+#if SERVER_IS_10
+        if (IsHost)
+            return;
+
+        GameObject.GetComponent<HintDisplay>()?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, null, duration));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (ReferenceHub == null || ReferenceHub.isLocalPlayer)
+            return;
+
+        ReferenceHub.hints?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, null, duration));
+#elif SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
+        ushort seconds = (ushort)Mathf.Clamp(Mathf.CeilToInt(duration), 1, 300);
+        SendConsoleMessage($"[HINT:{seconds}] {message}", "cyan");
+#else
+        ushort seconds = (ushort)Mathf.Clamp(Mathf.CeilToInt(duration), 1, 300);
+        Broadcast(message, seconds, false);
 #endif
     }
 

@@ -93,6 +93,23 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Spawns, counts, or clears item pickups on the map.",
             usage: new[] { "%player%", "count/spawn/clear", "[ItemNameOrId]" },
             aliases: new[] { "pk", "pickups" });
+
+        // Example: Register custom Remote Admin commands demonstrating global (NOTIFY) and per-player (PBC) Broadcasts, Hints, and Console messages.
+        // Usage: NOTIFY <Hint|BC|Console|Clear> <Message> <Time>
+        // Usage: PBC <PlayerID> <Hint|BC|Console|Clear> <Message> <Time>
+        Hooks.Register(
+            "NOTIFY",
+            OnNotifyCommand,
+            description: "Sends a global Hint, Broadcast, or Console message to the entire server.",
+            usage: new[] { "Hint/BC/Console/Clear", "Message", "Time" },
+            aliases: new[] { "notifyall" });
+
+        Hooks.Register(
+            "PBC",
+            OnPbcCommand,
+            description: "Sends a Hint, Broadcast, or Console message to specific player(s).",
+            usage: new[] { "%player%", "Hint/BC/Console/Clear", "Message", "Time" },
+            aliases: new[] { "playernotify" });
     }
 
     /// <inheritdoc />
@@ -484,13 +501,193 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             default:
                 ctx.Reply(
                     "Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]\nExamples:\n" +
-                    "  PICKUP 1 count\n" +
+                    "  PICKUP count\n" +
                     "  PICKUP 1 spawn o5\n" +
-                    "  PICKUP 1 clear o5\n" +
-                    "  PICKUP 1 clear",
+                    "  PICKUP clear o5\n" +
+                    "  PICKUP clear",
                     false);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating global <see cref="Server.Broadcast"/>, <see cref="Server.ShowHint"/>,
+    /// <see cref="Server.SendConsoleMessage"/>, and <see cref="Server.ClearBroadcasts"/> across v5–v13.
+    /// <para>
+    /// Usage: NOTIFY &lt;Hint|BC|Console|Clear&gt; &lt;Message&gt; &lt;Time&gt;
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnNotifyCommand(RaContext ctx)
+    {
+        const string usageText =
+            "Usage: NOTIFY <Hint|BC|Console|Clear> <Message> <Time>\nExamples:\n" +
+            "  NOTIFY BC Hello entire server! 5\n" +
+            "  NOTIFY Hint Bottom screen hint for everyone! 4\n" +
+            "  NOTIFY Console Message in ~ console! 5\n" +
+            "  NOTIFY Clear";
+
+        // Reconstruct full arguments after "NOTIFY" in case the first word matched a player name/id
+        if (ctx.Arguments == null || ctx.Arguments.Length < 2)
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        string mode = ctx.Arguments[1].Trim().ToLowerInvariant();
+        if (mode == "clear")
+        {
+            Server.ClearBroadcasts();
+            ctx.Reply("Cleared all server broadcasts.", true);
+            return;
+        }
+
+        if (mode != "bc" && mode != "broadcast" && mode != "hint" && mode != "console")
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        if (!TryParseMessageAndTime(ctx.Arguments, 2, out string message, out float duration))
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        switch (mode)
+        {
+            case "bc":
+            case "broadcast":
+            {
+                ushort seconds = (ushort)Math.Max(1, (int)Math.Ceiling(duration));
+                Server.Broadcast(message, seconds);
+                ctx.Reply($"Sent global broadcast ({seconds}s): \"{message}\"", true);
+                break;
+            }
+
+            case "hint":
+            {
+                Server.ShowHint(message, duration);
+                ctx.Reply($"Sent global hint ({duration:0.#}s): \"{message}\"", true);
+                break;
+            }
+
+            case "console":
+            {
+                Server.SendConsoleMessage(message, "cyan");
+                ctx.Reply($"Sent global console message: \"{message}\"", true);
+                break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating per-player <see cref="Player.Broadcast"/>, <see cref="Player.ShowHint"/>,
+    /// <see cref="Player.SendConsoleMessage"/>, and <see cref="Player.ClearBroadcasts"/> across v5–v13.
+    /// <para>
+    /// Usage: PBC &lt;PlayerID&gt; &lt;Hint|BC|Console|Clear&gt; &lt;Message&gt; &lt;Time&gt;
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnPbcCommand(RaContext ctx)
+    {
+        const string usageText =
+            "Usage: PBC <PlayerID> <Hint|BC|Console|Clear> <Message> <Time>\nExamples:\n" +
+            "  PBC 1 BC Hello Player 1! 5\n" +
+            "  PBC 1.2 Hint Secret hint for Players 1 & 2! 4\n" +
+            "  PBC 1 Console Message in ~ console! 5\n" +
+            "  PBC 1 Clear";
+
+        if (ctx.Targets.Count == 0 || string.IsNullOrEmpty(ctx.XValue))
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        string mode = ctx.XValue.Trim().ToLowerInvariant();
+        if (mode == "clear")
+        {
+            foreach (Player target in ctx.Targets)
+                target.ClearBroadcasts();
+
+            ctx.Reply($"Cleared broadcasts for {ctx.Targets.Count} player(s).", true);
+            return;
+        }
+
+        if (mode != "bc" && mode != "broadcast" && mode != "hint" && mode != "console")
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        if (!TryParseMessageAndTime(ctx.Reason, out string message, out float duration))
+        {
+            ctx.Reply(usageText, false);
+            return;
+        }
+
+        switch (mode)
+        {
+            case "bc":
+            case "broadcast":
+            {
+                ushort seconds = (ushort)Math.Max(1, (int)Math.Ceiling(duration));
+                foreach (Player target in ctx.Targets)
+                    target.Broadcast(message, seconds);
+
+                ctx.Reply($"Sent broadcast ({seconds}s) to {ctx.Targets.Count} player(s): \"{message}\"", true);
+                break;
+            }
+
+            case "hint":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.ShowHint(message, duration);
+
+                ctx.Reply($"Sent hint ({duration:0.#}s) to {ctx.Targets.Count} player(s): \"{message}\"", true);
+                break;
+            }
+
+            case "console":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.SendConsoleMessage(message, "cyan");
+
+                ctx.Reply($"Sent console message to {ctx.Targets.Count} player(s): \"{message}\"", true);
+                break;
+            }
+        }
+    }
+
+    private static bool TryParseMessageAndTime(string[] args, int startIndex, out string message, out float duration)
+    {
+        message = string.Empty;
+        duration = 0f;
+
+        if (args == null || args.Length - startIndex < 2)
+            return false;
+
+        string timeToken = args[args.Length - 1];
+        if (!float.TryParse(timeToken, out duration) || duration <= 0f)
+            return false;
+
+        int msgCount = args.Length - startIndex - 1;
+        string[] msgParts = new string[msgCount];
+        Array.Copy(args, startIndex, msgParts, 0, msgCount);
+        message = string.Join(" ", msgParts).Trim();
+        return !string.IsNullOrEmpty(message);
+    }
+
+    private static bool TryParseMessageAndTime(string rawReason, out string message, out float duration)
+    {
+        message = string.Empty;
+        duration = 0f;
+
+        if (string.IsNullOrEmpty(rawReason))
+            return false;
+
+        string[] parts = rawReason.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        return TryParseMessageAndTime(parts, 0, out message, out duration);
     }
 
     /// <summary>
