@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 
 using MistakenLab.API.Enums;
 using MistakenLab.API.Enums.Plugin;
@@ -6,6 +8,7 @@ using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Player;
 using MistakenLab.API.Events.Patches.RemoteAdmin;
 using MistakenLab.API.Features;
+using MistakenLab.API.Features.Wrappers;
 using MistakenLab.API.Loader.Plugin;
 
 namespace MistakenLab.ExamplePlugin;
@@ -67,6 +70,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Deals damage to a player with a specific DamageType or custom reason.",
             usage: new[] { "%player%", "Amount", "DamageType/CustomReason" },
             aliases: new[] { "hw" });
+
+        // Example: Register custom Remote Admin command demonstrating the cross-version Inventory & Ammo API.
+        // Usage: INV <PlayerId> [list|give <Item>|clear|drop|loadout]
+        Hooks.Register(
+            "INV",
+            OnInventoryCommand,
+            description: "Inspects or modifies a player's inventory and ammo (list, give, clear, drop, loadout).",
+            usage: new[] { "%player%", "list/give/clear/drop/loadout", "[ItemNameOrId]" },
+            aliases: new[] { "invinfo", "loadout" });
     }
 
     /// <inheritdoc />
@@ -215,6 +227,144 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         string typeDisplay = damageType != null ? damageType.ToString() : $"\"{input}\" (Custom Reason)";
         ctx.Reply($"Successfully dealt {amount} damage to {count} player(s) with {typeDisplay}!", true);
         ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating the universal Inventory and Ammo API across v5–v13.
+    /// <para>
+    /// Usage: INV &lt;PlayerId&gt; [list|give &lt;Item&gt;|clear|drop|loadout]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnInventoryCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply(
+                "Usage: INV <PlayerId> [list|give <Item>|clear|drop|loadout]\nExamples:\n" +
+                "  INV 1 list\n" +
+                "  INV 1 give o5\n" +
+                "  INV 1 give e11\n" +
+                "  INV 1 clear\n" +
+                "  INV 1 drop\n" +
+                "  INV 1 loadout",
+                false);
+            return;
+        }
+
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "list" : ctx.XValue.Trim().ToLowerInvariant();
+        string arg = string.IsNullOrEmpty(ctx.Reason) ? string.Empty : ctx.Reason.Trim();
+
+        switch (action)
+        {
+            case "list":
+            case "info":
+            {
+                StringBuilder sb = new();
+                foreach (Player target in ctx.Targets)
+                {
+                    List<Item> items = target.Items;
+                    Item held = target.CurrentItem;
+                    sb.AppendLine($"=== {target.Nickname} (ID: {target.Id}) [{items.Count}/8 items] ===");
+                    sb.AppendLine($"Held: {(held != null ? $"{held.Type} (#{held.Serial}, dur: {held.Durability:0.#})" : "None")}");
+                    sb.AppendLine($"Ammo: 9mm={target.GetAmmo(ItemType.Ammo9x19)}, 5.56mm={target.GetAmmo(ItemType.Ammo556x45)}, 7.62mm={target.GetAmmo(ItemType.Ammo762x39)}");
+                    if (items.Count == 0)
+                    {
+                        sb.AppendLine("Items: (empty)");
+                    }
+                    else
+                    {
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            Item it = items[i];
+                            sb.AppendLine($"  [{i + 1}] {it.Type} (#{it.Serial}) - Dur: {it.Durability:0.#}{(it.IsHeld ? " [HELD]" : string.Empty)}");
+                        }
+                    }
+                }
+
+                ctx.Reply(sb.ToString().TrimEnd(), true);
+                break;
+            }
+
+            case "give":
+            case "add":
+            {
+                if (!ItemType.TryParse(arg, out ItemType itemType) || itemType == ItemType.None)
+                {
+                    ctx.Reply($"Unknown or unsupported item '{arg}' on this server version. Example items: o5, medkit, e11, crossvec, mp7, logicer, usp, scp500, scp207, adrenaline, coin.", false);
+                    return;
+                }
+
+                int given = 0;
+                foreach (Player target in ctx.Targets)
+                {
+                    if (itemType.IsAmmo)
+                    {
+                        target.AddAmmo(itemType, 60);
+                        given++;
+                    }
+                    else
+                    {
+                        Item added = target.AddItem(itemType);
+                        if (added != null)
+                        {
+                            if (target.CurrentItemType == ItemType.None)
+                                added.Equip();
+                            given++;
+                        }
+                    }
+                }
+
+                ctx.Reply($"Gave {itemType} to {given}/{ctx.Targets.Count} player(s).", given > 0);
+                break;
+            }
+
+            case "clear":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.ClearInventory(clearAmmo: true);
+
+                ctx.Reply($"Cleared inventory and ammo for {ctx.Targets.Count} player(s).", true);
+                break;
+            }
+
+            case "drop":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.DropAllItems();
+
+                ctx.Reply($"Dropped all items and ammo for {ctx.Targets.Count} player(s).", true);
+                break;
+            }
+
+            case "loadout":
+            {
+                ItemType[] preset =
+                {
+                    ItemType.KeycardO5,
+                    ItemType.GunE11SR,
+                    ItemType.GunCOM18,
+                    ItemType.Medkit,
+                    ItemType.Adrenaline,
+                    ItemType.SCP500,
+                };
+
+                foreach (Player target in ctx.Targets)
+                {
+                    target.ResetInventory(preset, clearAmmo: true);
+                    target.SetAmmo(ItemType.Ammo556x45, 120);
+                    target.SetAmmo(ItemType.Ammo9x19, 60);
+                    target.CurrentItemType = ItemType.GunE11SR;
+                }
+
+                ctx.Reply($"Applied combat loadout to {ctx.Targets.Count} player(s)!", true);
+                break;
+            }
+
+            default:
+                ctx.Reply($"Unknown subcommand '{action}'. Use: list, give <Item>, clear, drop, or loadout.", false);
+                break;
+        }
     }
 
     /// <summary>

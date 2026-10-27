@@ -3,6 +3,7 @@ using System.Linq;
 
 #if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 using InventorySystem;
+using InventorySystem.Items;
 
 using PlayerStatsSystem;
 
@@ -58,7 +59,9 @@ public class Player
 
     public NetworkIdentity NetworkIdentity => GameObject.GetComponent<NetworkIdentity>();
 
-#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+    public AmmoBox AmmoBox => GameObject.GetComponent<AmmoBox>();
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
     public ReferenceHub ReferenceHub => GameObject.GetComponent<ReferenceHub>();
 #endif
 
@@ -175,6 +178,133 @@ public class Player
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         get => PlayerStats != null ? (int)PlayerStats.GetModule<HealthStat>().MaxValue : 0;
 #endif
+    }
+
+    public List<Item> Items
+    {
+        get
+        {
+            List<Item> result = new();
+            if (Inventory == null)
+                return result;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            for (int i = 0; i < Inventory.items.Count; i++)
+                result.Add(new Item(this, Inventory.items[i]));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            foreach (ItemBase itemBase in Inventory.UserInventory.Items.Values)
+            {
+                if (itemBase != null)
+                    result.Add(new Item(this, itemBase));
+            }
+#endif
+            return result;
+        }
+    }
+
+    public int ItemCount =>
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Inventory != null ? Inventory.items.Count : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        Inventory != null ? Inventory.UserInventory.Items.Count : 0;
+#endif
+
+    public bool IsInventoryFull => ItemCount >= 8;
+
+    public Item CurrentItem
+    {
+        get
+        {
+            if (Inventory == null)
+                return null;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (Inventory.curItem == Enums.ItemType.None.Value)
+                return null;
+
+            for (int i = 0; i < Inventory.items.Count; i++)
+            {
+                if (Inventory.items[i].uniq == Inventory.itemUniq && Inventory.items[i].id == Inventory.curItem)
+                    return new Item(this, Inventory.items[i]);
+            }
+
+            for (int i = 0; i < Inventory.items.Count; i++)
+            {
+                if (Inventory.items[i].id == Inventory.curItem)
+                    return new Item(this, Inventory.items[i]);
+            }
+
+            return null;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            ushort serial = Inventory.CurItem.SerialNumber;
+            if (serial == 0)
+                return null;
+
+            return Inventory.UserInventory.Items.TryGetValue(serial, out ItemBase itemBase) && itemBase != null
+                ? new Item(this, itemBase)
+                : null;
+#endif
+        }
+
+        set
+        {
+            if (value == null)
+                CurrentItemType = Enums.ItemType.None;
+            else
+                value.Equip();
+        }
+    }
+
+    public Enums.ItemType CurrentItemType
+    {
+        get
+        {
+            if (Inventory == null)
+                return Enums.ItemType.None;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return new Enums.ItemType(Inventory.curItem);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return new Enums.ItemType(Inventory.GetSelectedItemType());
+#endif
+        }
+
+        set
+        {
+            if (Inventory == null)
+                return;
+
+            if (value == null || value == Enums.ItemType.None)
+            {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+                Inventory.SetCurItem(Enums.ItemType.None.Value);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+                Inventory.ServerSelectItem(0);
+#endif
+                return;
+            }
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            for (int i = 0; i < Inventory.items.Count; i++)
+            {
+                if (Inventory.items[i].id == value.Value)
+                {
+                    Inventory.NetworkitemUniq = Inventory.items[i].uniq;
+                    Inventory.SetCurItem(value.Value);
+                    return;
+                }
+            }
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            foreach (ItemBase itemBase in Inventory.UserInventory.Items.Values)
+            {
+                if (itemBase != null && itemBase.ItemTypeId == value.Value)
+                {
+                    Inventory.ServerSelectItem(itemBase.ItemSerial);
+                    return;
+                }
+            }
+#endif
+        }
     }
 
     #endregion
@@ -304,6 +434,228 @@ public class Player
     }
 
     /*public void Explode(bool inWarhead = true) => PlayerStats.Explode(inWarhead);*/
+
+    #region Inventory & Ammo Actions
+
+    public Item AddItem(Enums.ItemType itemType)
+    {
+        if (Inventory == null || itemType == null || itemType == Enums.ItemType.None)
+            return null;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        int id = itemType.Value;
+        if (id < 0 || Inventory.availableItems == null || id >= Inventory.availableItems.Length)
+            return null;
+
+        int beforeCount = Inventory.items.Count;
+        Inventory.AddNewItem(id);
+        if (Inventory.items.Count > beforeCount)
+            return new Item(this, Inventory.items[Inventory.items.Count - 1]);
+        return null;
+#elif SERVER_IS_9 || SERVER_IS_10
+        global::ItemType id = itemType.Value;
+        if (id < global::ItemType.KeycardJanitor || Inventory.GetItemByID(id) == null)
+            return null;
+
+        int beforeCount = Inventory.items.Count;
+        Inventory.AddNewItem(id);
+        if (Inventory.items.Count > beforeCount)
+            return new Item(this, Inventory.items[Inventory.items.Count - 1]);
+        return null;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (!InventoryItemLoader.AvailableItems.ContainsKey(itemType.Value))
+            return null;
+
+        ItemBase added = Inventory.ServerAddItem(itemType.Value);
+        return added != null ? new Item(this, added) : null;
+#endif
+    }
+
+    public List<Item> AddItems(IEnumerable<Enums.ItemType> itemTypes)
+    {
+        List<Item> added = new();
+        if (itemTypes == null)
+            return added;
+
+        foreach (Enums.ItemType itemType in itemTypes)
+        {
+            Item item = AddItem(itemType);
+            if (item != null)
+                added.Add(item);
+        }
+
+        return added;
+    }
+
+    public List<Item> AddItems(params Enums.ItemType[] itemTypes) => AddItems((IEnumerable<Enums.ItemType>)itemTypes);
+
+    public bool RemoveItem(Item item) => item != null && item.Owner?.GameObject == GameObject && item.Destroy();
+
+    public int RemoveItem(Enums.ItemType itemType, int count = 1)
+    {
+        if (Inventory == null || itemType == null || itemType == Enums.ItemType.None || count <= 0)
+            return 0;
+
+        int removed = 0;
+        List<Item> currentItems = Items;
+        for (int i = 0; i < currentItems.Count && removed < count; i++)
+        {
+            if (currentItems[i].Type == itemType && currentItems[i].Destroy())
+                removed++;
+        }
+
+        return removed;
+    }
+
+    public bool HasItem(Enums.ItemType itemType) => CountItem(itemType) > 0;
+
+    public int CountItem(Enums.ItemType itemType)
+    {
+        if (Inventory == null || itemType == null || itemType == Enums.ItemType.None)
+            return 0;
+
+        int count = 0;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        for (int i = 0; i < Inventory.items.Count; i++)
+        {
+            if (Inventory.items[i].id == itemType.Value)
+                count++;
+        }
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        foreach (ItemBase itemBase in Inventory.UserInventory.Items.Values)
+        {
+            if (itemBase != null && itemBase.ItemTypeId == itemType.Value)
+                count++;
+        }
+#endif
+        return count;
+    }
+
+    public void ClearInventory(bool clearAmmo = true)
+    {
+        if (Inventory == null)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Inventory.items.Clear();
+        CurrentItemType = Enums.ItemType.None;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        ushort[] serials = Inventory.UserInventory.Items.Keys.ToArray();
+        for (int i = 0; i < serials.Length; i++)
+            Inventory.ServerRemoveItem(serials[i], null);
+#endif
+        if (clearAmmo)
+            ClearAmmo();
+    }
+
+    public void ResetInventory(IEnumerable<Enums.ItemType> newItems, bool clearAmmo = true)
+    {
+        ClearInventory(clearAmmo);
+        if (newItems != null)
+            AddItems(newItems);
+    }
+
+    public bool DropHeldItem() => CurrentItem != null && CurrentItem.Drop();
+
+    public void DropAllItems()
+    {
+        if (Inventory == null)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Inventory.ServerDropAll();
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        Inventory.ServerDropEverything();
+#endif
+    }
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+    private int GetLegacyAmmoBoxIndex(Enums.ItemType ammoType)
+    {
+        if (ammoType == null)
+            return -1;
+
+        int id = ammoType.ToInt();
+        if (AmmoBox?.types != null)
+        {
+            for (int i = 0; i < AmmoBox.types.Length; i++)
+            {
+                if ((int)AmmoBox.types[i].inventoryID == id)
+                    return i;
+            }
+        }
+
+        return id switch
+        {
+            22 => 0,
+            28 => 1,
+            29 => 2,
+            _ => -1,
+        };
+    }
+#endif
+
+    public int GetAmmo(Enums.ItemType ammoType)
+    {
+        if (ammoType == null || !ammoType.IsAmmo)
+            return 0;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        int idx = GetLegacyAmmoBoxIndex(ammoType);
+        return idx >= 0 && AmmoBox != null ? AmmoBox.GetAmmo(idx) : 0;
+#elif SERVER_IS_10
+        int idx = GetLegacyAmmoBoxIndex(ammoType);
+        return idx >= 0 && AmmoBox != null ? (int)AmmoBox[idx] : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        return Inventory != null ? Inventory.GetCurAmmo(ammoType.Value) : 0;
+#endif
+    }
+
+    public void SetAmmo(Enums.ItemType ammoType, int amount)
+    {
+        if (ammoType == null || !ammoType.IsAmmo)
+            return;
+
+        amount = Mathf.Max(0, amount);
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        int idx = GetLegacyAmmoBoxIndex(ammoType);
+        if (idx < 0 || AmmoBox == null)
+            return;
+
+        int a0 = idx == 0 ? amount : AmmoBox.GetAmmo(0);
+        int a1 = idx == 1 ? amount : AmmoBox.GetAmmo(1);
+        int a2 = idx == 2 ? amount : AmmoBox.GetAmmo(2);
+        AmmoBox.Networkamount = a0 + ":" + a1 + ":" + a2;
+#elif SERVER_IS_10
+        int idx = GetLegacyAmmoBoxIndex(ammoType);
+        if (idx < 0 || AmmoBox == null)
+            return;
+
+        AmmoBox[idx] = (uint)amount;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        Inventory?.ServerSetAmmo(ammoType.Value, amount);
+#endif
+    }
+
+    public void AddAmmo(Enums.ItemType ammoType, int amount) => SetAmmo(ammoType, GetAmmo(ammoType) + amount);
+
+    public void ClearAmmo()
+    {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        if (AmmoBox != null)
+            AmmoBox.Networkamount = "0:0:0";
+#elif SERVER_IS_10
+        AmmoBox?.Clear();
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (Inventory == null)
+            return;
+
+        Inventory.UserInventory.ReserveAmmo.Clear();
+        Inventory.SendAmmoNextFrame = true;
+#endif
+    }
+
+    #endregion
 
     #endregion
 
