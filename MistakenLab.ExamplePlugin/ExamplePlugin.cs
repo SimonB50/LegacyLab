@@ -45,6 +45,11 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerBanning += OnPlayerBanning;
         PlayerEvents.PlayerBanned += OnPlayerBanned;
 
+        // Subscribe to player inventory events
+        PlayerEvents.PlayerDroppingItem += OnPlayerDroppingItem;
+        PlayerEvents.PlayerPickingUpItem += OnPlayerPickingUpItem;
+        PlayerEvents.PlayerChangingItem += OnPlayerChangingItem;
+
         // Example: Register a custom hook for a built-in Remote Admin command (GOD).
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution,
         // and optionally overriding their description, usage, or aliases in the Remote Admin UI (v11+).
@@ -79,6 +84,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Inspects or modifies a player's inventory and ammo (list, give, clear, drop, loadout).",
             usage: new[] { "%player%", "list/give/clear/drop/loadout", "[ItemNameOrId]" },
             aliases: new[] { "invinfo", "loadout" });
+
+        // Example: Register custom Remote Admin command demonstrating the cross-version Pickup API.
+        // Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]
+        Hooks.Register(
+            "PICKUP",
+            OnPickupCommand,
+            description: "Spawns, counts, or clears item pickups on the map.",
+            usage: new[] { "%player%", "count/spawn/clear", "[ItemNameOrId]" },
+            aliases: new[] { "pk", "pickups" });
     }
 
     /// <inheritdoc />
@@ -87,6 +101,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         // Unsubscribe from events to prevent memory leaks and dangling handlers
         PlayerEvents.PlayerBanning -= OnPlayerBanning;
         PlayerEvents.PlayerBanned -= OnPlayerBanned;
+        PlayerEvents.PlayerDroppingItem -= OnPlayerDroppingItem;
+        PlayerEvents.PlayerPickingUpItem -= OnPlayerPickingUpItem;
+        PlayerEvents.PlayerChangingItem -= OnPlayerChangingItem;
 
         ConsoleLogger.Info($"[{Name}] Goodbye!");
     }
@@ -113,6 +130,21 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private void OnPlayerBanned(PlayerBannedEventArgs ev)
     {
         ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} has been banned for {ev.Duration} minute(s).");
+    }
+
+    private void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is dropping item: {ev.ItemType} (#{ev.Item?.Serial}).");
+    }
+
+    private void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is picking up item: {ev.ItemType} (#{ev.Pickup?.Serial}).");
+    }
+
+    private void OnPlayerChangingItem(PlayerChangingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is changing item in hand: {ev.OldItemType} -> {ev.NewItemType}.");
     }
 
     /// <summary>
@@ -363,6 +395,100 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
             default:
                 ctx.Reply($"Unknown subcommand '{action}'. Use: list, give <Item>, clear, drop, or loadout.", false);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating the universal <see cref="MistakenLab.API.Features.Wrappers.Pickup"/> API across v5–v13.
+    /// <para>
+    /// Usage: PICKUP &lt;PlayerId&gt; [count|spawn &lt;Item&gt;|clear [Item]]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnPickupCommand(RaContext ctx)
+    {
+        if (string.IsNullOrEmpty(ctx.XValue))
+        {
+            ctx.Reply(
+                "Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]\nExamples:\n" +
+                "  PICKUP count\n" +
+                "  PICKUP 1 spawn o5\n" +
+                "  PICKUP clear o5\n" +
+                "  PICKUP clear",
+                false);
+            return;
+        }
+
+        string action = ctx.XValue.Trim().ToLowerInvariant();
+        string arg = string.IsNullOrEmpty(ctx.Reason) ? string.Empty : ctx.Reason.Trim();
+
+        switch (action)
+        {
+            case "count":
+            case "list":
+            {
+                List<MistakenLab.API.Features.Wrappers.Pickup> all = MistakenLab.API.Features.Wrappers.Pickup.List;
+                ctx.Reply($"There are currently {all.Count} pickup(s) on the map.", true);
+                break;
+            }
+
+            case "spawn":
+            {
+                if (ctx.Targets.Count == 0)
+                {
+                    ctx.Reply("Usage: PICKUP <PlayerId> spawn <ItemNameOrId>\nExample: PICKUP 1 spawn o5", false);
+                    return;
+                }
+
+                if (!MistakenLab.API.Enums.ItemType.TryParse(arg, out MistakenLab.API.Enums.ItemType itemType) || itemType == MistakenLab.API.Enums.ItemType.None)
+                {
+                    ctx.Reply($"Unknown or unsupported item '{arg}' on this server version.", false);
+                    return;
+                }
+
+                int spawnedCount = 0;
+                foreach (Player target in ctx.Targets)
+                {
+                    MistakenLab.API.Features.Wrappers.Pickup spawned = target.SpawnPickup(itemType);
+                    if (spawned != null)
+                        spawnedCount++;
+                }
+
+                ctx.Reply($"Spawned {spawnedCount} '{itemType}' pickup(s) at target player position(s)!", spawnedCount > 0);
+                break;
+            }
+
+            case "clear":
+            {
+                if (!string.IsNullOrEmpty(arg))
+                {
+                    if (!MistakenLab.API.Enums.ItemType.TryParse(arg, out MistakenLab.API.Enums.ItemType filterType) || filterType == MistakenLab.API.Enums.ItemType.None)
+                    {
+                        ctx.Reply($"Unknown item '{arg}' to clear.", false);
+                        return;
+                    }
+
+                    int clearedFiltered = MistakenLab.API.Features.Wrappers.Pickup.ClearAll(filterType);
+                    ctx.Reply($"Cleared {clearedFiltered} '{filterType}' pickup(s) from the map.", true);
+                }
+                else
+                {
+                    int clearedAll = MistakenLab.API.Features.Wrappers.Pickup.ClearAll();
+                    ctx.Reply($"Cleared all {clearedAll} pickup(s) from the map.", true);
+                }
+
+                break;
+            }
+
+            default:
+                ctx.Reply(
+                    "Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]\nExamples:\n" +
+                    "  PICKUP 1 count\n" +
+                    "  PICKUP 1 spawn o5\n" +
+                    "  PICKUP 1 clear o5\n" +
+                    "  PICKUP 1 clear",
+                    false);
                 break;
         }
     }

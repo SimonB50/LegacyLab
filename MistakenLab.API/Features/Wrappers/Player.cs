@@ -557,6 +557,8 @@ public class Player
 
     public bool DropHeldItem() => CurrentItem != null && CurrentItem.Drop();
 
+    public Pickup SpawnPickup(Enums.ItemType itemType, float? durability = null) => Pickup.CreateAndSpawn(itemType, this, durability);
+
     public void DropAllItems()
     {
         if (Inventory == null)

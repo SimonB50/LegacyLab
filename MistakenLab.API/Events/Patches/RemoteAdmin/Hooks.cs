@@ -376,17 +376,24 @@ public static class RemoteAdminProcessQueryLegacyPatch
         if (query.Length > 1)
         {
             targets = Hooks.Resolve(query[1]);
-            if (query.Length > 2)
+            if (targets.Count > 0)
             {
-                xValue = query[2];
-                if (query.Length > 3)
+                if (query.Length > 2)
                 {
-                    reason = string.Join(" ", query.Skip(3).ToArray());
+                    xValue = query[2];
+                    if (query.Length > 3)
+                    {
+                        reason = string.Join(" ", query.Skip(3).ToArray());
+                    }
                 }
             }
             else
             {
                 xValue = query[1];
+                if (query.Length > 2)
+                {
+                    reason = string.Join(" ", query.Skip(2).ToArray());
+                }
             }
         }
 
@@ -577,17 +584,24 @@ public static class RemoteAdminProcessQueryPatch
         if (query.Length > 1)
         {
             targets = Hooks.Resolve(query[1]);
-            if (query.Length > 2)
+            if (targets.Count > 0)
             {
-                xValue = query[2];
-                if (query.Length > 3)
+                if (query.Length > 2)
                 {
-                    reason = string.Join(" ", query.Skip(3).ToArray());
+                    xValue = query[2];
+                    if (query.Length > 3)
+                    {
+                        reason = string.Join(" ", query.Skip(3).ToArray());
+                    }
                 }
             }
             else
             {
                 xValue = query[1];
+                if (query.Length > 2)
+                {
+                    reason = string.Join(" ", query.Skip(2).ToArray());
+                }
             }
         }
 
