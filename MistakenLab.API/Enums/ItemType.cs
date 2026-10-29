@@ -25,28 +25,28 @@ public class ItemType : IEquatable<ItemType>
     public ItemTypes Value { get; private set; }
 #endif
 
-    public static ItemType None =>
+    public static ItemType None { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(-1);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.None);
 #endif
 
-    public static ItemType KeycardJanitor =>
+    public static ItemType KeycardJanitor { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(0);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardJanitor);
 #endif
 
-    public static ItemType KeycardScientist =>
+    public static ItemType KeycardScientist { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(1);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardScientist);
 #endif
 
-    public static ItemType KeycardScientistMajor =>
+    public static ItemType KeycardScientistMajor { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(2);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -57,21 +57,21 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType KeycardResearchCoordinator => KeycardScientistMajor;
 
-    public static ItemType KeycardZoneManager =>
+    public static ItemType KeycardZoneManager { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(3);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardZoneManager);
 #endif
 
-    public static ItemType KeycardGuard =>
+    public static ItemType KeycardGuard { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(4);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardGuard);
 #endif
 
-    public static ItemType KeycardSeniorGuard =>
+    public static ItemType KeycardSeniorGuard { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(5);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -86,14 +86,14 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType KeycardMTFPrivate => KeycardSeniorGuard;
 
-    public static ItemType KeycardContainmentEngineer =>
+    public static ItemType KeycardContainmentEngineer { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(6);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardContainmentEngineer);
 #endif
 
-    public static ItemType KeycardNTFLieutenant =>
+    public static ItemType KeycardNTFLieutenant { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(7);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
@@ -104,7 +104,7 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType KeycardMTFOperative => KeycardNTFLieutenant;
 
-    public static ItemType KeycardNTFCommander =>
+    public static ItemType KeycardNTFCommander { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(8);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
@@ -115,77 +115,77 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType KeycardMTFCaptain => KeycardNTFCommander;
 
-    public static ItemType KeycardFacilityManager =>
+    public static ItemType KeycardFacilityManager { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(9);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardFacilityManager);
 #endif
 
-    public static ItemType KeycardChaosInsurgency =>
+    public static ItemType KeycardChaosInsurgency { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(10);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardChaosInsurgency);
 #endif
 
-    public static ItemType KeycardO5 =>
+    public static ItemType KeycardO5 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(11);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.KeycardO5);
 #endif
 
-    public static ItemType Radio =>
+    public static ItemType Radio { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(12);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Radio);
 #endif
 
-    public static ItemType GunCOM15 =>
+    public static ItemType GunCOM15 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(13);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunCOM15);
 #endif
 
-    public static ItemType Medkit =>
+    public static ItemType Medkit { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(14);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Medkit);
 #endif
 
-    public static ItemType Flashlight =>
+    public static ItemType Flashlight { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(15);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Flashlight);
 #endif
 
-    public static ItemType MicroHID =>
+    public static ItemType MicroHID { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(16);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.MicroHID);
 #endif
 
-    public static ItemType SCP500 =>
+    public static ItemType SCP500 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(17);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP500);
 #endif
 
-    public static ItemType SCP207 =>
+    public static ItemType SCP207 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(18);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP207);
 #endif
 
-    public static ItemType WeaponManagerTablet =>
+    public static ItemType WeaponManagerTablet { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(19);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -194,21 +194,21 @@ public class ItemType : IEquatable<ItemType>
         ItemType.None;
 #endif
 
-    public static ItemType Ammo12gauge =>
+    public static ItemType Ammo12gauge { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Ammo12gauge);
 #endif
 
-    public static ItemType GunE11SR =>
+    public static ItemType GunE11SR { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(20);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunE11SR);
 #endif
 
-    public static ItemType GunProject90 =>
+    public static ItemType GunProject90 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(21);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -219,7 +219,7 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType GunCrossvec => GunProject90;
 
-    public static ItemType Ammo556 =>
+    public static ItemType Ammo556 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(22);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -230,7 +230,7 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType Ammo556x45 => Ammo556;
 
-    public static ItemType GunMP7 =>
+    public static ItemType GunMP7 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(23);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -241,14 +241,14 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType GunFSP9 => GunMP7;
 
-    public static ItemType GunLogicer =>
+    public static ItemType GunLogicer { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(24);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunLogicer);
 #endif
 
-    public static ItemType GrenadeFrag =>
+    public static ItemType GrenadeFrag { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(25);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -259,14 +259,14 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType GrenadeHE => GrenadeFrag;
 
-    public static ItemType GrenadeFlash =>
+    public static ItemType GrenadeFlash { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(26);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GrenadeFlash);
 #endif
 
-    public static ItemType Disarmer =>
+    public static ItemType Disarmer { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(27);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -275,14 +275,14 @@ public class ItemType : IEquatable<ItemType>
         ItemType.None;
 #endif
 
-    public static ItemType Ammo44cal =>
+    public static ItemType Ammo44cal { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Ammo44cal);
 #endif
 
-    public static ItemType Ammo762 =>
+    public static ItemType Ammo762 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(28);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -293,7 +293,7 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType Ammo762x39 => Ammo762;
 
-    public static ItemType Ammo9mm =>
+    public static ItemType Ammo9mm { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(29);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -304,7 +304,7 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType Ammo9x19 => Ammo9mm;
 
-    public static ItemType GunUSP =>
+    public static ItemType GunUSP { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(30);
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -315,168 +315,168 @@ public class ItemType : IEquatable<ItemType>
 
     public static ItemType GunCOM18 => GunUSP;
 
-    public static ItemType SCP018 =>
+    public static ItemType SCP018 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(31);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP018);
 #endif
 
-    public static ItemType SCP268 =>
+    public static ItemType SCP268 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(32);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP268);
 #endif
 
-    public static ItemType Adrenaline =>
+    public static ItemType Adrenaline { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(33);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Adrenaline);
 #endif
 
-    public static ItemType Painkillers =>
+    public static ItemType Painkillers { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(34);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Painkillers);
 #endif
 
-    public static ItemType Coin =>
+    public static ItemType Coin { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         new ItemType(35);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Coin);
 #endif
 
-    public static ItemType ArmorLight =>
+    public static ItemType ArmorLight { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.ArmorLight);
 #endif
 
-    public static ItemType ArmorCombat =>
+    public static ItemType ArmorCombat { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.ArmorCombat);
 #endif
 
-    public static ItemType ArmorHeavy =>
+    public static ItemType ArmorHeavy { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.ArmorHeavy);
 #endif
 
-    public static ItemType GunRevolver =>
+    public static ItemType GunRevolver { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunRevolver);
 #endif
 
-    public static ItemType GunAK =>
+    public static ItemType GunAK { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunAK);
 #endif
 
-    public static ItemType GunShotgun =>
+    public static ItemType GunShotgun { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunShotgun);
 #endif
 
-    public static ItemType SCP330 =>
+    public static ItemType SCP330 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP330);
 #endif
 
-    public static ItemType SCP2176 =>
+    public static ItemType SCP2176 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP2176);
 #endif
 
-    public static ItemType SCP244a =>
+    public static ItemType SCP244a { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP244a);
 #endif
 
-    public static ItemType SCP244b =>
+    public static ItemType SCP244b { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP244b);
 #endif
 
-    public static ItemType SCP1853 =>
+    public static ItemType SCP1853 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP1853);
 #endif
 
-    public static ItemType ParticleDisruptor =>
+    public static ItemType ParticleDisruptor { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         ItemType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.ParticleDisruptor);
 #endif
 
-    public static ItemType GunCom45 =>
+    public static ItemType GunCom45 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         ItemType.None;
 #elif SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.GunCom45);
 #endif
 
-    public static ItemType SCP1576 =>
+    public static ItemType SCP1576 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         ItemType.None;
 #elif SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.SCP1576);
 #endif
 
-    public static ItemType Jailbird =>
+    public static ItemType Jailbird { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         ItemType.None;
 #elif SERVER_IS_12 || SERVER_IS_13
         new ItemType(ItemTypes.Jailbird);
 #endif
 
-    public static ItemType AntiSCP207 =>
+    public static ItemType AntiSCP207 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         ItemType.None;
 #elif SERVER_IS_13
         new ItemType(ItemTypes.AntiSCP207);
 #endif
 
-    public static ItemType GunFRMG0 =>
+    public static ItemType GunFRMG0 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         ItemType.None;
 #elif SERVER_IS_13
         new ItemType(ItemTypes.GunFRMG0);
 #endif
 
-    public static ItemType GunA7 =>
+    public static ItemType GunA7 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         ItemType.None;
 #elif SERVER_IS_13
         new ItemType(ItemTypes.GunA7);
 #endif
 
-    public static ItemType Lantern =>
+    public static ItemType Lantern { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         ItemType.None;
 #elif SERVER_IS_13

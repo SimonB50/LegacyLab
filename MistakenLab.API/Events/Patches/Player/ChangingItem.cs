@@ -117,6 +117,7 @@ public class ChangingItemPatch
         if (!ev.IsAllowed)
         {
             __instance.NetworkCurItem = __instance.CurItem;
+            __instance.SendItemsNextFrame = true;
             return false;
         }
 

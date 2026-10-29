@@ -25,7 +25,7 @@ public class DamageType
     public PlayerStatsSystem.DeathTranslation Value { get; private set; }
 #endif
 
-    public static DamageType None =>
+    public static DamageType None { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("NONE");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -34,7 +34,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Unknown);
 #endif
 
-    public static DamageType Lure =>
+    public static DamageType Lure { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("LURE");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -43,7 +43,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.UsedAs106Bait);
 #endif
 
-    public static DamageType Nuke =>
+    public static DamageType Nuke { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("NUKE");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -52,7 +52,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Warhead);
 #endif
 
-    public static DamageType Wall =>
+    public static DamageType Wall { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("WALL");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -61,7 +61,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Crushed);
 #endif
 
-    public static DamageType Decontamination =>
+    public static DamageType Decontamination { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("DECONT");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -70,7 +70,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Decontamination);
 #endif
 
-    public static DamageType Tesla =>
+    public static DamageType Tesla { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("TESLA");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -79,7 +79,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Tesla);
 #endif
 
-    public static DamageType Falldown =>
+    public static DamageType Falldown { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("FALLDOWN");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -88,7 +88,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Falldown);
 #endif
 
-    public static DamageType Flying =>
+    public static DamageType Flying { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Flying detection");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -97,7 +97,7 @@ public class DamageType
         DamageType.None;
 #endif
 
-    public static DamageType FriendlyFireDetector =>
+    public static DamageType FriendlyFireDetector { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         DamageType.None;
 #elif SERVER_IS_10
@@ -106,7 +106,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.FriendlyFireDetector);
 #endif
 
-    public static DamageType Recontainment =>
+    public static DamageType Recontainment { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         DamageType.None;
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -115,7 +115,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Recontained);
 #endif
 
-    public static DamageType Bleeding =>
+    public static DamageType Bleeding { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         DamageType.None;
 #elif SERVER_IS_10
@@ -124,7 +124,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Bleeding);
 #endif
 
-    public static DamageType Poison =>
+    public static DamageType Poison { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         DamageType.None;
 #elif SERVER_IS_10
@@ -133,7 +133,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Poisoned);
 #endif
 
-    public static DamageType Asphyxiation =>
+    public static DamageType Asphyxiation { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
         DamageType.None;
 #elif SERVER_IS_10
@@ -142,7 +142,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Asphyxiated);
 #endif
 
-    public static DamageType Contain =>
+    public static DamageType Contain { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("CONTAIN");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -151,7 +151,7 @@ public class DamageType
         DamageType.Recontainment;
 #endif
 
-    public static DamageType Pocket =>
+    public static DamageType Pocket { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("POCKET");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -160,7 +160,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.PocketDecay);
 #endif
 
-    public static DamageType RagdollLess =>
+    public static DamageType RagdollLess { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("RAGDOLL-LESS");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -169,7 +169,7 @@ public class DamageType
         DamageType.None;
 #endif
 
-    public static DamageType Com15 =>
+    public static DamageType Com15 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Weapon:0");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -178,7 +178,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType P90 =>
+    public static DamageType P90 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Weapon:1");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -187,7 +187,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType E11StandardRifle =>
+    public static DamageType E11StandardRifle { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Weapon:2");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -196,7 +196,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType Mp7 =>
+    public static DamageType Mp7 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Weapon:3");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -205,7 +205,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType Logicer =>
+    public static DamageType Logicer { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("Weapon:4");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -214,7 +214,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType Usp =>
+    public static DamageType Usp { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
         DamageType.None;
 #elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -223,7 +223,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType MicroHid =>
+    public static DamageType MicroHid { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         DamageType.None;
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -232,7 +232,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.MicroHID);
 #endif
 
-    public static DamageType Grenade =>
+    public static DamageType Grenade { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("GRENADE");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -241,7 +241,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Explosion);
 #endif
 
-    public static DamageType Scp049 =>
+    public static DamageType Scp049 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:049");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -250,7 +250,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp049);
 #endif
 
-    public static DamageType Scp0492 =>
+    public static DamageType Scp0492 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:0492");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -259,7 +259,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Zombie);
 #endif
 
-    public static DamageType Scp096 =>
+    public static DamageType Scp096 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:096");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -268,7 +268,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp096);
 #endif
 
-    public static DamageType Scp106 =>
+    public static DamageType Scp106 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:106");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -277,7 +277,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.PocketDecay);
 #endif
 
-    public static DamageType Scp173 =>
+    public static DamageType Scp173 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:173");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -286,7 +286,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp173);
 #endif
 
-    public static DamageType Scp939 =>
+    public static DamageType Scp939 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new DamageType("SCP:939");
 #elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
@@ -297,7 +297,7 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp939Other);
 #endif
 
-    public static DamageType Scp207 =>
+    public static DamageType Scp207 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         DamageType.None;
 #elif SERVER_IS_9 || SERVER_IS_10
@@ -306,73 +306,73 @@ public class DamageType
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp207);
 #endif
 
-    public static DamageType SeveredHands =>
+    public static DamageType SeveredHands { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         DamageType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.SeveredHands);
 #endif
 
-    public static DamageType Hypothermia =>
+    public static DamageType Hypothermia { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         DamageType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Hypothermia);
 #endif
 
-    public static DamageType Crushed =>
+    public static DamageType Crushed { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         DamageType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Crushed);
 #endif
 
-    public static DamageType Shotgun =>
+    public static DamageType Shotgun { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         DamageType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType Disruptor =>
+    public static DamageType Disruptor { get; } =
         DamageType.None;
 
-    public static DamageType BulletWounds =>
+    public static DamageType BulletWounds { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         DamageType.None;
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.BulletWounds);
 #endif
 
-    public static DamageType CardiacArrest =>
+    public static DamageType CardiacArrest { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         DamageType.Scp049;
 #elif SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.CardiacArrest);
 #endif
 
-    public static DamageType Scp939Lunge =>
+    public static DamageType Scp939Lunge { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         DamageType.Scp939;
 #elif SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp939Lunge);
 #endif
 
-    public static DamageType Scp939Other =>
+    public static DamageType Scp939Other { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         DamageType.Scp939;
 #elif SERVER_IS_12 || SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp939Other);
 #endif
 
-    public static DamageType Scp3114Slap =>
+    public static DamageType Scp3114Slap { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         DamageType.None;
 #elif SERVER_IS_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp3114Slap);
 #endif
 
-    public static DamageType MarshmallowMan =>
+    public static DamageType MarshmallowMan { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12
         DamageType.None;
 #elif SERVER_IS_13

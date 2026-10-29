@@ -50,28 +50,48 @@ public class Player
 
     #region Components
 
-    public CharacterClassManager CharacterClassManager => GameObject.GetComponent<CharacterClassManager>();
+    private CharacterClassManager _characterClassManager;
 
-    public PlayerStats PlayerStats => GameObject.GetComponent<PlayerStats>();
+    public CharacterClassManager CharacterClassManager => _characterClassManager ?? (_characterClassManager = GameObject.GetComponent<CharacterClassManager>());
 
-    public Inventory Inventory => GameObject.GetComponent<Inventory>();
+    private PlayerStats _playerStats;
 
-    public ServerRoles ServerRoles => GameObject.GetComponent<ServerRoles>();
+    public PlayerStats PlayerStats => _playerStats ?? (_playerStats = GameObject.GetComponent<PlayerStats>());
 
-    public QueryProcessor QueryProcessor => GameObject.GetComponent<QueryProcessor>();
+    private Inventory _inventory;
 
-    public NicknameSync NicknameSync => GameObject.GetComponent<NicknameSync>();
+    public Inventory Inventory => _inventory ?? (_inventory = GameObject.GetComponent<Inventory>());
 
-    public NetworkIdentity NetworkIdentity => GameObject.GetComponent<NetworkIdentity>();
+    private ServerRoles _serverRoles;
+
+    public ServerRoles ServerRoles => _serverRoles ?? (_serverRoles = GameObject.GetComponent<ServerRoles>());
+
+    private QueryProcessor _queryProcessor;
+
+    public QueryProcessor QueryProcessor => _queryProcessor ?? (_queryProcessor = GameObject.GetComponent<QueryProcessor>());
+
+    private NicknameSync _nicknameSync;
+
+    public NicknameSync NicknameSync => _nicknameSync ?? (_nicknameSync = GameObject.GetComponent<NicknameSync>());
+
+    private NetworkIdentity _networkIdentity;
+
+    public NetworkIdentity NetworkIdentity => _networkIdentity ?? (_networkIdentity = GameObject.GetComponent<NetworkIdentity>());
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
-    public AmmoBox AmmoBox => GameObject.GetComponent<AmmoBox>();
+    private AmmoBox _ammoBox;
+
+    public AmmoBox AmmoBox => _ammoBox ?? (_ammoBox = GameObject.GetComponent<AmmoBox>());
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-    public ReferenceHub ReferenceHub => GameObject.GetComponent<ReferenceHub>();
+    private ReferenceHub _referenceHub;
+
+    public ReferenceHub ReferenceHub => _referenceHub ?? (_referenceHub = GameObject.GetComponent<ReferenceHub>());
 #endif
 
 #if SERVER_IS_12 || SERVER_IS_13
-    public PlayerRoleManager PlayerRoleManager => GameObject.GetComponent<PlayerRoleManager>();
+    private PlayerRoleManager _playerRoleManager;
+
+    public PlayerRoleManager PlayerRoleManager => _playerRoleManager ?? (_playerRoleManager = GameObject.GetComponent<PlayerRoleManager>());
 #endif
 
     #endregion
@@ -831,29 +851,72 @@ public class Player
 
     public static Player Get(GameObject go)
     {
+        if (go == null)
+            return null;
+
         if (Dictionary.TryGetValue(go, out Player player))
             return player;
 
         player = new Player(go);
         Dictionary[go] = player;
-        IdsCache[player.Id] = player;
-        UserIdsCache[player.UserId] = player;
+        if (player.Id > 0)
+            IdsCache[player.Id] = player;
+        if (!string.IsNullOrEmpty(player.UserId))
+            UserIdsCache[player.UserId] = player;
 
         return player;
     }
 
-    public static Player Get(int id) => IdsCache.TryGetValue(id, out Player player) ? player : null;
+    public static Player Get(int id)
+    {
+        if (id <= 0)
+            return null;
 
-    public static Player Get(string userId) => UserIdsCache.TryGetValue(userId, out Player player) ? player : null;
+        if (IdsCache.TryGetValue(id, out Player player) && player != null)
+            return player;
+
+        foreach (var p in Dictionary.Values)
+        {
+            if (p.Id == id)
+            {
+                IdsCache[id] = p;
+                return p;
+            }
+        }
+
+        return null;
+    }
+
+    public static Player Get(string userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+            return null;
+
+        if (UserIdsCache.TryGetValue(userId, out Player player) && player != null)
+            return player;
+
+        foreach (var p in Dictionary.Values)
+        {
+            if (string.Equals(p.UserId, userId, System.StringComparison.OrdinalIgnoreCase))
+            {
+                UserIdsCache[userId] = p;
+                return p;
+            }
+        }
+
+        return null;
+    }
 
     public static void Remove(GameObject go)
     {
-        if (!Dictionary.TryGetValue(go, out Player player))
+        if (go == null || !Dictionary.TryGetValue(go, out Player player))
             return;
 
         Dictionary.Remove(go);
-        UserIdsCache.Remove(player.UserId);
-        IdsCache.Remove(player.Id);
+        if (!string.IsNullOrEmpty(player.UserId))
+            UserIdsCache.Remove(player.UserId);
+        if (player.Id > 0)
+            IdsCache.Remove(player.Id);
     }
 
     public static void Initialize()

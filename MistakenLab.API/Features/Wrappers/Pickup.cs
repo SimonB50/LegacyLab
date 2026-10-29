@@ -674,12 +674,25 @@ public class Pickup : IEquatable<Pickup>
         get
         {
             List<Pickup> result = new();
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
-            global::Pickup[] pickups = UnityEngine.Object.FindObjectsOfType<global::Pickup>();
-            for (int i = 0; i < pickups.Length; i++)
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            List<global::Pickup> pickups = global::Pickup.instances;
+            if (pickups != null)
             {
-                if (pickups[i] != null)
-                    result.Add(new Pickup(pickups[i]));
+                for (int i = 0; i < pickups.Count; i++)
+                {
+                    if (pickups[i] != null)
+                        result.Add(new Pickup(pickups[i]));
+                }
+            }
+#elif SERVER_IS_9 || SERVER_IS_10
+            List<global::Pickup> pickups = global::Pickup.Instances;
+            if (pickups != null)
+            {
+                for (int i = 0; i < pickups.Count; i++)
+                {
+                    if (pickups[i] != null)
+                        result.Add(new Pickup(pickups[i]));
+                }
             }
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
             ItemPickupBase[] pickups = UnityEngine.Object.FindObjectsOfType<ItemPickupBase>();

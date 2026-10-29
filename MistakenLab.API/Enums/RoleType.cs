@@ -1,4 +1,4 @@
-﻿#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
 using RoleTypes = global::RoleType;
 #elif SERVER_IS_12 || SERVER_IS_13
 using PlayerRoles;
@@ -31,7 +31,7 @@ public class RoleType
     public RoleTypeId Value { get; private set; }
 #endif
 
-    public static RoleType None =>
+    public static RoleType None { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(-1);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -42,7 +42,7 @@ public class RoleType
         new RoleType(RoleTypeId.None);
 #endif
 
-    public static RoleType Scp173 =>
+    public static RoleType Scp173 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(0);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -53,7 +53,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp173);
 #endif
 
-    public static RoleType ClassD =>
+    public static RoleType ClassD { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(1);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -64,7 +64,7 @@ public class RoleType
         new RoleType(RoleTypeId.ClassD);
 #endif
 
-    public static RoleType Spectator =>
+    public static RoleType Spectator { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(2);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -75,7 +75,7 @@ public class RoleType
         new RoleType(RoleTypeId.Spectator);
 #endif
 
-    public static RoleType Scp106 =>
+    public static RoleType Scp106 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(3);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -86,7 +86,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp106);
 #endif
 
-    public static RoleType NtfScientist =>
+    public static RoleType NtfScientist { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(4);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -101,7 +101,7 @@ public class RoleType
 
     public static RoleType NtfSpecialist => NtfScientist;
 
-    public static RoleType Scp049 =>
+    public static RoleType Scp049 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(5);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -112,7 +112,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp049);
 #endif
 
-    public static RoleType Scientist =>
+    public static RoleType Scientist { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(6);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -123,7 +123,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scientist);
 #endif
 
-    public static RoleType Scp079 =>
+    public static RoleType Scp079 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(7);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -134,7 +134,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp079);
 #endif
 
-    public static RoleType ChaosInsurgency =>
+    public static RoleType ChaosInsurgency { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(8);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -147,7 +147,7 @@ public class RoleType
         new RoleType(RoleTypeId.ChaosRifleman);
 #endif
 
-    public static RoleType ChaosConscript =>
+    public static RoleType ChaosConscript { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         RoleType.ChaosInsurgency;
 #elif SERVER_IS_11
@@ -156,7 +156,7 @@ public class RoleType
         new RoleType(RoleTypeId.ChaosConscript);
 #endif
 
-    public static RoleType Scp096 =>
+    public static RoleType Scp096 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(9);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -167,7 +167,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp096);
 #endif
 
-    public static RoleType Scp0492 =>
+    public static RoleType Scp0492 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(10);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -178,7 +178,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp0492);
 #endif
 
-    public static RoleType NtfLieutenant =>
+    public static RoleType NtfLieutenant { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(11);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -193,7 +193,7 @@ public class RoleType
 
     public static RoleType NtfSergeant => NtfLieutenant;
 
-    public static RoleType NtfCommander =>
+    public static RoleType NtfCommander { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(12);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -208,7 +208,7 @@ public class RoleType
 
     public static RoleType NtfCaptain => NtfCommander;
 
-    public static RoleType NtfCadet =>
+    public static RoleType NtfCadet { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(13);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -223,7 +223,7 @@ public class RoleType
 
     public static RoleType NtfPrivate => NtfCadet;
 
-    public static RoleType Tutorial =>
+    public static RoleType Tutorial { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         new RoleType(14);
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -234,7 +234,7 @@ public class RoleType
         new RoleType(RoleTypeId.Tutorial);
 #endif
 
-    public static RoleType FacilityGuard =>
+    public static RoleType FacilityGuard { get; } =
 #if SERVER_IS_5
         RoleType.None;
 #elif SERVER_IS_6
@@ -247,7 +247,7 @@ public class RoleType
         new RoleType(RoleTypeId.FacilityGuard);
 #endif
 
-    public static RoleType Scp93953 =>
+    public static RoleType Scp93953 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         RoleType.None;
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -258,7 +258,7 @@ public class RoleType
         new RoleType(RoleTypeId.Scp939);
 #endif
 
-    public static RoleType Scp93989 =>
+    public static RoleType Scp93989 { get; } =
 #if SERVER_IS_5 || SERVER_IS_6
         RoleType.None;
 #elif SERVER_IS_7 || SERVER_IS_8
@@ -271,7 +271,7 @@ public class RoleType
 
     public static RoleType Scp939 => Scp93953;
 
-    public static RoleType ChaosRifleman =>
+    public static RoleType ChaosRifleman { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         RoleType.ChaosInsurgency;
 #elif SERVER_IS_11
@@ -280,7 +280,7 @@ public class RoleType
         new RoleType(RoleTypeId.ChaosRifleman);
 #endif
 
-    public static RoleType ChaosRepressor =>
+    public static RoleType ChaosRepressor { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         RoleType.ChaosInsurgency;
 #elif SERVER_IS_11
@@ -289,7 +289,7 @@ public class RoleType
         new RoleType(RoleTypeId.ChaosRepressor);
 #endif
 
-    public static RoleType ChaosMarauder =>
+    public static RoleType ChaosMarauder { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         RoleType.ChaosInsurgency;
 #elif SERVER_IS_11
@@ -298,7 +298,7 @@ public class RoleType
         new RoleType(RoleTypeId.ChaosMarauder);
 #endif
 
-    public static RoleType Overwatch =>
+    public static RoleType Overwatch { get; } =
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
         RoleType.None;
 #elif SERVER_IS_12 || SERVER_IS_13
