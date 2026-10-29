@@ -425,15 +425,19 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     /// <param name="ctx">The Remote Admin command context.</param>
     private void OnPickupCommand(RaContext ctx)
     {
+        const string pickupUsage =
+            "Usage: PICKUP <PlayerId> [count|spawn <Item> [Scale|X Y Z]|scale <Scale|X Y Z>|clear [Item]]\nExamples:\n" +
+            "  PICKUP count\n" +
+            "  PICKUP 1 spawn o5\n" +
+            "  PICKUP 1 spawn o5 3\n" +
+            "  PICKUP 1 spawn o5 2 0.5 2\n" +
+            "  PICKUP scale 2.5\n" +
+            "  PICKUP clear o5\n" +
+            "  PICKUP clear";
+
         if (string.IsNullOrEmpty(ctx.XValue))
         {
-            ctx.Reply(
-                "Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]\nExamples:\n" +
-                "  PICKUP count\n" +
-                "  PICKUP 1 spawn o5\n" +
-                "  PICKUP clear o5\n" +
-                "  PICKUP clear",
-                false);
+            ctx.Reply(pickupUsage, false);
             return;
         }
 
@@ -452,27 +456,61 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
             case "spawn":
             {
-                if (ctx.Targets.Count == 0)
+                if (ctx.Targets.Count == 0 || string.IsNullOrEmpty(arg))
                 {
-                    ctx.Reply("Usage: PICKUP <PlayerId> spawn <ItemNameOrId>\nExample: PICKUP 1 spawn o5", false);
+                    ctx.Reply("Usage: PICKUP <PlayerId> spawn <ItemNameOrId> [Scale | ScaleX ScaleY ScaleZ]\nExample: PICKUP 1 spawn o5 3", false);
                     return;
                 }
 
-                if (!MistakenLab.API.Enums.ItemType.TryParse(arg, out MistakenLab.API.Enums.ItemType itemType) || itemType == MistakenLab.API.Enums.ItemType.None)
+                string[] parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                string itemInput = parts[0];
+
+                if (!MistakenLab.API.Enums.ItemType.TryParse(itemInput, out MistakenLab.API.Enums.ItemType itemType) || itemType == MistakenLab.API.Enums.ItemType.None)
                 {
-                    ctx.Reply($"Unknown or unsupported item '{arg}' on this server version.", false);
+                    ctx.Reply($"Unknown or unsupported item '{itemInput}' on this server version.", false);
                     return;
                 }
+
+                bool hasCustomScale = TryParseScale(parts, 1, out float sx, out float sy, out float sz);
 
                 int spawnedCount = 0;
                 foreach (Player target in ctx.Targets)
                 {
-                    MistakenLab.API.Features.Wrappers.Pickup spawned = target.SpawnPickup(itemType);
+                    MistakenLab.API.Features.Wrappers.Pickup spawned = hasCustomScale
+                        ? target.SpawnPickup(itemType, sx, sy, sz)
+                        : target.SpawnPickup(itemType);
                     if (spawned != null)
                         spawnedCount++;
                 }
 
-                ctx.Reply($"Spawned {spawnedCount} '{itemType}' pickup(s) at target player position(s)!", spawnedCount > 0);
+                string scaleInfo = hasCustomScale ? $" (scale: {sx}x{sy}x{sz})" : string.Empty;
+                ctx.Reply($"Spawned {spawnedCount} '{itemType}' pickup(s){scaleInfo} at target player position(s)!", spawnedCount > 0);
+                break;
+            }
+
+            case "scale":
+            case "size":
+            {
+                if (string.IsNullOrEmpty(arg))
+                {
+                    ctx.Reply("Usage: PICKUP scale <UniformScale | ScaleX ScaleY ScaleZ>\nExample: PICKUP scale 2.5", false);
+                    return;
+                }
+
+                string[] parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (!TryParseScale(parts, 0, out float sx, out float sy, out float sz))
+                {
+                    ctx.Reply("Invalid scale format. Usage: PICKUP scale <UniformScale | ScaleX ScaleY ScaleZ>", false);
+                    return;
+                }
+
+                List<MistakenLab.API.Features.Wrappers.Pickup> all = MistakenLab.API.Features.Wrappers.Pickup.List;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    all[i].SetScale(sx, sy, sz);
+                }
+
+                ctx.Reply($"Scaled {all.Count} pickup(s) on the map to ({sx}, {sy}, {sz})!", true);
                 break;
             }
 
@@ -499,13 +537,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             }
 
             default:
-                ctx.Reply(
-                    "Usage: PICKUP <PlayerId> [count|spawn <Item>|clear [Item]]\nExamples:\n" +
-                    "  PICKUP count\n" +
-                    "  PICKUP 1 spawn o5\n" +
-                    "  PICKUP clear o5\n" +
-                    "  PICKUP clear",
-                    false);
+                ctx.Reply(pickupUsage, false);
                 break;
         }
     }
@@ -688,6 +720,39 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
         string[] parts = rawReason.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         return TryParseMessageAndTime(parts, 0, out message, out duration);
+    }
+
+    private static bool TryParseScale(string[] parts, int startIndex, out float sx, out float sy, out float sz)
+    {
+        sx = 1f;
+        sy = 1f;
+        sz = 1f;
+
+        if (parts == null || parts.Length <= startIndex)
+            return false;
+
+        int remaining = parts.Length - startIndex;
+        if (remaining == 1 &&
+            float.TryParse(parts[startIndex], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float uniform))
+        {
+            sx = uniform;
+            sy = uniform;
+            sz = uniform;
+            return true;
+        }
+
+        if (remaining >= 3 &&
+            float.TryParse(parts[startIndex], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsedX) &&
+            float.TryParse(parts[startIndex + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsedY) &&
+            float.TryParse(parts[startIndex + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsedZ))
+        {
+            sx = parsedX;
+            sy = parsedY;
+            sz = parsedZ;
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>

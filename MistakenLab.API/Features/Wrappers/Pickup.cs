@@ -227,6 +227,37 @@ public class Pickup : IEquatable<Pickup>
         }
     }
 
+    public Vector3 Scale
+    {
+        get
+        {
+            if (Base == null)
+                return Vector3.one;
+
+            return Base.transform.localScale;
+        }
+
+        set
+        {
+            if (Base == null || Base.transform.localScale == value)
+                return;
+
+            Base.transform.localScale = value;
+
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (NetworkServer.active)
+            {
+                NetworkServer.UnSpawn(Base.gameObject);
+                NetworkServer.Spawn(Base.gameObject);
+            }
+#endif
+        }
+    }
+
+    public void SetScale(float uniformScale) => Scale = new Vector3(uniformScale, uniformScale, uniformScale);
+
+    public void SetScale(float x, float y, float z) => Scale = new Vector3(x, y, z);
+
     public bool IsLocked
     {
         get
@@ -325,17 +356,23 @@ public class Pickup : IEquatable<Pickup>
     public static Pickup Get(ItemPickupBase pickup) => pickup != null ? new Pickup(pickup) : null;
 #endif
 
-    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Player player, float? durability = null)
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Player player, float? durability = null) =>
+        CreateAndSpawn(itemType, player, durability, null);
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Player player, float? durability, Vector3? scale)
     {
         if (player?.GameObject == null)
             return null;
 
         Vector3 spawnPos = player.GameObject.transform.position + (Vector3.up * 0.5f);
         Quaternion spawnRot = player.GameObject.transform.rotation;
-        return CreateAndSpawn(itemType, spawnPos, spawnRot, durability);
+        return CreateAndSpawn(itemType, spawnPos, spawnRot, durability, scale);
     }
 
-    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation = null, float? durability = null)
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation = null, float? durability = null) =>
+        CreateAndSpawn(itemType, position, rotation, durability, null);
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation, float? durability, Vector3? scale)
     {
         if (itemType == null || itemType == Enums.ItemType.None)
             return null;
@@ -353,6 +390,8 @@ public class Pickup : IEquatable<Pickup>
 
         float dur = durability ?? (itemType.IsAmmo ? 15f : hostInv.availableItems[id].durability);
         GameObject go = UnityEngine.Object.Instantiate(hostInv.pickupPrefab);
+        if (scale.HasValue)
+            go.transform.localScale = scale.Value;
         NetworkServer.Spawn(go);
         global::Pickup spawnedPickup = go.GetComponent<global::Pickup>();
         spawnedPickup.SetupPickup(new global::Pickup.PickupInfo
@@ -375,7 +414,13 @@ public class Pickup : IEquatable<Pickup>
 
         float dur = durability ?? (itemType.IsAmmo ? 15f : itemDef.durability);
         global::Pickup spawnedPickup = hostInv.SetPickup(itemType.Value, dur, position, rot, 0, 0, 0);
-        return spawnedPickup != null ? new Pickup(spawnedPickup) : null;
+        if (spawnedPickup == null)
+            return null;
+
+        Pickup wrapper = new(spawnedPickup);
+        if (scale.HasValue)
+            wrapper.Scale = scale.Value;
+        return wrapper;
 #elif SERVER_IS_10
         Inventory hostInv = global::Pickup.Inv != null
             ? global::Pickup.Inv
@@ -387,7 +432,13 @@ public class Pickup : IEquatable<Pickup>
 
         float dur = durability ?? (itemType.IsAmmo ? 15f : itemDef.durability);
         global::Pickup spawnedPickup = hostInv.SetPickup(itemType.Value, dur, position, rot, 0, 0, 0, true);
-        return spawnedPickup != null ? new Pickup(spawnedPickup) : null;
+        if (spawnedPickup == null)
+            return null;
+
+        Pickup wrapper = new(spawnedPickup);
+        if (scale.HasValue)
+            wrapper.Scale = scale.Value;
+        return wrapper;
 #elif SERVER_IS_11
         if (!InventoryItemLoader.AvailableItems.TryGetValue(itemType.Value, out ItemBase itemTemplate) || itemTemplate?.PickupDropModel == null)
             return null;
@@ -402,6 +453,8 @@ public class Pickup : IEquatable<Pickup>
         };
 
         ItemPickupBase ipb = UnityEngine.Object.Instantiate(itemTemplate.PickupDropModel, position, rot);
+        if (scale.HasValue)
+            ipb.transform.localScale = scale.Value;
         ipb.NetworkInfo = psi;
         NetworkServer.Spawn(ipb.gameObject);
         ipb.InfoReceived(default, psi);
@@ -419,6 +472,8 @@ public class Pickup : IEquatable<Pickup>
 
         PickupSyncInfo psi = new(itemType.Value, position, rot, itemTemplate.Weight);
         ItemPickupBase ipb = UnityEngine.Object.Instantiate(itemTemplate.PickupDropModel, position, rot);
+        if (scale.HasValue)
+            ipb.transform.localScale = scale.Value;
         ipb.NetworkInfo = psi;
         NetworkServer.Spawn(ipb.gameObject);
         ipb.InfoReceived(default, psi);
@@ -438,6 +493,8 @@ public class Pickup : IEquatable<Pickup>
         ItemPickupBase ipb = InventoryExtensions.ServerCreatePickup(itemTemplate, psi, position, rot, true);
 
         Pickup wrapper = new(ipb);
+        if (scale.HasValue)
+            wrapper.Scale = scale.Value;
         if (durability.HasValue)
             wrapper.Durability = durability.Value;
         else if (ipb is AmmoPickup ammoPickup && ammoPickup.SavedAmmo == 0)

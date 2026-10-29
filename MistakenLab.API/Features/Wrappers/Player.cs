@@ -562,6 +562,12 @@ public class Player
 
     public Pickup SpawnPickup(Enums.ItemType itemType, float? durability = null) => Pickup.CreateAndSpawn(itemType, this, durability);
 
+    public Pickup SpawnPickup(Enums.ItemType itemType, Vector3 scale, float? durability = null) =>
+        Pickup.CreateAndSpawn(itemType, this, durability, scale);
+
+    public Pickup SpawnPickup(Enums.ItemType itemType, float scaleX, float scaleY, float scaleZ, float? durability = null) =>
+        Pickup.CreateAndSpawn(itemType, this, durability, new Vector3(scaleX, scaleY, scaleZ));
+
     public void DropAllItems()
     {
         if (Inventory == null)
