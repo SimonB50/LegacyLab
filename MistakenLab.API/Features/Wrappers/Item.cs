@@ -7,6 +7,7 @@ using HarmonyLib;
 using InventorySystem;
 using InventorySystem.Items;
 using InventorySystem.Items.Firearms;
+using InventorySystem.Items.Firearms.Attachments;
 using InventorySystem.Items.MicroHID;
 using InventorySystem.Items.Radio;
 #endif
@@ -168,6 +169,337 @@ public class Item : IEquatable<Item>
 
     public bool IsAmmo => Type.IsAmmo;
 
+    public int Ammo
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return IsWeapon || IsAmmo ? Mathf.RoundToInt(Durability) : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+                return firearm.Status.Ammo;
+            return 0;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            Durability = Mathf.Max(0, value);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+            {
+                byte ammo = (byte)Mathf.Clamp(value, 0, byte.MaxValue);
+                FirearmStatusFlags flags = firearm.Status.Flags;
+                if (ammo > 0)
+                    flags |= FirearmStatusFlags.MagazineInserted;
+                firearm.Status = new FirearmStatus(ammo, flags, firearm.Status.Attachments);
+            }
+#endif
+        }
+    }
+
+    public int MaxAmmo
+    {
+        get
+        {
+            if (!IsWeapon)
+                return 0;
+
+#if SERVER_IS_5
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].itemID == Type.Value)
+                        return wm.weapons[i].magSize;
+                }
+            }
+
+            return Owner?.Inventory?.availableItems != null && Type.Value >= 0 && Type.Value < Owner.Inventory.availableItems.Length
+                ? Mathf.RoundToInt(Owner.Inventory.availableItems[Type.Value].durability)
+                : 0;
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].inventoryID == Type.Value)
+                        return (int)wm.weapons[i].maxAmmo;
+                }
+            }
+
+            return 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm && firearm.AmmoManagerModule != null)
+                return firearm.AmmoManagerModule.MaxAmmo;
+            return 0;
+#endif
+        }
+    }
+
+    public uint AttachmentsCode
+    {
+        get
+        {
+#if SERVER_IS_5
+            return 0U;
+#elif SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm == null)
+                return 0U;
+            return (uint)((wm.Networksync_sight & 0xFF) | ((wm.Networksync_barrel & 0xFF) << 8) | ((wm.Networksync_other & 0xFF) << 16));
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (!TryGetSyncItem(out _, out Inventory.SyncItemInfo info))
+                return 0U;
+            return (uint)((info.modSight & 0xFF) | ((info.modBarrel & 0xFF) << 8) | ((info.modOther & 0xFF) << 16));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+                return firearm.GetCurrentAttachmentsCode();
+            return 0U;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm != null)
+            {
+                wm.Networksync_sight = (int)(value & 0xFF);
+                wm.Networksync_barrel = (int)((value >> 8) & 0xFF);
+                wm.Networksync_other = (int)((value >> 16) & 0xFF);
+            }
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (TryGetSyncItem(out int index, out _))
+            {
+                Owner.Inventory.items.ModifyAttachments(
+                    index,
+                    (int)(value & 0xFF),
+                    (int)((value >> 8) & 0xFF),
+                    (int)((value >> 16) & 0xFF));
+            }
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+            {
+                firearm.ApplyAttachmentsCode(value, true);
+                FirearmStatusFlags flags = firearm.Status.Flags | FirearmStatusFlags.MagazineInserted;
+                if (firearm.HasAdvantageFlag(AttachmentDescriptiveAdvantages.Flashlight))
+                    flags |= FirearmStatusFlags.FlashlightEnabled;
+                else
+                    flags &= ~FirearmStatusFlags.FlashlightEnabled;
+
+                byte maxAmmo = firearm.AmmoManagerModule != null ? firearm.AmmoManagerModule.MaxAmmo : firearm.Status.Ammo;
+                byte ammo = firearm.Status.Ammo > maxAmmo ? maxAmmo : firearm.Status.Ammo;
+                firearm.Status = new FirearmStatus(ammo, flags, firearm.GetCurrentAttachmentsCode());
+            }
+#endif
+        }
+    }
+
+    public int SightAttachment
+    {
+        get
+        {
+#if SERVER_IS_5
+            return 0;
+#elif SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            return wm != null ? wm.Networksync_sight : 0;
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return TryGetSyncItem(out _, out Inventory.SyncItemInfo info) ? info.modSight : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return Base is Firearm firearm ? GetSlotAttachmentIndex(firearm, AttachmentSlot.Sight) : 0;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm != null)
+                wm.Networksync_sight = Mathf.Max(0, value);
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (TryGetSyncItem(out int index, out Inventory.SyncItemInfo info))
+                Owner.Inventory.items.ModifyAttachments(index, Mathf.Max(0, value), info.modBarrel, info.modOther);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+                SetSlotAttachmentIndex(firearm, AttachmentSlot.Sight, value);
+#endif
+        }
+    }
+
+    public int BarrelAttachment
+    {
+        get
+        {
+#if SERVER_IS_5
+            return 0;
+#elif SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            return wm != null ? wm.Networksync_barrel : 0;
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return TryGetSyncItem(out _, out Inventory.SyncItemInfo info) ? info.modBarrel : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return Base is Firearm firearm ? GetSlotAttachmentIndex(firearm, AttachmentSlot.Barrel) : 0;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm != null)
+                wm.Networksync_barrel = Mathf.Max(0, value);
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (TryGetSyncItem(out int index, out Inventory.SyncItemInfo info))
+                Owner.Inventory.items.ModifyAttachments(index, info.modSight, Mathf.Max(0, value), info.modOther);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+                SetSlotAttachmentIndex(firearm, AttachmentSlot.Barrel, value);
+#endif
+        }
+    }
+
+    public int OtherAttachment
+    {
+        get
+        {
+#if SERVER_IS_5
+            return 0;
+#elif SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            return wm != null ? wm.Networksync_other : 0;
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return TryGetSyncItem(out _, out Inventory.SyncItemInfo info) ? info.modOther : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+            {
+                int sideIdx = GetSlotAttachmentIndex(firearm, AttachmentSlot.SideRail);
+                return sideIdx >= 0 ? sideIdx : Mathf.Max(0, GetSlotAttachmentIndex(firearm, AttachmentSlot.BottomRail));
+            }
+
+            return 0;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_6 || SERVER_IS_7
+            WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+            if (wm != null)
+                wm.Networksync_other = Mathf.Max(0, value);
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            if (TryGetSyncItem(out int index, out Inventory.SyncItemInfo info))
+                Owner.Inventory.items.ModifyAttachments(index, info.modSight, info.modBarrel, Mathf.Max(0, value));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is Firearm firearm)
+            {
+                if (!SetSlotAttachmentIndex(firearm, AttachmentSlot.SideRail, value))
+                    SetSlotAttachmentIndex(firearm, AttachmentSlot.BottomRail, value);
+            }
+#endif
+        }
+    }
+
+    public void SetAttachments(uint attachmentsCode) => AttachmentsCode = attachmentsCode;
+
+    public void SetAttachments(int sight, int barrel, int other)
+    {
+#if SERVER_IS_6 || SERVER_IS_7
+        WeaponManager wm = Owner?.GameObject != null ? Owner.GameObject.GetComponent<WeaponManager>() : null;
+        if (wm != null)
+        {
+            wm.Networksync_sight = Mathf.Max(0, sight);
+            wm.Networksync_barrel = Mathf.Max(0, barrel);
+            wm.Networksync_other = Mathf.Max(0, other);
+        }
+#elif SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        if (TryGetSyncItem(out int index, out _))
+            Owner.Inventory.items.ModifyAttachments(index, Mathf.Max(0, sight), Mathf.Max(0, barrel), Mathf.Max(0, other));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (Base is Firearm firearm)
+        {
+            SetSlotAttachmentIndex(firearm, AttachmentSlot.Sight, sight);
+            SetSlotAttachmentIndex(firearm, AttachmentSlot.Barrel, barrel);
+            if (!SetSlotAttachmentIndex(firearm, AttachmentSlot.SideRail, other))
+                SetSlotAttachmentIndex(firearm, AttachmentSlot.BottomRail, other);
+        }
+#endif
+    }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    internal static int GetSlotAttachmentIndex(Firearm firearm, AttachmentSlot slot)
+    {
+        if (firearm?.Attachments == null)
+            return -1;
+
+        int slotIndex = 0;
+        for (int i = 0; i < firearm.Attachments.Length; i++)
+        {
+            if (firearm.Attachments[i].Slot != slot)
+                continue;
+
+            if (firearm.Attachments[i].IsEnabled)
+                return slotIndex;
+
+            slotIndex++;
+        }
+
+        return slotIndex > 0 ? 0 : -1;
+    }
+
+    internal static bool SetSlotAttachmentIndex(Firearm firearm, AttachmentSlot slot, int targetSlotIndex)
+    {
+        if (firearm?.Attachments == null)
+            return false;
+
+        int countInSlot = 0;
+        for (int i = 0; i < firearm.Attachments.Length; i++)
+        {
+            if (firearm.Attachments[i].Slot == slot)
+                countInSlot++;
+        }
+
+        if (countInSlot == 0)
+            return false;
+
+        int clampedIndex = Mathf.Clamp(targetSlotIndex, 0, countInSlot - 1);
+        int currentInSlot = 0;
+        uint bit = 1U;
+        uint code = firearm.GetCurrentAttachmentsCode();
+
+        for (int i = 0; i < firearm.Attachments.Length; i++)
+        {
+            if (firearm.Attachments[i].Slot == slot)
+            {
+                if (currentInSlot == clampedIndex)
+                    code |= bit;
+                else
+                    code &= ~bit;
+
+                currentInSlot++;
+            }
+
+            bit *= 2U;
+        }
+
+        firearm.ApplyAttachmentsCode(code, true);
+        FirearmStatusFlags flags = firearm.Status.Flags | FirearmStatusFlags.MagazineInserted;
+        if (firearm.HasAdvantageFlag(AttachmentDescriptiveAdvantages.Flashlight))
+            flags |= FirearmStatusFlags.FlashlightEnabled;
+        else
+            flags &= ~FirearmStatusFlags.FlashlightEnabled;
+
+        byte maxAmmo = firearm.AmmoManagerModule != null ? firearm.AmmoManagerModule.MaxAmmo : firearm.Status.Ammo;
+        byte ammo = firearm.Status.Ammo > maxAmmo ? maxAmmo : firearm.Status.Ammo;
+        firearm.Status = new FirearmStatus(ammo, flags, firearm.GetCurrentAttachmentsCode());
+        return true;
+    }
+#endif
+
     public void Equip()
     {
         if (Owner?.Inventory == null)
@@ -180,7 +512,7 @@ public class Item : IEquatable<Item>
         Owner.Inventory.NetworkitemUniq = Serial;
         Owner.Inventory.SetCurItem(info.id);
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-        Owner.Inventory.ServerSelectItem((ushort)Serial);
+        Owner.SelectInventoryItem((ushort)Serial);
 #endif
     }
 

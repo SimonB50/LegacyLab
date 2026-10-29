@@ -7,6 +7,8 @@ using Hints;
 #if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 using InventorySystem;
 using InventorySystem.Items;
+using InventorySystem.Items.Firearms;
+using InventorySystem.Items.Firearms.Attachments;
 
 using PlayerStatsSystem;
 
@@ -302,13 +304,38 @@ public class Player
             {
                 if (itemBase != null && itemBase.ItemTypeId == value.Value)
                 {
-                    Inventory.ServerSelectItem(itemBase.ItemSerial);
+                    SelectInventoryItem(itemBase.ItemSerial);
                     return;
                 }
             }
 #endif
         }
     }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    internal void SelectInventoryItem(ushort serial)
+    {
+        if (Inventory == null)
+            return;
+
+        if (serial != 0 && Inventory.SendItemsNextFrame)
+        {
+            Inventory.StartCoroutine(DelayedSelectInventoryItem(Inventory, serial));
+            return;
+        }
+
+        Inventory.ServerSelectItem(serial);
+    }
+
+    private static System.Collections.IEnumerator DelayedSelectInventoryItem(Inventory inventory, ushort serial)
+    {
+        yield return null;
+        yield return null;
+
+        if (inventory != null)
+            inventory.ServerSelectItem(serial);
+    }
+#endif
 
     #endregion
 
@@ -470,8 +497,60 @@ public class Player
             return null;
 
         ItemBase added = Inventory.ServerAddItem(itemType.Value);
+        if (added is Firearm firearm)
+        {
+            if (ReferenceHub != null &&
+                AttachmentsServerHandler.PlayerPreferences.TryGetValue(ReferenceHub, out Dictionary<global::ItemType, uint> prefs) &&
+                prefs.TryGetValue(added.ItemTypeId, out uint prefCode))
+            {
+                firearm.ApplyAttachmentsCode(prefCode, true);
+            }
+            else
+            {
+                firearm.ApplyAttachmentsCode(0U, true);
+            }
+
+            FirearmStatusFlags flags = FirearmStatusFlags.MagazineInserted;
+            if (firearm.HasAdvantageFlag(AttachmentDescriptiveAdvantages.Flashlight))
+                flags |= FirearmStatusFlags.FlashlightEnabled;
+
+            firearm.Status = new FirearmStatus(firearm.AmmoManagerModule.MaxAmmo, flags, firearm.GetCurrentAttachmentsCode());
+        }
+
         return added != null ? new Item(this, added) : null;
 #endif
+    }
+
+    public Item AddItem(Enums.ItemType itemType, int ammo)
+    {
+        Item item = AddItem(itemType);
+        if (item != null && ammo >= 0)
+            item.Ammo = ammo;
+        return item;
+    }
+
+    public Item AddItem(Enums.ItemType itemType, int ammo, uint attachmentsCode)
+    {
+        Item item = AddItem(itemType);
+        if (item != null)
+        {
+            item.SetAttachments(attachmentsCode);
+            item.Ammo = ammo >= 0 ? ammo : item.MaxAmmo;
+        }
+
+        return item;
+    }
+
+    public Item AddItem(Enums.ItemType itemType, int ammo, int sight, int barrel, int other)
+    {
+        Item item = AddItem(itemType);
+        if (item != null)
+        {
+            item.SetAttachments(sight, barrel, other);
+            item.Ammo = ammo >= 0 ? ammo : item.MaxAmmo;
+        }
+
+        return item;
     }
 
     public List<Item> AddItems(IEnumerable<Enums.ItemType> itemTypes)
@@ -561,6 +640,12 @@ public class Player
     public bool DropHeldItem() => CurrentItem != null && CurrentItem.Drop();
 
     public Pickup SpawnPickup(Enums.ItemType itemType, float? durability = null) => Pickup.CreateAndSpawn(itemType, this, durability);
+
+    public Pickup SpawnPickup(Enums.ItemType itemType, int ammo, uint attachmentsCode) =>
+        Pickup.CreateAndSpawn(itemType, this, ammo, attachmentsCode);
+
+    public Pickup SpawnPickup(Enums.ItemType itemType, int ammo, int sight, int barrel, int other) =>
+        Pickup.CreateAndSpawn(itemType, this, ammo, sight, barrel, other);
 
     public Pickup SpawnPickup(Enums.ItemType itemType, Vector3 scale, float? durability = null) =>
         Pickup.CreateAndSpawn(itemType, this, durability, scale);

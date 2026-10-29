@@ -290,10 +290,11 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         if (ctx.Targets.Count == 0)
         {
             ctx.Reply(
-                "Usage: INV <PlayerId> [list|give <Item>|clear|drop|loadout]\nExamples:\n" +
+                "Usage: INV <PlayerId> [list|give <Item> [Ammo] [Code|S B O]|mag <Ammo>|mods <Code|S B O>|clear|drop|loadout]\nExamples:\n" +
                 "  INV 1 list\n" +
-                "  INV 1 give o5\n" +
-                "  INV 1 give e11\n" +
+                "  INV 1 give e11 40 1 2 1\n" +
+                "  INV 1 mag 99\n" +
+                "  INV 1 mods 1 2 1\n" +
                 "  INV 1 clear\n" +
                 "  INV 1 drop\n" +
                 "  INV 1 loadout",
@@ -326,7 +327,10 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                         for (int i = 0; i < items.Count; i++)
                         {
                             Item it = items[i];
-                            sb.AppendLine($"  [{i + 1}] {it.Type} (#{it.Serial}) - Dur: {it.Durability:0.#}{(it.IsHeld ? " [HELD]" : string.Empty)}");
+                            string extra = it.IsWeapon
+                                ? $"Ammo: {it.Ammo}/{it.MaxAmmo}, Mods: {it.AttachmentsCode} ({it.SightAttachment}/{it.BarrelAttachment}/{it.OtherAttachment})"
+                                : $"Dur: {it.Durability:0.#}";
+                            sb.AppendLine($"  [{i + 1}] {it.Type} (#{it.Serial}) - {extra}{(it.IsHeld ? " [HELD]" : string.Empty)}");
                         }
                     }
                 }
@@ -338,23 +342,48 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             case "give":
             case "add":
             {
-                if (!ItemType.TryParse(arg, out ItemType itemType) || itemType == ItemType.None)
+                string[] parts = string.IsNullOrEmpty(arg)
+                    ? new string[0]
+                    : arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                string itemToken = parts.Length > 0 ? parts[0] : string.Empty;
+
+                if (!ItemType.TryParse(itemToken, out ItemType itemType) || itemType == ItemType.None)
                 {
-                    ctx.Reply($"Unknown or unsupported item '{arg}' on this server version. Example items: o5, medkit, e11, crossvec, mp7, logicer, usp, scp500, scp207, adrenaline, coin.", false);
+                    ctx.Reply($"Unknown or unsupported item '{itemToken}' on this server version. Example items: o5, medkit, e11, crossvec, mp7, logicer, usp, scp500, scp207, adrenaline, coin.", false);
                     return;
                 }
+
+                int customAmmo = parts.Length > 1 && int.TryParse(parts[1], out int parsedAmmo) ? parsedAmmo : -1;
+                bool hasTripleMods = parts.Length >= 5 &&
+                    int.TryParse(parts[2], out _) &&
+                    int.TryParse(parts[3], out _) &&
+                    int.TryParse(parts[4], out _);
+                int sight = hasTripleMods ? int.Parse(parts[2]) : 0;
+                int barrel = hasTripleMods ? int.Parse(parts[3]) : 0;
+                int other = hasTripleMods ? int.Parse(parts[4]) : 0;
+                bool hasCodeMod = !hasTripleMods && parts.Length >= 3 && uint.TryParse(parts[2], out _);
+                uint modCode = hasCodeMod ? uint.Parse(parts[2]) : 0U;
 
                 int given = 0;
                 foreach (Player target in ctx.Targets)
                 {
                     if (itemType.IsAmmo)
                     {
-                        target.AddAmmo(itemType, 60);
+                        target.AddAmmo(itemType, customAmmo > 0 ? customAmmo : 60);
                         given++;
                     }
                     else
                     {
-                        Item added = target.AddItem(itemType);
+                        Item added;
+                        if (hasTripleMods)
+                            added = target.AddItem(itemType, customAmmo, sight, barrel, other);
+                        else if (hasCodeMod)
+                            added = target.AddItem(itemType, customAmmo, modCode);
+                        else if (customAmmo >= 0)
+                            added = target.AddItem(itemType, customAmmo);
+                        else
+                            added = target.AddItem(itemType);
+
                         if (added != null)
                         {
                             if (target.CurrentItemType == ItemType.None)
@@ -365,6 +394,68 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 }
 
                 ctx.Reply($"Gave {itemType} to {given}/{ctx.Targets.Count} player(s).", given > 0);
+                break;
+            }
+
+            case "mag":
+            case "ammo":
+            {
+                if (!int.TryParse(arg, out int magAmmo) || magAmmo < 0)
+                {
+                    ctx.Reply("Usage: INV <PlayerId> mag <Ammo>", false);
+                    return;
+                }
+
+                int updated = 0;
+                foreach (Player target in ctx.Targets)
+                {
+                    Item held = target.CurrentItem;
+                    if (held != null)
+                    {
+                        held.Ammo = magAmmo;
+                        updated++;
+                    }
+                }
+
+                ctx.Reply($"Updated held item magazine ammo to {magAmmo} for {updated}/{ctx.Targets.Count} player(s).", updated > 0);
+                break;
+            }
+
+            case "mods":
+            case "attachments":
+            {
+                string[] parts = string.IsNullOrEmpty(arg)
+                    ? new string[0]
+                    : arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+                bool isTriple = parts.Length >= 3 &&
+                    int.TryParse(parts[0], out _) &&
+                    int.TryParse(parts[1], out _) &&
+                    int.TryParse(parts[2], out _);
+                bool isCode = !isTriple && parts.Length == 1 && uint.TryParse(parts[0], out _);
+
+                if (!isTriple && !isCode)
+                {
+                    ctx.Reply("Usage: INV <PlayerId> mods <Code | Sight Barrel Other>\nExamples:\n  INV 1 mods 1 2 1\n  INV 1 mods 68", false);
+                    return;
+                }
+
+                int updated = 0;
+                foreach (Player target in ctx.Targets)
+                {
+                    Item held = target.CurrentItem;
+                    if (held == null || !held.IsWeapon)
+                        continue;
+
+                    if (isTriple)
+                        held.SetAttachments(int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(parts[2]));
+                    else
+                        held.SetAttachments(uint.Parse(parts[0]));
+
+                    updated++;
+                }
+
+                ctx.Reply($"Updated attachments on held weapon for {updated}/{ctx.Targets.Count} player(s).", updated > 0);
                 break;
             }
 
@@ -411,7 +502,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             }
 
             default:
-                ctx.Reply($"Unknown subcommand '{action}'. Use: list, give <Item>, clear, drop, or loadout.", false);
+                ctx.Reply($"Unknown subcommand '{action}'. Use: list, give <Item>, mag <Ammo>, mods <Code|S B O>, clear, drop, or loadout.", false);
                 break;
         }
     }

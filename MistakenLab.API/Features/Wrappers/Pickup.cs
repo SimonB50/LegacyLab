@@ -6,6 +6,7 @@ using InventorySystem;
 using InventorySystem.Items;
 using InventorySystem.Items.Firearms;
 using InventorySystem.Items.Firearms.Ammo;
+using InventorySystem.Items.Firearms.Attachments;
 using InventorySystem.Items.MicroHID;
 using InventorySystem.Items.Pickups;
 using InventorySystem.Items.Radio;
@@ -140,6 +141,348 @@ public class Pickup : IEquatable<Pickup>
 #endif
         }
     }
+
+    public int Ammo
+    {
+        get
+        {
+            if (Base == null)
+                return 0;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return Type.IsWeapon || Type.IsAmmo ? Mathf.RoundToInt(Durability) : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is FirearmPickup firearmPickup)
+                return firearmPickup.Status.Ammo;
+            if (Base is AmmoPickup ammoPickup)
+                return ammoPickup.SavedAmmo;
+            return 0;
+#endif
+        }
+
+        set
+        {
+            if (Base == null)
+                return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            Durability = Mathf.Max(0, value);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is FirearmPickup firearmPickup)
+            {
+                byte ammo = (byte)Mathf.Clamp(value, 0, byte.MaxValue);
+                FirearmStatusFlags flags = firearmPickup.Status.Flags;
+                if (ammo > 0)
+                    flags |= FirearmStatusFlags.MagazineInserted;
+                firearmPickup.NetworkStatus = new FirearmStatus(ammo, flags, firearmPickup.Status.Attachments);
+            }
+            else if (Base is AmmoPickup ammoPickup)
+            {
+                ammoPickup.NetworkSavedAmmo = (ushort)Mathf.Clamp(value, 0, ushort.MaxValue);
+            }
+#endif
+        }
+    }
+
+    public int MaxAmmo
+    {
+        get
+        {
+            if (Base == null || !Type.IsWeapon)
+                return 0;
+
+#if SERVER_IS_5
+            Inventory hostInv = global::Pickup.inv != null
+                ? global::Pickup.inv
+                : (PlayerManager.localPlayer != null ? PlayerManager.localPlayer.GetComponent<Inventory>() : null);
+            WeaponManager wm = hostInv != null ? hostInv.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].itemID == Type.Value)
+                        return wm.weapons[i].magSize;
+                }
+            }
+
+            return hostInv?.availableItems != null && Type.Value >= 0 && Type.Value < hostInv.availableItems.Length
+                ? Mathf.RoundToInt(hostInv.availableItems[Type.Value].durability)
+                : 0;
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            Inventory hostInv = global::Pickup.inv != null
+                ? global::Pickup.inv
+                : (PlayerManager.localPlayer != null ? PlayerManager.localPlayer.GetComponent<Inventory>() : null);
+            WeaponManager wm = hostInv != null ? hostInv.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].inventoryID == Type.Value)
+                        return wm.weapons[i].maxAmmo;
+                }
+            }
+
+            return 0;
+#elif SERVER_IS_9
+            Inventory hostInv = global::Pickup.Inv != null
+                ? global::Pickup.Inv
+                : (PlayerManager.localPlayer != null ? PlayerManager.localPlayer.GetComponent<Inventory>() : null);
+            WeaponManager wm = hostInv != null ? hostInv.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].inventoryID == Type.Value)
+                        return wm.weapons[i].maxAmmo;
+                }
+            }
+
+            return 0;
+#elif SERVER_IS_10
+            Inventory hostInv = global::Pickup.Inv != null
+                ? global::Pickup.Inv
+                : (ReferenceHub.HostHub != null ? ReferenceHub.HostHub.inventory : null);
+            WeaponManager wm = hostInv != null ? hostInv.GetComponent<WeaponManager>() : null;
+            if (wm?.weapons != null)
+            {
+                for (int i = 0; i < wm.weapons.Length; i++)
+                {
+                    if (wm.weapons[i].inventoryID == Type.Value)
+                        return (int)wm.weapons[i].maxAmmo;
+                }
+            }
+
+            return 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (InventoryItemLoader.AvailableItems.TryGetValue(Type.Value, out ItemBase itemTemplate) &&
+                itemTemplate is Firearm firearmTemplate &&
+                firearmTemplate.AmmoManagerModule != null)
+            {
+                return firearmTemplate.AmmoManagerModule.MaxAmmo;
+            }
+
+            return 0;
+#endif
+        }
+    }
+
+    public uint AttachmentsCode
+    {
+        get
+        {
+            if (Base == null)
+                return 0U;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7
+            return 0U;
+#elif SERVER_IS_8 || SERVER_IS_9
+            int[] mods = Base.info.weaponMods;
+            if (mods == null || mods.Length < 3)
+                return 0U;
+            return (uint)((mods[0] & 0xFF) | ((mods[1] & 0xFF) << 8) | ((mods[2] & 0xFF) << 16));
+#elif SERVER_IS_10
+            global::Pickup.WeaponModifiers mods = Base.weaponMods;
+            return (uint)((mods.Sight & 0xFF) | ((mods.Barrel & 0xFF) << 8) | ((mods.Other & 0xFF) << 16));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is FirearmPickup firearmPickup)
+                return firearmPickup.Status.Attachments;
+            return 0U;
+#endif
+        }
+
+        set
+        {
+            if (Base == null)
+                return;
+
+#if SERVER_IS_8 || SERVER_IS_9
+            SetAttachments((int)(value & 0xFF), (int)((value >> 8) & 0xFF), (int)((value >> 16) & 0xFF));
+#elif SERVER_IS_10
+            SetAttachments((int)(value & 0xFF), (int)((value >> 8) & 0xFF), (int)((value >> 16) & 0xFF));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is FirearmPickup firearmPickup)
+            {
+                uint validated = value;
+                if (InventoryItemLoader.AvailableItems.TryGetValue(Base.Info.ItemId, out ItemBase itemTemplate) &&
+                    itemTemplate is Firearm firearmTemplate)
+                {
+                    validated = firearmTemplate.ValidateAttachmentsCode(value);
+                }
+
+                FirearmStatusFlags flags = firearmPickup.Status.Flags | FirearmStatusFlags.MagazineInserted;
+                firearmPickup.NetworkStatus = new FirearmStatus(firearmPickup.Status.Ammo, flags, validated);
+            }
+#endif
+        }
+    }
+
+    public int SightAttachment
+    {
+        get
+        {
+#if SERVER_IS_8 || SERVER_IS_9
+            return Base?.info.weaponMods != null && Base.info.weaponMods.Length > 0 ? Base.info.weaponMods[0] : 0;
+#elif SERVER_IS_10
+            return Base != null ? Base.weaponMods.Sight : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return Base is FirearmPickup fp ? GetPickupSlotAttachmentIndex(fp, AttachmentSlot.Sight) : 0;
+#else
+            return 0;
+#endif
+        }
+
+        set
+        {
+            SetAttachments(value, BarrelAttachment, OtherAttachment);
+        }
+    }
+
+    public int BarrelAttachment
+    {
+        get
+        {
+#if SERVER_IS_8 || SERVER_IS_9
+            return Base?.info.weaponMods != null && Base.info.weaponMods.Length > 1 ? Base.info.weaponMods[1] : 0;
+#elif SERVER_IS_10
+            return Base != null ? Base.weaponMods.Barrel : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return Base is FirearmPickup fp ? GetPickupSlotAttachmentIndex(fp, AttachmentSlot.Barrel) : 0;
+#else
+            return 0;
+#endif
+        }
+
+        set
+        {
+            SetAttachments(SightAttachment, value, OtherAttachment);
+        }
+    }
+
+    public int OtherAttachment
+    {
+        get
+        {
+#if SERVER_IS_8 || SERVER_IS_9
+            return Base?.info.weaponMods != null && Base.info.weaponMods.Length > 2 ? Base.info.weaponMods[2] : 0;
+#elif SERVER_IS_10
+            return Base != null ? Base.weaponMods.Other : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (Base is FirearmPickup fp)
+            {
+                int side = GetPickupSlotAttachmentIndex(fp, AttachmentSlot.SideRail);
+                return side >= 0 ? side : Mathf.Max(0, GetPickupSlotAttachmentIndex(fp, AttachmentSlot.BottomRail));
+            }
+
+            return 0;
+#else
+            return 0;
+#endif
+        }
+
+        set
+        {
+            SetAttachments(SightAttachment, BarrelAttachment, value);
+        }
+    }
+
+    public void SetAttachments(uint attachmentsCode) => AttachmentsCode = attachmentsCode;
+
+    public void SetAttachments(int sight, int barrel, int other)
+    {
+        if (Base == null)
+            return;
+
+#if SERVER_IS_8 || SERVER_IS_9
+        global::Pickup.PickupInfo info = Base.info;
+        info.weaponMods = new int[] { Mathf.Max(0, sight), Mathf.Max(0, barrel), Mathf.Max(0, other) };
+        Base.Networkinfo = info;
+#elif SERVER_IS_10
+        Base.NetworkweaponMods = new global::Pickup.WeaponModifiers(true, Mathf.Max(0, sight), Mathf.Max(0, barrel), Mathf.Max(0, other));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        if (Base is FirearmPickup firearmPickup &&
+            InventoryItemLoader.AvailableItems.TryGetValue(Base.Info.ItemId, out ItemBase itemTemplate) &&
+            itemTemplate is Firearm firearmTemplate)
+        {
+            uint code = firearmPickup.Status.Attachments;
+            code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.Sight, sight, out _);
+            code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.Barrel, barrel, out _);
+            code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.SideRail, other, out bool hadSide);
+            if (!hadSide)
+                code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.BottomRail, other, out _);
+
+            AttachmentsCode = code;
+        }
+#endif
+    }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    private static int GetPickupSlotAttachmentIndex(FirearmPickup fp, AttachmentSlot slot)
+    {
+        if (fp == null ||
+            !InventoryItemLoader.AvailableItems.TryGetValue(fp.Info.ItemId, out ItemBase itemTemplate) ||
+            itemTemplate is not Firearm firearmTemplate ||
+            firearmTemplate.Attachments == null)
+        {
+            return -1;
+        }
+
+        uint code = fp.Status.Attachments;
+        uint bit = 1U;
+        int slotIndex = 0;
+        for (int i = 0; i < firearmTemplate.Attachments.Length; i++)
+        {
+            if (firearmTemplate.Attachments[i].Slot == slot)
+            {
+                if ((code & bit) == bit)
+                    return slotIndex;
+                slotIndex++;
+            }
+
+            bit *= 2U;
+        }
+
+        return slotIndex > 0 ? 0 : -1;
+    }
+
+    private static uint SetCodeSlotIndex(Firearm firearmTemplate, uint currentCode, AttachmentSlot slot, int targetSlotIndex, out bool foundSlot)
+    {
+        foundSlot = false;
+        if (firearmTemplate?.Attachments == null)
+            return currentCode;
+
+        int countInSlot = 0;
+        for (int i = 0; i < firearmTemplate.Attachments.Length; i++)
+        {
+            if (firearmTemplate.Attachments[i].Slot == slot)
+                countInSlot++;
+        }
+
+        if (countInSlot == 0)
+            return currentCode;
+
+        foundSlot = true;
+        int clamped = Mathf.Clamp(targetSlotIndex, 0, countInSlot - 1);
+        int currentInSlot = 0;
+        uint bit = 1U;
+        uint code = currentCode;
+
+        for (int i = 0; i < firearmTemplate.Attachments.Length; i++)
+        {
+            if (firearmTemplate.Attachments[i].Slot == slot)
+            {
+                if (currentInSlot == clamped)
+                    code |= bit;
+                else
+                    code &= ~bit;
+                currentInSlot++;
+            }
+
+            bit *= 2U;
+        }
+
+        return code;
+    }
+#endif
 
     public Vector3 Position
     {
@@ -369,8 +712,60 @@ public class Pickup : IEquatable<Pickup>
         return CreateAndSpawn(itemType, spawnPos, spawnRot, durability, scale);
     }
 
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Player player, int ammo, uint attachmentsCode)
+    {
+        Pickup pickup = CreateAndSpawn(itemType, player, ammo >= 0 ? (float?)ammo : null, null);
+        if (pickup != null)
+        {
+            pickup.SetAttachments(attachmentsCode);
+            if (ammo < 0 && pickup.MaxAmmo > 0)
+                pickup.Ammo = pickup.MaxAmmo;
+        }
+
+        return pickup;
+    }
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Player player, int ammo, int sight, int barrel, int other)
+    {
+        Pickup pickup = CreateAndSpawn(itemType, player, ammo >= 0 ? (float?)ammo : null, null);
+        if (pickup != null)
+        {
+            pickup.SetAttachments(sight, barrel, other);
+            if (ammo < 0 && pickup.MaxAmmo > 0)
+                pickup.Ammo = pickup.MaxAmmo;
+        }
+
+        return pickup;
+    }
+
     public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation = null, float? durability = null) =>
         CreateAndSpawn(itemType, position, rotation, durability, null);
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation, int ammo, uint attachmentsCode, Vector3? scale = null)
+    {
+        Pickup pickup = CreateAndSpawn(itemType, position, rotation, ammo >= 0 ? (float?)ammo : null, scale);
+        if (pickup != null)
+        {
+            pickup.SetAttachments(attachmentsCode);
+            if (ammo < 0 && pickup.MaxAmmo > 0)
+                pickup.Ammo = pickup.MaxAmmo;
+        }
+
+        return pickup;
+    }
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation, int ammo, int sight, int barrel, int other, Vector3? scale = null)
+    {
+        Pickup pickup = CreateAndSpawn(itemType, position, rotation, ammo >= 0 ? (float?)ammo : null, scale);
+        if (pickup != null)
+        {
+            pickup.SetAttachments(sight, barrel, other);
+            if (ammo < 0 && pickup.MaxAmmo > 0)
+                pickup.Ammo = pickup.MaxAmmo;
+        }
+
+        return pickup;
+    }
 
     public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation, float? durability, Vector3? scale)
     {
@@ -400,6 +795,9 @@ public class Pickup : IEquatable<Pickup>
             rotation = rot,
             itemId = id,
             durability = dur,
+#if SERVER_IS_8
+            weaponMods = new int[3],
+#endif
         });
 
         return new Pickup(spawnedPickup);
@@ -460,11 +858,7 @@ public class Pickup : IEquatable<Pickup>
         ipb.InfoReceived(default, psi);
 
         Pickup wrapper = new(ipb);
-        if (durability.HasValue)
-            wrapper.Durability = durability.Value;
-        else if (ipb is AmmoPickup ammoPickup && ammoPickup.SavedAmmo == 0)
-            ammoPickup.NetworkSavedAmmo = 30;
-
+        InitializeSpawnedPickupState(wrapper, itemTemplate, durability);
         return wrapper;
 #elif SERVER_IS_12
         if (!InventoryItemLoader.AvailableItems.TryGetValue(itemType.Value, out ItemBase itemTemplate) || itemTemplate?.PickupDropModel == null)
@@ -479,11 +873,7 @@ public class Pickup : IEquatable<Pickup>
         ipb.InfoReceived(default, psi);
 
         Pickup wrapper = new(ipb);
-        if (durability.HasValue)
-            wrapper.Durability = durability.Value;
-        else if (ipb is AmmoPickup ammoPickup && ammoPickup.SavedAmmo == 0)
-            ammoPickup.NetworkSavedAmmo = 30;
-
+        InitializeSpawnedPickupState(wrapper, itemTemplate, durability);
         return wrapper;
 #elif SERVER_IS_13
         if (!InventoryItemLoader.AvailableItems.TryGetValue(itemType.Value, out ItemBase itemTemplate) || itemTemplate?.PickupDropModel == null)
@@ -495,14 +885,34 @@ public class Pickup : IEquatable<Pickup>
         Pickup wrapper = new(ipb);
         if (scale.HasValue)
             wrapper.Scale = scale.Value;
-        if (durability.HasValue)
-            wrapper.Durability = durability.Value;
-        else if (ipb is AmmoPickup ammoPickup && ammoPickup.SavedAmmo == 0)
-            ammoPickup.NetworkSavedAmmo = 30;
-
+        InitializeSpawnedPickupState(wrapper, itemTemplate, durability);
         return wrapper;
 #endif
     }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    private static void InitializeSpawnedPickupState(Pickup wrapper, ItemBase itemTemplate, float? durability)
+    {
+        if (wrapper?.Base is FirearmPickup firearmPickup && itemTemplate is Firearm firearmTemplate)
+        {
+            uint defaultCode = firearmTemplate.ValidateAttachmentsCode(0U);
+            byte defaultAmmo = firearmTemplate.AmmoManagerModule != null ? firearmTemplate.AmmoManagerModule.MaxAmmo : (byte)0;
+            byte ammo = durability.HasValue
+                ? (byte)Mathf.Clamp(Mathf.RoundToInt(durability.Value), 0, byte.MaxValue)
+                : defaultAmmo;
+            FirearmStatusFlags flags = ammo > 0 ? FirearmStatusFlags.MagazineInserted : FirearmStatusFlags.None;
+            firearmPickup.NetworkStatus = new FirearmStatus(ammo, flags, defaultCode);
+        }
+        else if (durability.HasValue)
+        {
+            wrapper.Durability = durability.Value;
+        }
+        else if (wrapper?.Base is AmmoPickup ammoPickup && ammoPickup.SavedAmmo == 0)
+        {
+            ammoPickup.NetworkSavedAmmo = 30;
+        }
+    }
+#endif
 
     public static int ClearAll()
     {
