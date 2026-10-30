@@ -34,7 +34,17 @@ public class ThrowingItemPatch
         var ev = new PlayerThrowingItemEventArgs(player, __state, isFullForce: true);
         PlayerEvents.OnPlayerThrowingItem(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            if (__instance.inv != null)
+            {
+                __instance.inv.NetworkcurItem = __instance.inv.curItem;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     public static void Postfix(GrenadeManager __instance, Features.Wrappers.Item __state)
@@ -64,7 +74,17 @@ public class ThrowingItemPatch
         var ev = new PlayerThrowingItemEventArgs(player, __state, isFullForce);
         PlayerEvents.OnPlayerThrowingItem(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            if (__instance.inv != null)
+            {
+                __instance.inv.NetworkcurItem = __instance.inv.curItem;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     public static void Postfix(GrenadeManager __instance, Features.Wrappers.Item __state)
@@ -94,7 +114,17 @@ public class ThrowingItemPatch
         var ev = new PlayerThrowingItemEventArgs(player, __state, isFullForce);
         PlayerEvents.OnPlayerThrowingItem(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            if (player.Inventory != null)
+            {
+                player.Inventory.SetCurItem(player.Inventory.curItem);
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     public static void Postfix(Grenades.GrenadeManager __instance, Features.Wrappers.Item __state)
@@ -137,8 +167,31 @@ public class ThrowingItemPatch
 
         if (!ev.IsAllowed)
         {
-            if (player.Inventory != null)
+            if (ReferenceHub.TryGetHub(conn.identity.gameObject, out var hub))
+            {
+                if (hub.inventory?.CurInstance is ThrowableItem throwableItem)
+                {
+                    throwableItem.ServerProcessCancellation();
+                    if (throwableItem.ThrowStopwatch.IsRunning)
+                    {
+                        throwableItem.CancelStopwatch.Start();
+                        throwableItem.ThrowStopwatch.Reset();
+#if SERVER_IS_11
+                        Utils.Networking.NetworkUtils.SendToAuthenticated(new ThrowableNetworkHandler.ThrowableItemAudioMessage(throwableItem, ThrowableNetworkHandler.RequestType.CancelThrow), 0);
+#elif SERVER_IS_12 || SERVER_IS_13
+                        Utils.Networking.NetworkUtils.SendToAuthenticated(new ThrowableNetworkHandler.ThrowableItemAudioMessage(throwableItem.ItemSerial, ThrowableNetworkHandler.RequestType.CancelThrow), 0);
+#endif
+                    }
+                }
+
+                if (hub.inventory != null)
+                    hub.inventory.SendItemsNextFrame = true;
+            }
+            else if (player.Inventory != null)
+            {
                 player.Inventory.SendItemsNextFrame = true;
+            }
+
             return false;
         }
 

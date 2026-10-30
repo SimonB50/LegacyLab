@@ -33,7 +33,22 @@ public class ShootingPatch
         var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
         PlayerEvents.OnPlayerShooting(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            var inv = __instance.GetComponent<Inventory>();
+            if (inv != null)
+            {
+                int itemIndex = inv.GetItemIndex();
+                if (itemIndex >= 0 && itemIndex < inv.items.Count)
+                {
+                    inv.items.ModifyDuration(itemIndex, inv.items[itemIndex].durability);
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #elif SERVER_IS_6 || SERVER_IS_7
     public static bool Prefix(WeaponManager __instance, GameObject target, string hitboxType, Vector3 dir)
@@ -49,7 +64,22 @@ public class ShootingPatch
         var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
         PlayerEvents.OnPlayerShooting(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            var inv = __instance.GetComponent<Inventory>();
+            if (inv != null)
+            {
+                int itemIndex = inv.GetItemIndex();
+                if (itemIndex >= 0 && itemIndex < inv.items.Count)
+                {
+                    inv.items.ModifyDuration(itemIndex, inv.items[itemIndex].durability);
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #elif SERVER_IS_8 || SERVER_IS_9
     public static bool Prefix(WeaponManager __instance, GameObject target, string hitboxType, Vector3 dir, Vector3 sourcePos, Vector3 targetPos)
@@ -65,7 +95,22 @@ public class ShootingPatch
         var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
         PlayerEvents.OnPlayerShooting(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            var inv = __instance.GetComponent<Inventory>();
+            if (inv != null)
+            {
+                int itemIndex = inv.GetItemIndex();
+                if (itemIndex >= 0 && itemIndex < inv.items.Count)
+                {
+                    inv.items.ModifyDuration(itemIndex, inv.items[itemIndex].durability);
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #elif SERVER_IS_10
     public static bool Prefix(WeaponManager __instance, GameObject target, HitBoxType hitboxType, Vector3 dir, Vector3 sourcePos, Vector3 targetPos)
@@ -81,7 +126,22 @@ public class ShootingPatch
         var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
         PlayerEvents.OnPlayerShooting(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            var inv = __instance.GetComponent<Inventory>();
+            if (inv != null)
+            {
+                int itemIndex = inv.GetItemIndex();
+                if (itemIndex >= 0 && itemIndex < inv.items.Count)
+                {
+                    inv.items.ModifyDuration(itemIndex, inv.items[itemIndex].durability);
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
     public static bool Prefix(NetworkConnection conn, ShotMessage msg)
@@ -102,7 +162,17 @@ public class ShootingPatch
         var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
         PlayerEvents.OnPlayerShooting(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            if (ReferenceHub.TryGetHub(conn.identity.gameObject, out var hub) && hub.inventory?.CurInstance is InventorySystem.Items.Firearms.Firearm firearm)
+            {
+                conn.Send(new StatusMessage(firearm.ItemSerial, firearm.Status));
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #endif
 }

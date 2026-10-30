@@ -364,6 +364,54 @@ public static class RemoteAdminProcessQueryLegacyPatch
         }
 
         string command = query[0].ToUpper();
+#if SERVER_IS_5
+        if (command == "REQUEST_DATA" && query.Length >= 3 && query[1].Equals("PLAYER", StringComparison.OrdinalIgnoreCase))
+        {
+            string targetIdStr = query[2].Contains(".") ? query[2].Split('.')[0] : query[2];
+            GameObject targetGo = null;
+            foreach (var conn in UnityEngine.Networking.NetworkServer.connections)
+            {
+                if (conn == null)
+                {
+                    continue;
+                }
+
+                var root = global::GameConsole.Console.FindConnectedRoot(conn);
+                if (root != null && root.GetComponent<global::RemoteAdmin.QueryProcessor>()?.playerID.ToString() == targetIdStr)
+                {
+                    targetGo = root;
+                    break;
+                }
+            }
+
+            if (targetGo == null)
+            {
+                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false);
+                return false;
+            }
+
+            var ccm = targetGo.GetComponent<CharacterClassManager>();
+            var qp = targetGo.GetComponent<global::RemoteAdmin.QueryProcessor>();
+            var nickSync = targetGo.GetComponent<NicknameSync>();
+            var roles = targetGo.GetComponent<ServerRoles>();
+            var stats = targetGo.GetComponent<PlayerStats>();
+
+            string className = (ccm != null && ccm.klasy != null && ccm.curClass >= 0 && ccm.curClass < ccm.klasy.Length)
+                ? ccm.klasy[ccm.curClass].fullName
+                : "None";
+
+            string text5 = string.Empty;
+            text5 += "Nickname: " + (nickSync != null ? nickSync.myNick : "null");
+            text5 += "\nPlayer ID: " + (qp != null ? qp.playerID.ToString() : targetIdStr);
+            text5 += "\nServer role: " + (roles != null ? roles.GetColoredRoleString() : "null");
+            text5 += "\nClass: " + className;
+            text5 += "\nHP: " + (stats != null ? stats.health.ToString() : "0");
+
+            Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#{text5}", true);
+            return false;
+        }
+#endif
+
         if (!Hooks.TryGetHandler(command, out var handler))
         {
             return true;

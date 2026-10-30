@@ -64,7 +64,17 @@ public class ReloadingWeaponPatch
         var ev = new PlayerReloadingWeaponEventArgs(player, player.CurrentItem);
         PlayerEvents.OnPlayerReloadingWeapon(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            if (ReferenceHub.TryGetHub(conn.identity.gameObject, out var hub) && hub.inventory?.CurInstance is InventorySystem.Items.Firearms.Firearm firearm)
+            {
+                conn.Send(new StatusMessage(firearm.ItemSerial, firearm.Status));
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #endif
 }

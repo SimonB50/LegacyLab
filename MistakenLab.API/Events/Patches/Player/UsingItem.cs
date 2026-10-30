@@ -122,7 +122,18 @@ public class UsingItemPatch
         var ev = new PlayerUsingItemEventArgs(player, item);
         PlayerEvents.OnPlayerUsingItem(ev);
 
-        return ev.IsAllowed;
+        if (!ev.IsAllowed)
+        {
+            conn.Send(new StatusMessage(StatusMessage.StatusType.Cancel, msg.ItemSerial));
+            if (player.Inventory != null)
+            {
+                player.Inventory.SendItemsNextFrame = true;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 #endif
 }
