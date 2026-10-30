@@ -19,4 +19,48 @@ public partial class EventModule
     public virtual void OnPlayerBanned(PlayerBannedEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerChangingItem(PlayerChangingItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerShooting(PlayerShootingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUsingItem(PlayerUsingItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUsedItem(PlayerUsedItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerThrownItem(PlayerThrownItemEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev)
+    {
+    }
 }

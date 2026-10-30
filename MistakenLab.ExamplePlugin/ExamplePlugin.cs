@@ -50,6 +50,16 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerPickingUpItem += OnPlayerPickingUpItem;
         PlayerEvents.PlayerChangingItem += OnPlayerChangingItem;
 
+        // Subscribe to player weapon and usable item events
+        PlayerEvents.PlayerShooting += OnPlayerShooting;
+        PlayerEvents.PlayerReloadingWeapon += OnPlayerReloadingWeapon;
+        PlayerEvents.PlayerUsingItem += OnPlayerUsingItem;
+        PlayerEvents.PlayerUsedItem += OnPlayerUsedItem;
+        PlayerEvents.PlayerCancelledUsingItem += OnPlayerCancelledUsingItem;
+        PlayerEvents.PlayerThrowingItem += OnPlayerThrowingItem;
+        PlayerEvents.PlayerThrownItem += OnPlayerThrownItem;
+        PlayerEvents.PlayerCancelledThrowingItem += OnPlayerCancelledThrowingItem;
+
         // Example: Register a custom hook for a built-in Remote Admin command (GOD).
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution,
         // and optionally overriding their description, usage, or aliases in the Remote Admin UI (v11+).
@@ -110,6 +120,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Sends a Hint, Broadcast, or Console message to specific player(s).",
             usage: new[] { "%player%", "Hint/BC/Console/Clear", "Message", "Time" },
             aliases: new[] { "playernotify" });
+
+        // Example: Register custom Remote Admin command to test and verify event cancellation (Shooting, Reloading, Using, Throwing).
+        // Usage: EVENTBLOCK <status|shoot|reload|use|throw|all|clear> [on|off]
+        Hooks.Register(
+            "EVENTBLOCK",
+            OnEventBlockCommand,
+            description: "Toggles event cancellation for testing: shoot, reload, use, throw, all, or status.",
+            usage: new[] { "status/shoot/reload/use/throw/all/clear", "[on/off]" },
+            aliases: new[] { "eblock", "testblock" });
     }
 
     /// <inheritdoc />
@@ -121,6 +140,14 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerDroppingItem -= OnPlayerDroppingItem;
         PlayerEvents.PlayerPickingUpItem -= OnPlayerPickingUpItem;
         PlayerEvents.PlayerChangingItem -= OnPlayerChangingItem;
+        PlayerEvents.PlayerShooting -= OnPlayerShooting;
+        PlayerEvents.PlayerReloadingWeapon -= OnPlayerReloadingWeapon;
+        PlayerEvents.PlayerUsingItem -= OnPlayerUsingItem;
+        PlayerEvents.PlayerUsedItem -= OnPlayerUsedItem;
+        PlayerEvents.PlayerCancelledUsingItem -= OnPlayerCancelledUsingItem;
+        PlayerEvents.PlayerThrowingItem -= OnPlayerThrowingItem;
+        PlayerEvents.PlayerThrownItem -= OnPlayerThrownItem;
+        PlayerEvents.PlayerCancelledThrowingItem -= OnPlayerCancelledThrowingItem;
 
         ConsoleLogger.Info($"[{Name}] Goodbye!");
     }
@@ -162,6 +189,79 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private void OnPlayerChangingItem(PlayerChangingItemEventArgs ev)
     {
         ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is changing item in hand: {ev.OldItemType} -> {ev.NewItemType}.");
+    }
+
+    private static bool _blockShooting;
+
+    private static bool _blockReloading;
+
+    private static bool _blockUsing;
+
+    private static bool _blockThrowing;
+
+    private void OnPlayerShooting(PlayerShootingEventArgs ev)
+    {
+        string targetInfo = ev.Target != null ? $"{ev.Target.Nickname} (ID: {ev.Target.Id})" : "environment/wall";
+        ConsoleLogger.Info($"[{Name}] Player {ev.Shooter?.Nickname} is shooting {ev.WeaponType} at {targetInfo}.");
+
+        if (_blockShooting)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[{Name}] Blocked shooting for {ev.Shooter?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is reloading weapon: {ev.WeaponType}.");
+
+        if (_blockReloading)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[{Name}] Blocked reload for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerUsingItem(PlayerUsingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} started using item: {ev.ItemType}.");
+
+        if (_blockUsing)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[{Name}] Blocked using item for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerUsedItem(PlayerUsedItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} finished using item: {ev.ItemType}.");
+    }
+
+    private void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} cancelled using item: {ev.ItemType}.");
+    }
+
+    private void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is throwing item: {ev.ItemType} (FullForce: {ev.IsFullForce}).");
+
+        if (_blockThrowing)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[{Name}] Blocked throw for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerThrownItem(PlayerThrownItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} has thrown item: {ev.ItemType}.");
+    }
+
+    private void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev)
+    {
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} cancelled throwing item: {ev.ItemType}.");
     }
 
     /// <summary>
@@ -487,6 +587,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     ItemType.Medkit,
                     ItemType.Adrenaline,
                     ItemType.SCP500,
+                    ItemType.GrenadeFrag,
                 };
 
                 foreach (Player target in ctx.Targets)
@@ -938,5 +1039,88 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command to test and verify event cancellation (Shooting, Reloading, Using, Throwing).
+    /// <para>
+    /// Usage: EVENTBLOCK &lt;status|shoot|reload|use|throw|all|clear&gt; [on|off]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnEventBlockCommand(RaContext ctx)
+    {
+        string subCommand = ctx.Arguments != null && ctx.Arguments.Length > 1
+            ? ctx.Arguments[1].Trim().ToLowerInvariant()
+            : "status";
+
+        string toggle = ctx.Arguments != null && ctx.Arguments.Length > 2
+            ? ctx.Arguments[2].Trim().ToLowerInvariant()
+            : null;
+
+        switch (subCommand)
+        {
+            case "shoot":
+            case "shooting":
+                _blockShooting = ParseToggle(toggle, _blockShooting);
+                ctx.Reply($"[EVENTBLOCK] Block Shooting: {(_blockShooting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "reload":
+            case "reloading":
+                _blockReloading = ParseToggle(toggle, _blockReloading);
+                ctx.Reply($"[EVENTBLOCK] Block Reloading: {(_blockReloading ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "use":
+            case "using":
+                _blockUsing = ParseToggle(toggle, _blockUsing);
+                ctx.Reply($"[EVENTBLOCK] Block Using: {(_blockUsing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "throw":
+            case "throwing":
+                _blockThrowing = ParseToggle(toggle, _blockThrowing);
+                ctx.Reply($"[EVENTBLOCK] Block Throwing: {(_blockThrowing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "all":
+                bool allState = ParseToggle(toggle, _blockShooting || _blockReloading || _blockUsing || _blockThrowing);
+                _blockShooting = allState;
+                _blockReloading = allState;
+                _blockUsing = allState;
+                _blockThrowing = allState;
+                ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "clear":
+            case "reset":
+                _blockShooting = false;
+                _blockReloading = false;
+                _blockUsing = false;
+                _blockThrowing = false;
+                ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
+                break;
+
+            default:
+                ctx.Reply(
+                    $"[EVENTBLOCK Status]\n" +
+                    $"  Shooting: {(_blockShooting ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Reloading: {(_blockReloading ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Using Items: {(_blockUsing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Throwing Items: {(_blockThrowing ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|all|clear> [on|off]",
+                    true);
+                break;
+        }
+    }
+
+    private static bool ParseToggle(string toggle, bool current)
+    {
+        if (toggle == "on" || toggle == "true" || toggle == "1")
+            return true;
+        if (toggle == "off" || toggle == "false" || toggle == "0")
+            return false;
+        return !current;
     }
 }

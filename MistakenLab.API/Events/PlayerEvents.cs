@@ -20,6 +20,22 @@ public class PlayerEvents
 
     public static event Action<PlayerChangingItemEventArgs> PlayerChangingItem;
 
+    public static event Action<PlayerShootingEventArgs> PlayerShooting;
+
+    public static event Action<PlayerReloadingWeaponEventArgs> PlayerReloadingWeapon;
+
+    public static event Action<PlayerUsingItemEventArgs> PlayerUsingItem;
+
+    public static event Action<PlayerUsedItemEventArgs> PlayerUsedItem;
+
+    public static event Action<PlayerCancelledUsingItemEventArgs> PlayerCancelledUsingItem;
+
+    public static event Action<PlayerThrowingItemEventArgs> PlayerThrowingItem;
+
+    public static event Action<PlayerThrownItemEventArgs> PlayerThrownItem;
+
+    public static event Action<PlayerCancelledThrowingItemEventArgs> PlayerCancelledThrowingItem;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -33,4 +49,20 @@ public class PlayerEvents
     public static void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev) => PlayerPickingUpItem?.Invoke(ev);
 
     public static void OnPlayerChangingItem(PlayerChangingItemEventArgs ev) => PlayerChangingItem?.Invoke(ev);
+
+    public static void OnPlayerShooting(PlayerShootingEventArgs ev) => PlayerShooting?.Invoke(ev);
+
+    public static void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev) => PlayerReloadingWeapon?.Invoke(ev);
+
+    public static void OnPlayerUsingItem(PlayerUsingItemEventArgs ev) => PlayerUsingItem?.Invoke(ev);
+
+    public static void OnPlayerUsedItem(PlayerUsedItemEventArgs ev) => PlayerUsedItem?.Invoke(ev);
+
+    public static void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev) => PlayerCancelledUsingItem?.Invoke(ev);
+
+    public static void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev) => PlayerThrowingItem?.Invoke(ev);
+
+    public static void OnPlayerThrownItem(PlayerThrownItemEventArgs ev) => PlayerThrownItem?.Invoke(ev);
+
+    public static void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev) => PlayerCancelledThrowingItem?.Invoke(ev);
 }
