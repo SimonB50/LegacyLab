@@ -173,6 +173,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests LCZ Decontamination wrapper methods (force, enable, disable, status).",
             usage: new[] { "force/enable/disable/status" },
             aliases: new[] { "tdecont" });
+
+        // Example: Register custom Remote Admin command to test Player wrapper properties & methods across all versions.
+        // Usage: TESTPLAYER <PlayerId> <info|scale|hp|god|bypass|noclip|role|badge|nick> [Value]
+        Hooks.Register(
+            "TESTPLAYER",
+            OnTestPlayerCommand,
+            description: "Tests Player wrapper properties (info, scale, hp, god, bypass, noclip, role, badge, nick).",
+            usage: new[] { "%player%", "info/scale/hp/god/bypass/noclip/role/badge/nick", "[Value]" },
+            aliases: new[] { "tply" });
     }
 
     /// <inheritdoc />
@@ -1310,6 +1319,123 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             default:
                 ctx.Reply($"Decontamination Status: IsDecontaminating={Decontamination.IsDecontaminating}, IsEnabled={Decontamination.IsEnabled}, ElapsedTime={Decontamination.ElapsedTime:0.#}s, CurrentPhase={Decontamination.CurrentPhase}", true);
                 break;
+        }
+    }
+
+    private void OnTestPlayerCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|god|bypass|noclip|role|badge|nick> [Value]", false);
+            return;
+        }
+
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "info" : ctx.XValue.Trim().ToLowerInvariant();
+        string arg = string.IsNullOrEmpty(ctx.Reason) ? string.Empty : ctx.Reason.Trim();
+
+        switch (action)
+        {
+            case "scale":
+            case "size":
+            {
+                string[] parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (!TryParseScale(parts, 0, out float sx, out float sy, out float sz))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> scale <UniformScale | X Y Z>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.SetScale(sx, sy, sz);
+
+                ctx.Reply($"Scaled {ctx.Targets.Count} player(s) to ({sx}, {sy}, {sz})!", true);
+                break;
+            }
+
+            case "hp":
+            case "health":
+            {
+                if (!float.TryParse(arg, out float hp))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> hp <Amount>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.Health = hp;
+
+                ctx.Reply($"Set Health of {ctx.Targets.Count} player(s) to {hp}!", true);
+                break;
+            }
+
+            case "god":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsGodModeEnabled = !target.IsGodModeEnabled;
+
+                ctx.Reply($"Toggled IsGodModeEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsGodModeEnabled})!", true);
+                break;
+            }
+
+            case "bypass":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsBypassModeEnabled = !target.IsBypassModeEnabled;
+
+                ctx.Reply($"Toggled IsBypassModeEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsBypassModeEnabled})!", true);
+                break;
+            }
+
+            case "noclip":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsNoclipEnabled = !target.IsNoclipEnabled;
+
+                ctx.Reply($"Toggled IsNoclipEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsNoclipEnabled})!", true);
+                break;
+            }
+
+            case "role":
+            {
+                if (!MistakenLab.API.Enums.RoleType.TryParse(arg, out MistakenLab.API.Enums.RoleType roleType))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> role <RoleNameOrId>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.SetRole(roleType);
+
+                ctx.Reply($"Set RoleType of {ctx.Targets.Count} player(s) to {roleType}!", true);
+                break;
+            }
+
+            case "badge":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.BadgeText = arg;
+
+                ctx.Reply($"Set BadgeText of {ctx.Targets.Count} player(s) to '{arg}'!", true);
+                break;
+            }
+
+            case "nick":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.DisplayNickname = arg;
+
+                ctx.Reply($"Set DisplayNickname of {ctx.Targets.Count} player(s) to '{arg}'!", true);
+                break;
+            }
+
+            default:
+            {
+                Player p = ctx.Targets[0];
+                ctx.Reply(
+                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType}, HP={p.Health}/{p.MaxHP}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
+                    true);
+                break;
+            }
         }
     }
 }

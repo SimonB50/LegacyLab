@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 #if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 using Hints;
@@ -19,6 +20,7 @@ using RemoteAdmin;
 
 #if SERVER_IS_12 || SERVER_IS_13
 using PlayerRoles;
+using PlayerRoles.FirstPersonControl;
 
 #endif
 
@@ -34,6 +36,22 @@ namespace MistakenLab.API.Features.Wrappers;
 
 public class Player
 {
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    private static readonly MethodInfo SendSpawnMessageMethod =
+        typeof(NetworkServer).GetMethod("SendSpawnMessage", BindingFlags.NonPublic | BindingFlags.Static);
+#endif
+
+#if SERVER_IS_5 || SERVER_IS_6
+    private bool _isGodModeEnabled;
+    private bool _isBypassModeEnabled;
+#endif
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+    private bool _isNoclipEnabled;
+#endif
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+    private string _customInfo = string.Empty;
+#endif
+
     public GameObject GameObject { get; }
 
     #region Cache
@@ -100,6 +118,18 @@ public class Player
     private global::Broadcast _broadcast;
 
     public global::Broadcast BroadcastComponent => _broadcast ?? (_broadcast = GameObject.GetComponent<global::Broadcast>());
+#endif
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+    private PlyMovementSync _movementSync;
+
+    public PlyMovementSync MovementSync => _movementSync ?? (_movementSync = GameObject.GetComponent<PlyMovementSync>());
+#elif SERVER_IS_10 || SERVER_IS_11
+    private PlayerMovementSync _movementSync;
+
+    public PlayerMovementSync MovementSync => _movementSync ?? (_movementSync = GameObject.GetComponent<PlayerMovementSync>());
+#elif SERVER_IS_12 || SERVER_IS_13
+    public FirstPersonMovementModule MovementSync => PlayerRoleManager?.CurrentRole is IFpcRole fpcRole ? fpcRole.FpcModule : null;
 #endif
 
     #endregion
@@ -268,6 +298,343 @@ public class Player
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         get => PlayerStats != null ? (int)PlayerStats.GetModule<HealthStat>().MaxValue : 0;
 #endif
+    }
+
+    public float Health
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            return PlayerStats != null ? PlayerStats.health : 0f;
+#elif SERVER_IS_10
+            return PlayerStats != null ? PlayerStats.Health : 0f;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return PlayerStats != null ? PlayerStats.GetModule<HealthStat>().CurValue : 0f;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            PlayerStats?.SetHPAmount(Mathf.RoundToInt(value));
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (PlayerStats != null)
+                PlayerStats.GetModule<HealthStat>().CurValue = value;
+#endif
+        }
+    }
+
+    public bool IsAlive =>
+#if SERVER_IS_12 || SERVER_IS_13
+        Team != Team.Dead;
+#else
+        Team != Team.RIP;
+#endif
+
+    public bool IsDead => !IsAlive;
+
+    public bool IsScp =>
+#if SERVER_IS_12 || SERVER_IS_13
+        Team == Team.SCPs;
+#else
+        Team == Team.SCP;
+#endif
+
+    public bool IsTutorial =>
+#if SERVER_IS_12 || SERVER_IS_13
+        RoleType == Enums.RoleType.Tutorial;
+#else
+        Team == Team.TUT;
+#endif
+
+    public bool IsHuman => IsAlive && !IsScp && !IsTutorial;
+
+    public Vector3 Position
+    {
+        get
+        {
+            if (GameObject == null)
+                return Vector3.zero;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            return MovementSync != null ? MovementSync.position : GameObject.transform.position;
+#elif SERVER_IS_9
+            return MovementSync != null ? MovementSync.RealModelPosition : GameObject.transform.position;
+#elif SERVER_IS_10 || SERVER_IS_11
+            return MovementSync != null ? MovementSync.GetRealPosition() : GameObject.transform.position;
+#elif SERVER_IS_12 || SERVER_IS_13
+            return GameObject.transform.position;
+#endif
+        }
+
+        set
+        {
+            if (GameObject == null)
+                return;
+
+#if SERVER_IS_5
+            GameObject.transform.position = value;
+            if (MovementSync != null)
+            {
+                MovementSync.Networkposition = value;
+                if (MovementSync.speedhack != null)
+                {
+                    MovementSync.speedhack.prevPos = value;
+                    MovementSync.speedhack.distanceTraveled = 0f;
+                }
+
+                if (CharacterClassManager != null)
+                    CharacterClassManager.deathPosition = value;
+
+                MovementSync.CallRpcMoveBack(value);
+            }
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            MovementSync?.SetPosition(value);
+#elif SERVER_IS_9 || SERVER_IS_10
+            if (MovementSync != null)
+                MovementSync.OverridePosition(value, MovementSync.Rotations.y, false);
+#elif SERVER_IS_11
+            MovementSync?.OverridePosition(value, null, false);
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (ReferenceHub != null)
+                FpcExtensionMethods.TryOverridePosition(ReferenceHub, value, Vector3.zero);
+#endif
+        }
+    }
+
+    public Quaternion Rotation
+    {
+        get
+        {
+            if (GameObject == null)
+                return Quaternion.identity;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            return MovementSync != null
+                ? Quaternion.Euler(MovementSync.rotX, MovementSync.rotation, 0f)
+                : GameObject.transform.rotation;
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+            return MovementSync != null
+                ? Quaternion.Euler(MovementSync.Rotations.x, MovementSync.Rotations.y, 0f)
+                : GameObject.transform.rotation;
+#elif SERVER_IS_12 || SERVER_IS_13
+            return ReferenceHub?.PlayerCameraReference != null
+                ? ReferenceHub.PlayerCameraReference.rotation
+                : GameObject.transform.rotation;
+#endif
+        }
+
+        set
+        {
+            if (GameObject == null)
+                return;
+
+            Vector3 euler = value.eulerAngles;
+#if SERVER_IS_5
+            GameObject.transform.rotation = Quaternion.Euler(0f, euler.y, 0f);
+            if (MovementSync != null)
+            {
+                MovementSync.Networkrotation = euler.y;
+                MovementSync.NetworkrotX = euler.x;
+            }
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            MovementSync?.SetRotation(euler.y);
+#elif SERVER_IS_9
+            if (MovementSync != null)
+            {
+                MovementSync.NetworkRotations = new Vector2(euler.x, euler.y);
+                if (Connection != null)
+                    MovementSync.TargetSetRotation(Connection, euler.y);
+            }
+#elif SERVER_IS_10
+            if (MovementSync != null)
+            {
+                MovementSync.Rotations = new Vector2(euler.x, euler.y);
+                if (Connection != null)
+                    MovementSync.TargetSetRotation(Connection, euler.y);
+            }
+#elif SERVER_IS_11
+            MovementSync?.ForceRotation(new PlayerMovementSync.PlayerRotation(euler.x, euler.y));
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (ReferenceHub != null)
+            {
+                float deltaY = euler.y - GameObject.transform.eulerAngles.y;
+                FpcExtensionMethods.TryOverridePosition(ReferenceHub, Position, new Vector3(0f, deltaY, 0f));
+            }
+#endif
+        }
+    }
+
+    public Vector3 Scale
+    {
+        get
+        {
+            return GameObject != null ? GameObject.transform.localScale : Vector3.one;
+        }
+
+        set
+        {
+            if (GameObject == null || GameObject.transform.localScale == value)
+                return;
+
+            GameObject.transform.localScale = value;
+
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (NetworkServer.active && NetworkIdentity != null && SendSpawnMessageMethod != null)
+            {
+                foreach (Player target in List)
+                {
+                    if (target?.Connection != null)
+                        SendSpawnMessageMethod.Invoke(null, new object[] { NetworkIdentity, target.Connection });
+                }
+            }
+#endif
+        }
+    }
+
+    public float PositionX => Position.x;
+
+    public float PositionY => Position.y;
+
+    public float PositionZ => Position.z;
+
+    public float ScaleX => Scale.x;
+
+    public float ScaleY => Scale.y;
+
+    public float ScaleZ => Scale.z;
+
+    public bool IsGodModeEnabled
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            return _isGodModeEnabled;
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return CharacterClassManager != null && CharacterClassManager.GodMode;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            _isGodModeEnabled = value;
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (CharacterClassManager != null)
+                CharacterClassManager.GodMode = value;
+#endif
+        }
+    }
+
+    public bool IsBypassModeEnabled
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            return _isBypassModeEnabled;
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return ServerRoles != null && ServerRoles.BypassMode;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            _isBypassModeEnabled = value;
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (ServerRoles != null)
+                ServerRoles.BypassMode = value;
+#endif
+        }
+    }
+
+    public bool IsNoclipEnabled
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            return _isNoclipEnabled;
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+            return CharacterClassManager != null && CharacterClassManager.NoclipEnabled;
+#elif SERVER_IS_12 || SERVER_IS_13
+            return PlayerStats != null && PlayerStats.GetModule<AdminFlagsStat>().HasFlag(AdminFlags.Noclip);
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            _isNoclipEnabled = value;
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+            if (ServerRoles != null && value)
+                ServerRoles.NoclipReady = true;
+            CharacterClassManager?.SetNoclip(value);
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (ReferenceHub != null && value && !FpcNoclip.IsPermitted(ReferenceHub))
+                FpcNoclip.PermitPlayer(ReferenceHub);
+            PlayerStats?.GetModule<AdminFlagsStat>().SetFlag(AdminFlags.Noclip, value);
+#endif
+        }
+    }
+
+    public string DisplayNickname
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            return Nickname;
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return NicknameSync != null ? NicknameSync.DisplayName : string.Empty;
+#endif
+        }
+
+        set
+        {
+            if (NicknameSync == null)
+                return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            NicknameSync.NetworkmyNick = value ?? string.Empty;
+#elif SERVER_IS_9
+            NicknameSync.MyNick = value ?? string.Empty;
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            NicknameSync.DisplayName = value;
+#endif
+        }
+    }
+
+    public string CustomInfo
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            return _customInfo;
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            return NicknameSync != null ? NicknameSync.CustomPlayerInfo : string.Empty;
+#endif
+        }
+
+        set
+        {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            _customInfo = value ?? string.Empty;
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+            if (NicknameSync != null)
+                NicknameSync.CustomPlayerInfo = value;
+#endif
+        }
+    }
+
+    public string BadgeText
+    {
+        get => ServerRoles != null ? ServerRoles.MyText : string.Empty;
+        set => ServerRoles?.SetText(value ?? string.Empty);
+    }
+
+    public string BadgeColor
+    {
+        get => ServerRoles != null ? ServerRoles.MyColor : string.Empty;
+        set => ServerRoles?.SetColor(value ?? "default");
     }
 
     public List<Item> Items
@@ -446,12 +813,58 @@ public class Player
         PlayerStats?.GetModule<HealthStat>().ServerHeal(MaxHP);
 #endif
 
+    public void Heal(float amount)
+    {
+        if (amount <= 0f)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        Health = Mathf.Min(MaxHP, Health + amount);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        PlayerStats?.GetModule<HealthStat>().ServerHeal(amount);
+#endif
+    }
+
     public void SetHP(int amount) =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         PlayerStats?.SetHPAmount(amount);
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         PlayerStats.GetModule<HealthStat>().CurValue = amount;
 #endif
+
+    public void SetRole(Enums.RoleType roleType)
+    {
+        if (roleType != null)
+            RoleType = roleType;
+    }
+
+    public void Teleport(Vector3 position) => Position = position;
+
+    public void Teleport(float x, float y, float z) => Position = new Vector3(x, y, z);
+
+    public void Teleport(Player target)
+    {
+        if (target != null)
+            Position = target.Position;
+    }
+
+    public void Teleport(Door door)
+    {
+        if (door != null)
+            Position = door.Position + Vector3.up;
+    }
+
+    public void SetRotation(Quaternion rotation) => Rotation = rotation;
+
+    public void SetRotation(float horizontal) => Rotation = Quaternion.Euler(0f, horizontal, 0f);
+
+    public void SetRotation(float vertical, float horizontal) => Rotation = Quaternion.Euler(vertical, horizontal, 0f);
+
+    public void SetScale(Vector3 scale) => Scale = scale;
+
+    public void SetScale(float uniformScale) => Scale = new Vector3(uniformScale, uniformScale, uniformScale);
+
+    public void SetScale(float x, float y, float z) => Scale = new Vector3(x, y, z);
 
     public void Hurt(float amount, DamageType damageType = null, Player attacker = null)
     {

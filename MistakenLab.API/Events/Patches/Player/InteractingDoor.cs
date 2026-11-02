@@ -177,17 +177,13 @@ internal static class InteractingDoorPatchHandler
         }
 
         bool canOpen = false;
-        var sr = interact.GetComponent<ServerRoles>();
         var inv = interact.GetComponent<Inventory>();
 
-#if !SERVER_IS_5 && !SERVER_IS_6
-        if (sr != null && sr.BypassMode)
+        if (player.IsBypassModeEnabled)
         {
             canOpen = true;
         }
-        else
-#endif
-        if (!baseDoor.locked)
+        else if (!baseDoor.locked)
         {
             if (string.IsNullOrEmpty(baseDoor.permissionLevel))
             {
