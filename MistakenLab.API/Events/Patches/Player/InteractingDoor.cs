@@ -24,7 +24,7 @@ namespace MistakenLab.API.Events.Patches.Player;
 [HarmonyPatch(typeof(global::PlayerInteract), nameof(global::PlayerInteract.CmdOpenDoor))]
 public static class PlayerInteractCmdOpenDoorPatch
 {
-    public static bool Prefix(global::PlayerInteract __instance, GameObject doorId)
+    public static bool Prefix(global::PlayerInteract __instance, [HarmonyArgument(0)] GameObject doorId)
     {
         return InteractingDoorPatchHandler.Handle(__instance, doorId);
     }
@@ -33,7 +33,7 @@ public static class PlayerInteractCmdOpenDoorPatch
 [HarmonyPatch(typeof(global::PlayerInteract), nameof(global::PlayerInteract.CallCmdOpenDoor))]
 public static class PlayerInteractCallCmdOpenDoorPatch
 {
-    public static bool Prefix(global::PlayerInteract __instance, GameObject doorId)
+    public static bool Prefix(global::PlayerInteract __instance, [HarmonyArgument(0)] GameObject doorId)
     {
         return InteractingDoorPatchHandler.Handle(__instance, doorId);
     }

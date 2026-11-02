@@ -8,12 +8,12 @@ namespace MistakenLab.API.Events.Patches.Warhead;
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 [HarmonyPatch(typeof(global::PlayerInteract), "CmdUsePanel")]
-#elif SERVER_IS_9
+#elif SERVER_IS_9 || SERVER_IS_10
 [HarmonyPatch(typeof(global::PlayerInteract), nameof(global::PlayerInteract.CallCmdUsePanel))]
-#elif SERVER_IS_10
-[HarmonyPatch(typeof(global::PlayerInteract), nameof(global::PlayerInteract.CallCmdUsePanel))]
-#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#elif SERVER_IS_11 || SERVER_IS_12
 [HarmonyPatch(typeof(global::PlayerInteract), "UserCode_CmdUsePanel")]
+#elif SERVER_IS_13
+[HarmonyPatch(typeof(global::PlayerInteract), "UserCode_CmdUsePanel__AlphaPanelOperations")]
 #endif
 public static class ChangingLeverPatch
 {
