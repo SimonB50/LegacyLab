@@ -7,44 +7,22 @@ namespace MistakenLab.API.Events;
 
 public static class EventManager
 {
-    public static void RegisterHandler(object handler)
+    private sealed class BoundEvent
     {
-        if (Handlers.Contains(handler))
-            return;
+        public EventInfo Event { get; }
 
-        Handlers.Add(handler);
+        public Delegate Delegate { get; }
 
-        List<MethodInfo> handlers = [.. handler.GetType().GetInterfaces().SelectMany(i => i.GetMethods())];
-
-        foreach (MethodInfo method in handlers)
+        public BoundEvent(EventInfo @event, Delegate @delegate)
         {
-            BindEvents(handler, method, subscribe: true);
+            Event = @event;
+            Delegate = @delegate;
         }
-    }
-
-    public static void UnregisterHandler(object handler)
-    {
-        if (!Handlers.Contains(handler))
-            return;
-
-        Handlers.Remove(handler);
-
-        foreach (Type iface in handler.GetType().GetInterfaces())
-        {
-            foreach (MethodInfo method in iface.GetMethods())
-            {
-                BindEvents(handler, method, subscribe: false);
-            }
-        }
-    }
-
-    public static void UnregisterAll()
-    {
-        foreach (object handler in new List<object>(Handlers))
-            UnregisterHandler(handler);
     }
 
     private static readonly List<object> Handlers = new();
+
+    private static readonly Dictionary<object, List<BoundEvent>> BoundDelegates = new();
 
     private static readonly Type[] EventClasses =
     {
@@ -52,7 +30,95 @@ public static class EventManager
         typeof(PlayerEvents),
     };
 
-    private static void BindEvents(object handler, MethodInfo method, bool subscribe)
+    public static void RegisterHandler(object handler)
+    {
+        if (handler == null || Handlers.Contains(handler))
+        {
+            return;
+        }
+
+        Handlers.Add(handler);
+
+        var boundList = new List<BoundEvent>();
+        BoundDelegates[handler] = boundList;
+
+        foreach (MethodInfo method in GetCandidateMethods(handler))
+        {
+            BindEvent(handler, method, boundList);
+        }
+    }
+
+    public static void UnregisterHandler(object handler)
+    {
+        if (handler == null)
+        {
+            return;
+        }
+
+        Handlers.Remove(handler);
+
+        if (BoundDelegates.TryGetValue(handler, out var list))
+        {
+            foreach (BoundEvent bound in list)
+            {
+                bound.Event.RemoveEventHandler(null, bound.Delegate);
+            }
+
+            BoundDelegates.Remove(handler);
+        }
+    }
+
+    public static void UnregisterAll()
+    {
+        foreach (object handler in Handlers.ToList())
+        {
+            UnregisterHandler(handler);
+        }
+
+        Handlers.Clear();
+        BoundDelegates.Clear();
+    }
+
+    private static IEnumerable<MethodInfo> GetCandidateMethods(object handler)
+    {
+        if (handler == null)
+        {
+            yield break;
+        }
+
+        Type type = handler.GetType();
+
+        if (handler is EventModule)
+        {
+            foreach (MethodInfo method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (method.DeclaringType != typeof(EventModule) && method.DeclaringType != typeof(object))
+                {
+                    yield return method;
+                }
+            }
+        }
+        else
+        {
+            foreach (Type iface in type.GetInterfaces())
+            {
+                foreach (MethodInfo method in iface.GetMethods())
+                {
+                    yield return method;
+                }
+            }
+
+            foreach (MethodInfo method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (method.DeclaringType != typeof(object))
+                {
+                    yield return method;
+                }
+            }
+        }
+    }
+
+    private static void BindEvent(object handler, MethodInfo method, List<BoundEvent> boundList)
     {
         foreach (EventInfo ev in EventClasses.SelectMany(x => x.GetEvents()))
         {
@@ -60,13 +126,17 @@ public static class EventManager
             MethodInfo invoke = delegateType.GetMethod("Invoke");
 
             if (invoke == null)
+            {
                 continue;
+            }
 
             ParameterInfo[] eventParams = invoke.GetParameters();
             ParameterInfo[] methodParams = method.GetParameters();
 
             if (eventParams.Length != methodParams.Length)
+            {
                 continue;
+            }
 
             bool match = true;
             for (int i = 0; i < eventParams.Length; i++)
@@ -79,18 +149,23 @@ public static class EventManager
             }
 
             if (!match)
+            {
                 continue;
+            }
 
             string expectedName = method.Name.StartsWith("On") ? method.Name.Substring(2) : method.Name;
-            if (!string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase))
+            bool nameMatch = string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals("Player" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals("Server" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase);
+
+            if (!nameMatch)
+            {
                 continue;
+            }
 
             Delegate d = Delegate.CreateDelegate(delegateType, handler, method);
-
-            if (subscribe)
-                ev.AddEventHandler(null, d);
-            else
-                ev.RemoveEventHandler(null, d);
+            ev.AddEventHandler(null, d);
+            boundList.Add(new BoundEvent(ev, d));
         }
     }
 }

@@ -22,6 +22,12 @@ public abstract class Plugin
     /// </summary>
     public virtual bool IsEnabled { get; } = true;
 
+    /// <summary>
+    /// Gets a value indicating whether <see cref="Events.EventModule"/> classes in this plugin's assembly
+    /// should be automatically instantiated and registered. Defaults to <see langword="true"/>.
+    /// </summary>
+    public virtual bool AutoRegisterModules { get; } = true;
+
     public abstract void OnEnabled();
 
     public abstract void OnDisabled();

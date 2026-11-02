@@ -41,30 +41,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     {
         ConsoleLogger.Info($"[{Name}] {Config.GreetingMessage}");
 
-        // Subscribe to player ban events
-        PlayerEvents.PlayerBanning += OnPlayerBanning;
-        PlayerEvents.PlayerBanned += OnPlayerBanned;
-
-        // Subscribe to player inventory events
-        PlayerEvents.PlayerDroppingItem += OnPlayerDroppingItem;
-        PlayerEvents.PlayerPickingUpItem += OnPlayerPickingUpItem;
-        PlayerEvents.PlayerChangingItem += OnPlayerChangingItem;
-
-        // Subscribe to player weapon and usable item events
-        PlayerEvents.PlayerShooting += OnPlayerShooting;
-        PlayerEvents.PlayerReloadingWeapon += OnPlayerReloadingWeapon;
-        PlayerEvents.PlayerUsingItem += OnPlayerUsingItem;
-        PlayerEvents.PlayerUsedItem += OnPlayerUsedItem;
-        PlayerEvents.PlayerCancelledUsingItem += OnPlayerCancelledUsingItem;
-        PlayerEvents.PlayerThrowingItem += OnPlayerThrowingItem;
-        PlayerEvents.PlayerThrownItem += OnPlayerThrownItem;
-        PlayerEvents.PlayerCancelledThrowingItem += OnPlayerCancelledThrowingItem;
-
-        // Subscribe to player mute events
-        PlayerEvents.PlayerMuting += OnPlayerMuting;
-        PlayerEvents.PlayerMuted += OnPlayerMuted;
-        PlayerEvents.PlayerUnmuting += OnPlayerUnmuting;
-        PlayerEvents.PlayerUnmuted += OnPlayerUnmuted;
+        // Note: Event handlers are automatically registered via ExampleEvents : EventModule!
+        // No manual PlayerEvents.X += ... or -= ... needed!
 
         // Example: Register a custom hook for a built-in Remote Admin command (GOD).
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution,
@@ -149,183 +127,18 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     /// <inheritdoc />
     public override void OnDisabled()
     {
-        // Unsubscribe from events to prevent memory leaks and dangling handlers
-        PlayerEvents.PlayerBanning -= OnPlayerBanning;
-        PlayerEvents.PlayerBanned -= OnPlayerBanned;
-        PlayerEvents.PlayerDroppingItem -= OnPlayerDroppingItem;
-        PlayerEvents.PlayerPickingUpItem -= OnPlayerPickingUpItem;
-        PlayerEvents.PlayerChangingItem -= OnPlayerChangingItem;
-        PlayerEvents.PlayerShooting -= OnPlayerShooting;
-        PlayerEvents.PlayerReloadingWeapon -= OnPlayerReloadingWeapon;
-        PlayerEvents.PlayerUsingItem -= OnPlayerUsingItem;
-        PlayerEvents.PlayerUsedItem -= OnPlayerUsedItem;
-        PlayerEvents.PlayerCancelledUsingItem -= OnPlayerCancelledUsingItem;
-        PlayerEvents.PlayerThrowingItem -= OnPlayerThrowingItem;
-        PlayerEvents.PlayerThrownItem -= OnPlayerThrownItem;
-        PlayerEvents.PlayerCancelledThrowingItem -= OnPlayerCancelledThrowingItem;
-        PlayerEvents.PlayerMuting -= OnPlayerMuting;
-        PlayerEvents.PlayerMuted -= OnPlayerMuted;
-        PlayerEvents.PlayerUnmuting -= OnPlayerUnmuting;
-        PlayerEvents.PlayerUnmuted -= OnPlayerUnmuted;
-
         ConsoleLogger.Info($"[{Name}] Goodbye!");
     }
 
-    /// <summary>
-    /// Invoked before a player is banned (from Remote Admin, console, or code).
-    /// Plugins can cancel the ban and provide a reason that displays in Remote Admin UI.
-    /// </summary>
-    /// <param name="ev">The event arguments containing ban information.</param>
-    private void OnPlayerBanning(PlayerBanningEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being banned for {ev.Duration} minute(s).");
+    public static bool BlockShooting { get; set; }
 
-        // Example: Fully disable banning and display it in RemoteAdmin
-        ev.IsAllowed = false; // Disable command execution
-        ev.Response = "Not Skibidi!"; // Display this text in RA of the user
-        ConsoleLogger.Warn($"[{Name}] Ban cancelled: {ev.Player?.Nickname} is not so skibidi!."); // Log info in the console
-    }
+    public static bool BlockReloading { get; set; }
 
-    /// <summary>
-    /// Invoked after a player has been successfully banned.
-    /// </summary>
-    /// <param name="ev">The event arguments containing details about the completed ban.</param>
-    private void OnPlayerBanned(PlayerBannedEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} has been banned for {ev.Duration} minute(s).");
-    }
+    public static bool BlockUsing { get; set; }
 
-    private void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is dropping item: {ev.ItemType} (#{ev.Item?.Serial}).");
-    }
+    public static bool BlockThrowing { get; set; }
 
-    private void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is picking up item: {ev.ItemType} (#{ev.Pickup?.Serial}).");
-    }
-
-    private void OnPlayerChangingItem(PlayerChangingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is changing item in hand: {ev.OldItemType} -> {ev.NewItemType}.");
-    }
-
-    private static bool _blockShooting;
-
-    private static bool _blockReloading;
-
-    private static bool _blockUsing;
-
-    private static bool _blockThrowing;
-
-    private static bool _blockMuting;
-
-    private void OnPlayerShooting(PlayerShootingEventArgs ev)
-    {
-        string targetInfo = ev.Target != null ? $"{ev.Target.Nickname} (ID: {ev.Target.Id})" : "environment/wall";
-        ConsoleLogger.Info($"[{Name}] Player {ev.Shooter?.Nickname} is shooting {ev.WeaponType} at {targetInfo}.");
-
-        if (_blockShooting)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[{Name}] Blocked shooting for {ev.Shooter?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is reloading weapon: {ev.WeaponType}.");
-
-        if (_blockReloading)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[{Name}] Blocked reload for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerUsingItem(PlayerUsingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} started using item: {ev.ItemType}.");
-
-        if (_blockUsing)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[{Name}] Blocked using item for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerUsedItem(PlayerUsedItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} finished using item: {ev.ItemType}.");
-    }
-
-    private void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} cancelled using item: {ev.ItemType}.");
-    }
-
-    private void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} is throwing item: {ev.ItemType} (FullForce: {ev.IsFullForce}).");
-
-        if (_blockThrowing)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[{Name}] Blocked throw for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerThrownItem(PlayerThrownItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} has thrown item: {ev.ItemType}.");
-    }
-
-    private void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev)
-    {
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} cancelled throwing item: {ev.ItemType}.");
-    }
-
-    private void OnPlayerMuting(PlayerMutingEventArgs ev)
-    {
-        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
-        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being {typeStr} MUTED by {issuerStr}.");
-
-        if (_blockMuting)
-        {
-            ev.IsAllowed = false;
-            ev.Response = "Muting is blocked by ExamplePlugin (EVENTBLOCK active)!";
-            ConsoleLogger.Warn($"[{Name}] Blocked {typeStr} MUTE for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerMuted(PlayerMutedEventArgs ev)
-    {
-        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
-        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} MUTED by {issuerStr}.");
-    }
-
-    private void OnPlayerUnmuting(PlayerUnmutingEventArgs ev)
-    {
-        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
-        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being {typeStr} UNMUTED by {issuerStr}.");
-
-        if (_blockMuting)
-        {
-            ev.IsAllowed = false;
-            ev.Response = "Unmuting is blocked by ExamplePlugin (EVENTBLOCK active)!";
-            ConsoleLogger.Warn($"[{Name}] Blocked {typeStr} UNMUTE for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    private void OnPlayerUnmuted(PlayerUnmutedEventArgs ev)
-    {
-        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
-        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
-        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} UNMUTED by {issuerStr}.");
-    }
+    public static bool BlockMuting { get; set; }
 
     /// <summary>
     /// Example handler for intercepting the Remote Admin "GOD" command.
@@ -1125,62 +938,62 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         {
             case "shoot":
             case "shooting":
-                _blockShooting = ParseToggle(toggle, _blockShooting);
-                ctx.Reply($"[EVENTBLOCK] Block Shooting: {(_blockShooting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                BlockShooting = ParseToggle(toggle, BlockShooting);
+                ctx.Reply($"[EVENTBLOCK] Block Shooting: {(BlockShooting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "reload":
             case "reloading":
-                _blockReloading = ParseToggle(toggle, _blockReloading);
-                ctx.Reply($"[EVENTBLOCK] Block Reloading: {(_blockReloading ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                BlockReloading = ParseToggle(toggle, BlockReloading);
+                ctx.Reply($"[EVENTBLOCK] Block Reloading: {(BlockReloading ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "use":
             case "using":
-                _blockUsing = ParseToggle(toggle, _blockUsing);
-                ctx.Reply($"[EVENTBLOCK] Block Using: {(_blockUsing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                BlockUsing = ParseToggle(toggle, BlockUsing);
+                ctx.Reply($"[EVENTBLOCK] Block Using: {(BlockUsing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "throw":
             case "throwing":
-                _blockThrowing = ParseToggle(toggle, _blockThrowing);
-                ctx.Reply($"[EVENTBLOCK] Block Throwing: {(_blockThrowing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                BlockThrowing = ParseToggle(toggle, BlockThrowing);
+                ctx.Reply($"[EVENTBLOCK] Block Throwing: {(BlockThrowing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "mute":
             case "muting":
-                _blockMuting = ParseToggle(toggle, _blockMuting);
-                ctx.Reply($"[EVENTBLOCK] Block Muting: {(_blockMuting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                BlockMuting = ParseToggle(toggle, BlockMuting);
+                ctx.Reply($"[EVENTBLOCK] Block Muting: {(BlockMuting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "all":
-                bool allState = ParseToggle(toggle, _blockShooting || _blockReloading || _blockUsing || _blockThrowing || _blockMuting);
-                _blockShooting = allState;
-                _blockReloading = allState;
-                _blockUsing = allState;
-                _blockThrowing = allState;
-                _blockMuting = allState;
+                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting);
+                BlockShooting = allState;
+                BlockReloading = allState;
+                BlockUsing = allState;
+                BlockThrowing = allState;
+                BlockMuting = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
             case "clear":
             case "reset":
-                _blockShooting = false;
-                _blockReloading = false;
-                _blockUsing = false;
-                _blockThrowing = false;
-                _blockMuting = false;
+                BlockShooting = false;
+                BlockReloading = false;
+                BlockUsing = false;
+                BlockThrowing = false;
+                BlockMuting = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
             default:
                 ctx.Reply(
                     $"[EVENTBLOCK Status]\n" +
-                    $"  Shooting: {(_blockShooting ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Reloading: {(_blockReloading ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Using Items: {(_blockUsing ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Throwing Items: {(_blockThrowing ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Muting: {(_blockMuting ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"  Shooting: {(BlockShooting ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Reloading: {(BlockReloading ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Using Items: {(BlockUsing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Throwing Items: {(BlockThrowing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Muting: {(BlockMuting ? "BLOCKED" : "ALLOWED")}\n\n" +
                     $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|all|clear> [on|off]",
                     true);
                 break;

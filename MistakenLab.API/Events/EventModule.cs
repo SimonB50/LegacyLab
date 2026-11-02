@@ -22,5 +22,7 @@ public abstract partial class EventModule
         {
             EventManager.UnregisterHandler(module);
         }
+
+        Modules.Clear();
     }
 }
