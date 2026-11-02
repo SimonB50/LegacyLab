@@ -1,6 +1,8 @@
+using System;
+
 namespace MistakenLab.API.Enums;
 
-public class DamageType
+public class DamageType : IEquatable<DamageType>
 {
 #if SERVER_IS_5 || SERVER_IS_6
     private DamageType(string value)
@@ -388,6 +390,45 @@ public class DamageType
         return new PlayerStatsSystem.UniversalDamageHandler(amount, this.Value);
     }
 #endif
+
+    public bool Equals(DamageType other)
+    {
+        if (ReferenceEquals(other, null))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
+#if SERVER_IS_5 || SERVER_IS_6
+        return string.Equals(this.Value, other.Value, StringComparison.OrdinalIgnoreCase);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        return this.Value == other.Value;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        return this.Value.Id == other.Value.Id;
+#endif
+    }
+
+    public override bool Equals(object obj) => obj is DamageType other && Equals(other);
+
+    public override int GetHashCode()
+    {
+#if SERVER_IS_5 || SERVER_IS_6
+        return this.Value != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(this.Value) : 0;
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        return this.Value != null ? this.Value.GetHashCode() : 0;
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        return this.Value.Id.GetHashCode();
+#endif
+    }
+
+    public static bool operator ==(DamageType left, DamageType right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+        if (ReferenceEquals(left, null) || ReferenceEquals(right, null))
+            return false;
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(DamageType left, DamageType right) => !(left == right);
 
     public override string ToString()
     {

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 #if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
 using RoleTypes = global::RoleType;
 #elif SERVER_IS_12 || SERVER_IS_13
@@ -6,7 +9,7 @@ using PlayerRoles;
 
 namespace MistakenLab.API.Enums;
 
-public class RoleType
+public class RoleType : IEquatable<RoleType>
 {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
     internal RoleType(int value)
@@ -322,6 +325,131 @@ public class RoleType
         return new RoleType((RoleTypes)value);
 #elif SERVER_IS_12 || SERVER_IS_13
         return new RoleType((RoleTypeId)value);
+#endif
+    }
+
+    private static readonly Dictionary<string, Func<RoleType>> NamedRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "none", () => None },
+        { "scp173", () => Scp173 },
+        { "173", () => Scp173 },
+        { "classd", () => ClassD },
+        { "d", () => ClassD },
+        { "spectator", () => Spectator },
+        { "spec", () => Spectator },
+        { "scp106", () => Scp106 },
+        { "106", () => Scp106 },
+        { "ntfscientist", () => NtfScientist },
+        { "ntfspecialist", () => NtfSpecialist },
+        { "scp049", () => Scp049 },
+        { "049", () => Scp049 },
+        { "scientist", () => Scientist },
+        { "scp079", () => Scp079 },
+        { "079", () => Scp079 },
+        { "chaosinsurgency", () => ChaosInsurgency },
+        { "chaos", () => ChaosInsurgency },
+        { "chaosconscript", () => ChaosConscript },
+        { "chaosrifleman", () => ChaosRifleman },
+        { "chaosrepressor", () => ChaosRepressor },
+        { "chaosmarauder", () => ChaosMarauder },
+        { "scp096", () => Scp096 },
+        { "096", () => Scp096 },
+        { "scp0492", () => Scp0492 },
+        { "0492", () => Scp0492 },
+        { "zombie", () => Scp0492 },
+        { "ntflieutenant", () => NtfLieutenant },
+        { "ntfsergeant", () => NtfSergeant },
+        { "ntfcommander", () => NtfCommander },
+        { "ntfcaptain", () => NtfCaptain },
+        { "ntfcadet", () => NtfCadet },
+        { "ntfprivate", () => NtfPrivate },
+        { "tutorial", () => Tutorial },
+        { "tut", () => Tutorial },
+        { "facilityguard", () => FacilityGuard },
+        { "guard", () => FacilityGuard },
+        { "scp93953", () => Scp93953 },
+        { "scp93989", () => Scp93989 },
+        { "scp939", () => Scp939 },
+        { "939", () => Scp939 },
+        { "overwatch", () => Overwatch },
+    };
+
+    public static bool TryParse(string input, out RoleType roleType)
+    {
+        roleType = None;
+        if (string.IsNullOrEmpty(input))
+            return false;
+
+        string trimmed = input.Trim();
+        if (int.TryParse(trimmed, out int id))
+        {
+            if (id < -1)
+                return false;
+            roleType = FromInt(id);
+            return true;
+        }
+
+        if (NamedRoles.TryGetValue(trimmed, out Func<RoleType> factory))
+        {
+            roleType = factory();
+            return roleType != None || string.Equals(trimmed, "none", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
+
+    public bool Equals(RoleType other)
+    {
+        if (ReferenceEquals(other, null))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
+        return ToInt() == other.ToInt();
+    }
+
+    public override bool Equals(object obj) => obj is RoleType other && Equals(other);
+
+    public override int GetHashCode() => ToInt().GetHashCode();
+
+    public static bool operator ==(RoleType left, RoleType right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+        if (ReferenceEquals(left, null) || ReferenceEquals(right, null))
+            return false;
+        return left.ToInt() == right.ToInt();
+    }
+
+    public static bool operator !=(RoleType left, RoleType right) => !(left == right);
+
+    public override string ToString()
+    {
+#if SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        return Value.ToString();
+#else
+        return Value switch
+        {
+            -1 => "None",
+            0 => "Scp173",
+            1 => "ClassD",
+            2 => "Spectator",
+            3 => "Scp106",
+            4 => "NtfScientist",
+            5 => "Scp049",
+            6 => "Scientist",
+            7 => "Scp079",
+            8 => "ChaosInsurgency",
+            9 => "Scp096",
+            10 => "Scp0492",
+            11 => "NtfLieutenant",
+            12 => "NtfCommander",
+            13 => "NtfCadet",
+            14 => "Tutorial",
+            15 => "FacilityGuard",
+            16 => "Scp93953",
+            17 => "Scp93989",
+            _ => Value.ToString(),
+        };
 #endif
     }
 }

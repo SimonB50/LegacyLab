@@ -15,10 +15,8 @@
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/RoleType.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -48,6 +46,8 @@
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="jar://$APPLICATION_HOME_DIR$/lib/intellij.rider.jar!/schemas/msbuild/Microsoft.Build.Commontypes.xsd" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Enums/DamageType.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Enums/RoleType.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/EventManager.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/EventModule.Player.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/EventModule.cs" root0="SKIP_HIGHLIGHTING" />
@@ -67,61 +67,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0050737028081147" />
-      <entry key="MS500" value="1.5779348933370296" />
-      <entry key="S2" value="3.9571349299112226" />
-      <entry key="S5" value="5.794461396224457" />
-      <entry key="S10" value="6.756274685562511" />
-      <entry key="S30" value="7.54835849486808" />
-      <entry key="S60" value="7.770320107950608" />
-      <entry key="M2" value="8.00280290080541" />
-      <entry key="M5" value="9.852624856640507" />
-      <entry key="M10" value="12.928941724350357" />
-      <entry key="M15" value="15.444744380898753" />
-      <entry key="M30" value="22.53543774453375" />
-      <entry key="H1" value="37.382186418273605" />
-      <entry key="H2" value="94.70181679183422" />
-      <entry key="H4" value="347.28624613332" />
-      <entry key="D1" value="2238.0948791363726" />
-      <entry key="W1" value="3484.504546721541" />
+      <entry key="MS100" value="1.0054326211838902" />
+      <entry key="MS500" value="1.5300418232831925" />
+      <entry key="S2" value="2.8527010597593665" />
+      <entry key="S5" value="3.464200334525526" />
+      <entry key="S10" value="3.7171583236331953" />
+      <entry key="S30" value="3.9021724098036703" />
+      <entry key="S60" value="3.9528162424472164" />
+      <entry key="M2" value="4.109514138343627" />
+      <entry key="M5" value="5.910958835865255" />
+      <entry key="M10" value="9.703760662767072" />
+      <entry key="M15" value="12.952366478389555" />
+      <entry key="M30" value="21.158647599763416" />
+      <entry key="H1" value="36.61994212156027" />
+      <entry key="H2" value="92.46491082610743" />
+      <entry key="H4" value="339.6562214085429" />
+      <entry key="D1" value="2229.425454045705" />
+      <entry key="W1" value="3485.679816165701" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
-      <entry key="S5" value="7.712634384092247E-250" />
-      <entry key="S10" value="2.7771630099963943E-125" />
-      <entry key="S30" value="3.028310883463554E-42" />
-      <entry key="S60" value="1.7402042648676464E-21" />
-      <entry key="M2" value="4.17157555950704E-11" />
-      <entry key="M5" value="7.048885549046633E-5" />
-      <entry key="M10" value="0.008403951657649946" />
-      <entry key="M15" value="0.04171561201208596" />
-      <entry key="M30" value="0.22437941548040818" />
-      <entry key="H1" value="0.665644808999714" />
-      <entry key="H2" value="2.7526003149278733" />
-      <entry key="H4" value="18.15627483191437" />
-      <entry key="D1" value="243.8930628634122" />
-      <entry key="W1" value="439.92477561774905" />
+      <entry key="S5" value="1.9251938331227024E-292" />
+      <entry key="S10" value="1.3875135434015404E-146" />
+      <entry key="S30" value="2.402955585226408E-49" />
+      <entry key="S60" value="4.901995088967757E-25" />
+      <entry key="M2" value="7.001424918520345E-13" />
+      <entry key="M5" value="1.3742792452995615E-5" />
+      <entry key="M10" value="0.0037107424273904524" />
+      <entry key="M15" value="0.024188937686878586" />
+      <entry key="M30" value="0.17086066818778572" />
+      <entry key="H1" value="0.5808608333509382" />
+      <entry key="H2" value="2.571330653879367" />
+      <entry key="H4" value="17.548262975827384" />
+      <entry key="D1" value="242.51243486681037" />
+      <entry key="W1" value="439.56814908326385" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9775899140261688" />
-      <entry key="MS500" value="1.5693571447913774" />
-      <entry key="S2" value="3.9519423526699637" />
-      <entry key="S5" value="5.7913515054347515" />
-      <entry key="S10" value="6.7544353544556985" />
-      <entry key="S30" value="7.547665409662725" />
-      <entry key="S60" value="7.76996179423084" />
-      <entry key="M2" value="8.002596905658635" />
-      <entry key="M5" value="9.852469984615354" />
-      <entry key="M10" value="12.9371099774072" />
-      <entry key="M15" value="15.486233321760096" />
-      <entry key="M30" value="22.75959074535443" />
-      <entry key="H1" value="38.047439814684424" />
-      <entry key="H2" value="97.45319782804455" />
-      <entry key="H4" value="365.4386331328289" />
-      <entry key="D1" value="2481.9803856255708" />
-      <entry key="W1" value="3924.427434422864" />
+      <entry key="MS100" value="0.9779755997187642" />
+      <entry key="MS500" value="1.5218115714888505" />
+      <entry key="S2" value="2.8484983259015593" />
+      <entry key="S5" value="3.4620901387001672" />
+      <entry key="S10" value="3.7160127685242594" />
+      <entry key="S30" value="3.9017683297930477" />
+      <entry key="S60" value="3.9526111794096024" />
+      <entry key="M2" value="4.109407458214675" />
+      <entry key="M5" value="5.910887172810923" />
+      <entry key="M10" value="9.707346568784674" />
+      <entry key="M15" value="12.976410130484568" />
+      <entry key="M30" value="21.329328929357345" />
+      <entry key="H1" value="37.20045793211276" />
+      <entry key="H2" value="95.03510076295565" />
+      <entry key="H4" value="357.2007258801421" />
+      <entry key="D1" value="2471.930375168963" />
+      <entry key="W1" value="3925.246078842356" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -238,7 +238,8 @@
     <MESSAGE value="Intercom wrapper, small build.ps1 hotfix" />
     <MESSAGE value="Round events and code cleanup" />
     <MESSAGE value="CaseSensitive hotfix for v5 and v13" />
-    <option name="LAST_COMMIT_MESSAGE" value="CaseSensitive hotfix for v5 and v13" />
+    <MESSAGE value="Decont support" />
+    <option name="LAST_COMMIT_MESSAGE" value="Decont support" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
