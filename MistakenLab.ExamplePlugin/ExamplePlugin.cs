@@ -60,6 +60,12 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerThrownItem += OnPlayerThrownItem;
         PlayerEvents.PlayerCancelledThrowingItem += OnPlayerCancelledThrowingItem;
 
+        // Subscribe to player mute events
+        PlayerEvents.PlayerMuting += OnPlayerMuting;
+        PlayerEvents.PlayerMuted += OnPlayerMuted;
+        PlayerEvents.PlayerUnmuting += OnPlayerUnmuting;
+        PlayerEvents.PlayerUnmuted += OnPlayerUnmuted;
+
         // Example: Register a custom hook for a built-in Remote Admin command (GOD).
         // This allows intercepting commands (like GOD, MUTE, etc.) directly before execution,
         // and optionally overriding their description, usage, or aliases in the Remote Admin UI (v11+).
@@ -126,9 +132,18 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         Hooks.Register(
             "EVENTBLOCK",
             OnEventBlockCommand,
-            description: "Toggles event cancellation for testing: shoot, reload, use, throw, all, or status.",
-            usage: new[] { "status/shoot/reload/use/throw/all/clear", "[on/off]" },
+            description: "Toggles event cancellation for testing: shoot, reload, use, throw, mute, all, or status.",
+            usage: new[] { "status/shoot/reload/use/throw/mute/all/clear", "[on/off]" },
             aliases: new[] { "eblock", "testblock" });
+
+        // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
+        // Usage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]
+        Hooks.Register(
+            "TESTMUTE",
+            OnTestMuteCommand,
+            description: "Tests player muting/unmuting wrapper API (works on all versions including v5/v6).",
+            usage: new[] { "%player%", "status/mute/unmute/imute/iunmute", "[temp/persistent]" },
+            aliases: new[] { "tmute" });
     }
 
     /// <inheritdoc />
@@ -148,6 +163,10 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         PlayerEvents.PlayerThrowingItem -= OnPlayerThrowingItem;
         PlayerEvents.PlayerThrownItem -= OnPlayerThrownItem;
         PlayerEvents.PlayerCancelledThrowingItem -= OnPlayerCancelledThrowingItem;
+        PlayerEvents.PlayerMuting -= OnPlayerMuting;
+        PlayerEvents.PlayerMuted -= OnPlayerMuted;
+        PlayerEvents.PlayerUnmuting -= OnPlayerUnmuting;
+        PlayerEvents.PlayerUnmuted -= OnPlayerUnmuted;
 
         ConsoleLogger.Info($"[{Name}] Goodbye!");
     }
@@ -198,6 +217,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private static bool _blockUsing;
 
     private static bool _blockThrowing;
+
+    private static bool _blockMuting;
 
     private void OnPlayerShooting(PlayerShootingEventArgs ev)
     {
@@ -262,6 +283,48 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     private void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev)
     {
         ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} cancelled throwing item: {ev.ItemType}.");
+    }
+
+    private void OnPlayerMuting(PlayerMutingEventArgs ev)
+    {
+        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
+        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being {typeStr} MUTED by {issuerStr}.");
+
+        if (_blockMuting)
+        {
+            ev.IsAllowed = false;
+            ev.Response = "Muting is blocked by ExamplePlugin (EVENTBLOCK active)!";
+            ConsoleLogger.Warn($"[{Name}] Blocked {typeStr} MUTE for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerMuted(PlayerMutedEventArgs ev)
+    {
+        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
+        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} MUTED by {issuerStr}.");
+    }
+
+    private void OnPlayerUnmuting(PlayerUnmutingEventArgs ev)
+    {
+        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
+        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is being {typeStr} UNMUTED by {issuerStr}.");
+
+        if (_blockMuting)
+        {
+            ev.IsAllowed = false;
+            ev.Response = "Unmuting is blocked by ExamplePlugin (EVENTBLOCK active)!";
+            ConsoleLogger.Warn($"[{Name}] Blocked {typeStr} UNMUTE for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    private void OnPlayerUnmuted(PlayerUnmutedEventArgs ev)
+    {
+        string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
+        string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
+        ConsoleLogger.Info($"[{Name}] Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} UNMUTED by {issuerStr}.");
     }
 
     /// <summary>
@@ -1084,12 +1147,19 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 ctx.Reply($"[EVENTBLOCK] Block Throwing: {(_blockThrowing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "mute":
+            case "muting":
+                _blockMuting = ParseToggle(toggle, _blockMuting);
+                ctx.Reply($"[EVENTBLOCK] Block Muting: {(_blockMuting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
-                bool allState = ParseToggle(toggle, _blockShooting || _blockReloading || _blockUsing || _blockThrowing);
+                bool allState = ParseToggle(toggle, _blockShooting || _blockReloading || _blockUsing || _blockThrowing || _blockMuting);
                 _blockShooting = allState;
                 _blockReloading = allState;
                 _blockUsing = allState;
                 _blockThrowing = allState;
+                _blockMuting = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
@@ -1099,6 +1169,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 _blockReloading = false;
                 _blockUsing = false;
                 _blockThrowing = false;
+                _blockMuting = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -1108,8 +1179,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Shooting: {(_blockShooting ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Reloading: {(_blockReloading ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Using Items: {(_blockUsing ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Throwing Items: {(_blockThrowing ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|all|clear> [on|off]",
+                    $"  Throwing Items: {(_blockThrowing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Muting: {(_blockMuting ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|all|clear> [on|off]",
                     true);
                 break;
         }
@@ -1122,5 +1194,68 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         if (toggle == "off" || toggle == "false" || toggle == "0")
             return false;
         return !current;
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating cross-version player muting/unmuting wrapper API.
+    /// <para>
+    /// Usage: TESTMUTE &lt;PlayerId&gt; &lt;status|mute|unmute|imute|iunmute&gt; [temp|persistent]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin context.</param>
+    private void OnTestMuteCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("No valid target players specified!\nUsage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]", false);
+            return;
+        }
+
+        string action = ctx.XValue?.ToLowerInvariant() ?? "status";
+        bool isPersistent = true;
+        if (ctx.Arguments.Length > 2 && (ctx.Arguments[2].Equals("temp", StringComparison.OrdinalIgnoreCase) || ctx.Arguments[2].Equals("temporary", StringComparison.OrdinalIgnoreCase)))
+        {
+            isPersistent = false;
+        }
+
+        var sb = new StringBuilder();
+        foreach (var target in ctx.Targets)
+        {
+            switch (action)
+            {
+                case "status":
+                case "info":
+                    sb.AppendLine($"Player {target.Nickname} (ID: {target.Id}): IsMuted={target.IsMuted}, IsIntercomMuted={target.IsIntercomMuted}");
+                    break;
+
+                case "mute":
+                    target.Mute(isIntercom: false, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Muted {target.Nickname} (ID: {target.Id}) [Voice, Persistent: {isPersistent}]. Current IsMuted: {target.IsMuted}");
+                    break;
+
+                case "unmute":
+                    target.Unmute(isIntercom: false, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Unmuted {target.Nickname} (ID: {target.Id}) [Voice, Persistent: {isPersistent}]. Current IsMuted: {target.IsMuted}");
+                    break;
+
+                case "imute":
+                case "intercommute":
+                    target.Mute(isIntercom: true, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Muted {target.Nickname} (ID: {target.Id}) [Intercom, Persistent: {isPersistent}]. Current IsIntercomMuted: {target.IsIntercomMuted}");
+                    break;
+
+                case "iunmute":
+                case "intercomunmute":
+                    target.Unmute(isIntercom: true, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Unmuted {target.Nickname} (ID: {target.Id}) [Intercom, Persistent: {isPersistent}]. Current IsIntercomMuted: {target.IsIntercomMuted}");
+                    break;
+
+                default:
+                    ctx.Reply($"Unknown action '{action}'!\nValid actions: status, mute, unmute, imute, iunmute", false);
+                    return;
+            }
+        }
+
+        ctx.Reply(sb.ToString().TrimEnd(), true);
     }
 }

@@ -135,6 +135,90 @@ public static class Hooks
                 }
             }
         });
+
+#if !SERVER_IS_5 && !SERVER_IS_6
+        Register("MUTE", ctx =>
+        {
+            foreach (var target in ctx.Targets.ToList())
+            {
+                var ev = new PlayerMutingEventArgs(target, ctx.Sender, isIntercom: false);
+                PlayerEvents.OnPlayerMuting(ev);
+
+                if (!ev.IsAllowed)
+                {
+                    ctx.Deny(target, ev.Response);
+                }
+            }
+
+            if (ctx.Targets.Count > 0)
+            {
+                Patches.Player.MutePatch.CurrentIssuer = ctx.Sender;
+            }
+        });
+
+        Register("UNMUTE", ctx =>
+        {
+            foreach (var target in ctx.Targets.ToList())
+            {
+                var ev = new PlayerUnmutingEventArgs(target, ctx.Sender, isIntercom: false);
+                PlayerEvents.OnPlayerUnmuting(ev);
+
+                if (!ev.IsAllowed)
+                {
+                    ctx.Deny(target, ev.Response);
+                }
+            }
+
+            if (ctx.Targets.Count > 0)
+            {
+                Patches.Player.MutePatch.CurrentIssuer = ctx.Sender;
+            }
+        });
+
+        Register(
+            "IMUTE",
+            ctx =>
+            {
+                foreach (var target in ctx.Targets.ToList())
+                {
+                    var ev = new PlayerMutingEventArgs(target, ctx.Sender, isIntercom: true);
+                    PlayerEvents.OnPlayerMuting(ev);
+
+                    if (!ev.IsAllowed)
+                    {
+                        ctx.Deny(target, ev.Response);
+                    }
+                }
+
+                if (ctx.Targets.Count > 0)
+                {
+                    Patches.Player.MutePatch.CurrentIssuer = ctx.Sender;
+                }
+            },
+            aliases: new[] { "intercommute" });
+
+        Register(
+            "IUNMUTE",
+            ctx =>
+            {
+                foreach (var target in ctx.Targets.ToList())
+                {
+                    var ev = new PlayerUnmutingEventArgs(target, ctx.Sender, isIntercom: true);
+                    PlayerEvents.OnPlayerUnmuting(ev);
+
+                    if (!ev.IsAllowed)
+                    {
+                        ctx.Deny(target, ev.Response);
+                    }
+                }
+
+                if (ctx.Targets.Count > 0)
+                {
+                    Patches.Player.MutePatch.CurrentIssuer = ctx.Sender;
+                }
+            },
+            aliases: new[] { "intercomunmute" });
+#endif
     }
 
     [ThreadStatic]
@@ -476,7 +560,11 @@ public static class RemoteAdminProcessQueryLegacyPatch
         return true;
     }
 
-    public static void Finalizer() => Hooks.ActiveProgram = null;
+    public static void Finalizer()
+    {
+        Hooks.ActiveProgram = null;
+        Patches.Player.MutePatch.CurrentIssuer = null;
+    }
 }
 #endif
 
@@ -540,7 +628,11 @@ public static class RemoteAdminQueryPatch
         return true;
     }
 
-    public static void Finalizer() => Hooks.ActiveProgram = null;
+    public static void Finalizer()
+    {
+        Hooks.ActiveProgram = null;
+        Patches.Player.MutePatch.CurrentIssuer = null;
+    }
 }
 #endif
 
@@ -598,7 +690,11 @@ public static class RemoteAdminQueryPatch
         return true;
     }
 
-    public static void Finalizer() => Hooks.ActiveProgram = null;
+    public static void Finalizer()
+    {
+        Hooks.ActiveProgram = null;
+        Patches.Player.MutePatch.CurrentIssuer = null;
+    }
 }
 #endif
 
@@ -690,7 +786,11 @@ public static class RemoteAdminProcessQueryPatch
         return true;
     }
 
-    public static void Finalizer() => Hooks.ActiveProgram = null;
+    public static void Finalizer()
+    {
+        Hooks.ActiveProgram = null;
+        Patches.Player.MutePatch.CurrentIssuer = null;
+    }
 }
 #endif
 
@@ -784,7 +884,11 @@ public static class RemoteAdminProcessQueryPatch
         return true;
     }
 
-    public static void Finalizer() => Hooks.ActiveProgram = null;
+    public static void Finalizer()
+    {
+        Hooks.ActiveProgram = null;
+        Patches.Player.MutePatch.CurrentIssuer = null;
+    }
 }
 
 [HarmonyPatch(typeof(CommandSystem.RemoteAdminCommandHandler), nameof(CommandSystem.RemoteAdminCommandHandler.LoadGeneratedCommands))]

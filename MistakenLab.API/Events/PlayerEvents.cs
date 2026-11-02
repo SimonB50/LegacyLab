@@ -36,6 +36,14 @@ public class PlayerEvents
 
     public static event Action<PlayerCancelledThrowingItemEventArgs> PlayerCancelledThrowingItem;
 
+    public static event Action<PlayerMutingEventArgs> PlayerMuting;
+
+    public static event Action<PlayerMutedEventArgs> PlayerMuted;
+
+    public static event Action<PlayerUnmutingEventArgs> PlayerUnmuting;
+
+    public static event Action<PlayerUnmutedEventArgs> PlayerUnmuted;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -65,4 +73,12 @@ public class PlayerEvents
     public static void OnPlayerThrownItem(PlayerThrownItemEventArgs ev) => PlayerThrownItem?.Invoke(ev);
 
     public static void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev) => PlayerCancelledThrowingItem?.Invoke(ev);
+
+    public static void OnPlayerMuting(PlayerMutingEventArgs ev) => PlayerMuting?.Invoke(ev);
+
+    public static void OnPlayerMuted(PlayerMutedEventArgs ev) => PlayerMuted?.Invoke(ev);
+
+    public static void OnPlayerUnmuting(PlayerUnmutingEventArgs ev) => PlayerUnmuting?.Invoke(ev);
+
+    public static void OnPlayerUnmuted(PlayerUnmutedEventArgs ev) => PlayerUnmuted?.Invoke(ev);
 }

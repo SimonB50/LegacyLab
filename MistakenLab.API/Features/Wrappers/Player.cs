@@ -148,6 +148,60 @@ public class Player
         ReferenceHub?.authManager != null && ReferenceHub.authManager.InstanceMode != CentralAuth.ClientInstanceMode.Unverified;
 #endif
 
+    public bool IsMuted
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            return Events.Patches.Player.MutePatch.IsMuted(this);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+            return CharacterClassManager != null && CharacterClassManager.NetworkMuted;
+#elif SERVER_IS_11
+            return ReferenceHub?.dissonanceUserSetup != null && ReferenceHub.dissonanceUserSetup.AdministrativelyMuted;
+#elif SERVER_IS_12 || SERVER_IS_13
+            return ReferenceHub != null && (VoiceChat.VoiceChatMutes.GetFlags(ReferenceHub) & VoiceChat.VcMuteFlags.LocalRegular) != VoiceChat.VcMuteFlags.None;
+#endif
+        }
+
+        set
+        {
+            if (value)
+            {
+                Mute(isIntercom: false, isPersistent: false);
+            }
+            else
+            {
+                Unmute(isIntercom: false, isPersistent: false);
+            }
+        }
+    }
+
+    public bool IsIntercomMuted
+    {
+        get
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            return Events.Patches.Player.MutePatch.IsIntercomMuted(this);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+            return CharacterClassManager != null && CharacterClassManager.NetworkIntercomMuted;
+#elif SERVER_IS_12 || SERVER_IS_13
+            return ReferenceHub != null && (VoiceChat.VoiceChatMutes.GetFlags(ReferenceHub) & VoiceChat.VcMuteFlags.LocalIntercom) != VoiceChat.VcMuteFlags.None;
+#endif
+        }
+
+        set
+        {
+            if (value)
+            {
+                Mute(isIntercom: true, isPersistent: false);
+            }
+            else
+            {
+                Unmute(isIntercom: true, isPersistent: false);
+            }
+        }
+    }
+
     public Enums.RoleType RoleType
     {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
@@ -481,6 +535,180 @@ public class Player
 #else
         Connection?.Disconnect();
 #endif
+    }
+
+    public void Mute(bool isIntercom = false, bool isPersistent = true, Player issuer = null)
+    {
+        var ev = new Events.EventArgs.Player.PlayerMutingEventArgs(this, issuer, isIntercom);
+        Events.PlayerEvents.OnPlayerMuting(ev);
+        if (!ev.IsAllowed)
+        {
+            return;
+        }
+
+        Events.Patches.Player.MutePatch.CurrentIssuer = issuer;
+        try
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            Events.Patches.Player.MutePatch.SetMuted(this, isIntercom, true, issuer);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = true;
+                }
+            }
+            else
+            {
+                CharacterClassManager?.SetMuted(true);
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.IssuePersistantMute(UserId);
+                }
+            }
+#elif SERVER_IS_10
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = true;
+                }
+            }
+            else
+            {
+                CharacterClassManager?.SetMuted(true);
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.IssuePersistentMute(UserId);
+                }
+            }
+#elif SERVER_IS_11
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = true;
+                }
+            }
+            else
+            {
+                if (ReferenceHub?.dissonanceUserSetup != null)
+                {
+                    ReferenceHub.dissonanceUserSetup.AdministrativelyMuted = true;
+                }
+
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.IssuePersistentMute(UserId);
+                }
+            }
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (ReferenceHub != null)
+            {
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    VoiceChat.VoiceChatMutes.IssueLocalMute(UserId, isIntercom);
+                }
+                else
+                {
+                    var flag = isIntercom ? VoiceChat.VcMuteFlags.LocalIntercom : VoiceChat.VcMuteFlags.LocalRegular;
+                    VoiceChat.VoiceChatMutes.SetFlags(ReferenceHub, VoiceChat.VoiceChatMutes.GetFlags(ReferenceHub) | flag);
+                }
+            }
+#endif
+        }
+        finally
+        {
+            Events.Patches.Player.MutePatch.CurrentIssuer = null;
+        }
+    }
+
+    public void Unmute(bool isIntercom = false, bool isPersistent = true, Player issuer = null)
+    {
+        var ev = new Events.EventArgs.Player.PlayerUnmutingEventArgs(this, issuer, isIntercom);
+        Events.PlayerEvents.OnPlayerUnmuting(ev);
+        if (!ev.IsAllowed)
+        {
+            return;
+        }
+
+        Events.Patches.Player.MutePatch.CurrentIssuer = issuer;
+        try
+        {
+#if SERVER_IS_5 || SERVER_IS_6
+            Events.Patches.Player.MutePatch.SetMuted(this, isIntercom, false, issuer);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = false;
+                }
+            }
+            else
+            {
+                CharacterClassManager?.SetMuted(false);
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.RevokePersistantMute(UserId);
+                }
+            }
+#elif SERVER_IS_10
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = false;
+                }
+            }
+            else
+            {
+                CharacterClassManager?.SetMuted(false);
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.RevokePersistentMute(UserId);
+                }
+            }
+#elif SERVER_IS_11
+            if (isIntercom)
+            {
+                if (CharacterClassManager != null)
+                {
+                    CharacterClassManager.NetworkIntercomMuted = false;
+                }
+            }
+            else
+            {
+                if (ReferenceHub?.dissonanceUserSetup != null)
+                {
+                    ReferenceHub.dissonanceUserSetup.AdministrativelyMuted = false;
+                }
+
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    MuteHandler.RevokePersistentMute(UserId);
+                }
+            }
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (ReferenceHub != null)
+            {
+                if (isPersistent && !string.IsNullOrEmpty(UserId))
+                {
+                    VoiceChat.VoiceChatMutes.RevokeLocalMute(UserId, isIntercom);
+                }
+                else
+                {
+                    var flag = isIntercom ? VoiceChat.VcMuteFlags.LocalIntercom : VoiceChat.VcMuteFlags.LocalRegular;
+                    VoiceChat.VoiceChatMutes.SetFlags(ReferenceHub, VoiceChat.VoiceChatMutes.GetFlags(ReferenceHub) & ~flag);
+                }
+            }
+#endif
+        }
+        finally
+        {
+            Events.Patches.Player.MutePatch.CurrentIssuer = null;
+        }
     }
 
     /*public void Explode(bool inWarhead = true) => PlayerStats.Explode(inWarhead);*/

@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MistakenLab.API.Events.EventArgs.Player;
 using UnityEngine;
 
 #if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
@@ -6,8 +7,7 @@ using InventorySystem.Items.Firearms.BasicMessages;
 using Mirror;
 #endif
 
-using MistakenLab.API.Events.EventArgs.Player;
-
+// TODO: This event is not working as it should, animation canceling is not existent, and PluginAPI CAN cancel animations, so IT WORKS but not as good as PluginAPI.
 namespace MistakenLab.API.Events.Patches.Player;
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8

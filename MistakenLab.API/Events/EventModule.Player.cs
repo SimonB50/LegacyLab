@@ -63,4 +63,20 @@ public partial class EventModule
     public virtual void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerMuting(PlayerMutingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerMuted(PlayerMutedEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUnmuting(PlayerUnmutingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUnmuted(PlayerUnmutedEventArgs ev)
+    {
+    }
 }
