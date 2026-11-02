@@ -1,4 +1,5 @@
 using MistakenLab.API.Events;
+using MistakenLab.API.Events.EventArgs.Decontamination;
 using MistakenLab.API.Events.EventArgs.Intercom;
 using MistakenLab.API.Events.EventArgs.Player;
 using MistakenLab.API.Events.EventArgs.Round;
@@ -247,5 +248,20 @@ public class ExampleEvents : EventModule
     public override void OnRestartingRound(RestartingRoundEventArgs ev)
     {
         ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is restarting...");
+    }
+
+    public override void OnDecontaminating(DecontaminatingEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) LCZ Decontamination is starting...");
+    }
+
+    public override void OnDecontaminated(DecontaminatedEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) LCZ Decontamination has begun!");
+    }
+
+    public override void OnDecontaminationAnnouncing(DecontaminationAnnouncingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) LCZ Decontamination announcement (Phase: {ev.Phase}, IsGlobal: {ev.IsGlobal}).");
     }
 }

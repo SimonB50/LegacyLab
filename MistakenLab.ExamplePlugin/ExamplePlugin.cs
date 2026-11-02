@@ -11,6 +11,7 @@ using MistakenLab.API.Features;
 using MistakenLab.API.Features.Wrappers;
 using MistakenLab.API.Loader.Plugin;
 
+using Decontamination = MistakenLab.API.Features.Wrappers.Decontamination;
 using Door = MistakenLab.API.Features.Wrappers.Door;
 using Intercom = MistakenLab.API.Features.Wrappers.Intercom;
 using Round = MistakenLab.API.Features.Wrappers.Round;
@@ -163,6 +164,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Round wrapper methods (start, end, restart, lock, unlock, llock, lunlock, status).",
             usage: new[] { "start/end/restart/lock/unlock/llock/lunlock/status" },
             aliases: new[] { "tround" });
+
+        // Example: Register custom Remote Admin command to test Decontamination wrapper API across all versions.
+        // Usage: TESTDECONT <force|enable|disable|status>
+        Hooks.Register(
+            "TESTDECONT",
+            OnTestDecontCommand,
+            description: "Tests LCZ Decontamination wrapper methods (force, enable, disable, status).",
+            usage: new[] { "force/enable/disable/status" },
+            aliases: new[] { "tdecont" });
     }
 
     /// <inheritdoc />
@@ -1272,6 +1282,33 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
             default:
                 ctx.Reply($"Round Status: IsStarted={Round.IsStarted}, IsEnded={Round.IsEnded}, IsLobby={Round.IsLobby}, Duration={Round.Duration.Minutes:D2}:{Round.Duration.Seconds:D2}, RoundNumber={Round.RoundNumber}, LobbyTime={Round.LobbyTimeRemaining}s, RoundLock={Round.RoundLock}, LobbyLock={Round.LobbyLock}, Kills={Round.Kills}, EscapedD={Round.EscapedClassD}, EscapedSci={Round.EscapedScientists}, SurvivingSCPs={Round.SurvivingSCPs}, Zombies={Round.Zombies}", true);
+                break;
+        }
+    }
+
+    private void OnTestDecontCommand(RaContext ctx)
+    {
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
+        switch (action)
+        {
+            case "force":
+            case "start":
+                Decontamination.ForceDecontamination();
+                ctx.Reply("LCZ Decontamination forced via Decontamination.ForceDecontamination()!", true);
+                break;
+
+            case "enable":
+                Decontamination.Enable();
+                ctx.Reply("LCZ Decontamination enabled via Decontamination.Enable()!", true);
+                break;
+
+            case "disable":
+                Decontamination.Disable();
+                ctx.Reply("LCZ Decontamination disabled via Decontamination.Disable()!", true);
+                break;
+
+            default:
+                ctx.Reply($"Decontamination Status: IsDecontaminating={Decontamination.IsDecontaminating}, IsEnabled={Decontamination.IsEnabled}, ElapsedTime={Decontamination.ElapsedTime:0.#}s, CurrentPhase={Decontamination.CurrentPhase}", true);
                 break;
         }
     }
