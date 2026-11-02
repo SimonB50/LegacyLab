@@ -14,13 +14,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventManager.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
     </list>
@@ -69,61 +63,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0071018415576583" />
-      <entry key="MS500" value="1.5553736876594393" />
-      <entry key="S2" value="2.8710868614538185" />
-      <entry key="S5" value="3.8103687506586046" />
-      <entry key="S10" value="4.320136236488564" />
-      <entry key="S30" value="4.7504840194621885" />
-      <entry key="S60" value="4.879538477407519" />
-      <entry key="M2" value="5.08813333430415" />
-      <entry key="M5" value="6.197194446493152" />
-      <entry key="M10" value="8.861368144194698" />
-      <entry key="M15" value="12.12397275690742" />
-      <entry key="M30" value="22.877493920768675" />
-      <entry key="H1" value="47.64342194290759" />
-      <entry key="H2" value="150.40036983281425" />
-      <entry key="H4" value="495.6862484825807" />
-      <entry key="D1" value="2375.7001660080364" />
-      <entry key="W1" value="3475.8006701855975" />
+      <entry key="MS100" value="1.038223637547503" />
+      <entry key="MS500" value="1.6394342749448172" />
+      <entry key="S2" value="2.938836557344837" />
+      <entry key="S5" value="5.145322494536706" />
+      <entry key="S10" value="7.891426307579017" />
+      <entry key="S30" value="11.805707285195497" />
+      <entry key="S60" value="13.26565412171455" />
+      <entry key="M2" value="14.095242189684797" />
+      <entry key="M5" value="14.628641706414843" />
+      <entry key="M10" value="14.829975687459447" />
+      <entry key="M15" value="15.064046802136591" />
+      <entry key="M30" value="17.795726809461982" />
+      <entry key="H1" value="31.809632571158925" />
+      <entry key="H2" value="104.40379534507464" />
+      <entry key="H4" value="397.19910594198234" />
+      <entry key="D1" value="2289.957742523029" />
+      <entry key="W1" value="3469.3516566638655" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="6.845069708156489E-13" />
-      <entry key="MS500" value="0.003690418128895336" />
-      <entry key="S2" value="0.24647274037676972" />
-      <entry key="S5" value="0.5710939475044334" />
-      <entry key="S10" value="0.7557075806847734" />
-      <entry key="S30" value="0.9108592217506488" />
-      <entry key="S60" value="0.9543894497272319" />
-      <entry key="M2" value="0.9769285796450179" />
-      <entry key="M5" value="0.9907067644482732" />
-      <entry key="M10" value="0.9954159790562387" />
-      <entry key="M15" value="0.998652376008649" />
-      <entry key="M30" value="1.0468129216138866" />
-      <entry key="H1" value="1.5118551357521235" />
-      <entry key="H2" value="5.521108560927493" />
-      <entry key="H4" value="28.237778271347505" />
-      <entry key="D1" value="263.5017407391999" />
-      <entry key="W1" value="444.05735003597357" />
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="1.951900438614082E-163" />
+      <entry key="S30" value="5.800773220947307E-55" />
+      <entry key="S60" value="7.61628073336803E-28" />
+      <entry key="M2" value="2.759760992073051E-14" />
+      <entry key="M5" value="3.770062856766244E-6" />
+      <entry key="M10" value="0.0019418082388804768" />
+      <entry key="M15" value="0.015591293984697042" />
+      <entry key="M30" value="0.13079856679232457" />
+      <entry key="H1" value="0.5344131484586669" />
+      <entry key="H2" value="3.282538014823612" />
+      <entry key="H4" value="21.77320003494548" />
+      <entry key="D1" value="252.32799979350673" />
+      <entry key="W1" value="441.3171155487945" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9863300809110294" />
-      <entry key="MS500" value="1.5490313930832438" />
-      <entry key="S2" value="3.0105416518781003" />
-      <entry key="S5" value="4.267554414533711" />
-      <entry key="S10" value="4.996584562502674" />
-      <entry key="S30" value="5.628380191968977" />
-      <entry key="S60" value="5.816505295695827" />
-      <entry key="M2" value="6.05608865520814" />
-      <entry key="M5" value="7.184204987893966" />
-      <entry key="M10" value="9.85487815340014" />
-      <entry key="M15" value="13.121286929185457" />
-      <entry key="M30" value="23.92317904747533" />
-      <entry key="H1" value="49.15363558399782" />
-      <entry key="H2" value="155.91851666400635" />
-      <entry key="H4" value="523.9177908942928" />
-      <entry key="D1" value="2639.1937224591697" />
-      <entry key="W1" value="3919.8561118991065" />
+      <entry key="MS100" value="0.6312702291248933" />
+      <entry key="MS500" value="1.535515267214355" />
+      <entry key="S2" value="2.909171130757322" />
+      <entry key="S5" value="5.131594768810873" />
+      <entry key="S10" value="7.883484576317566" />
+      <entry key="S30" value="11.802557219871181" />
+      <entry key="S60" value="13.26398576906979" />
+      <entry key="M2" value="14.094381524918074" />
+      <entry key="M5" value="14.628294387097617" />
+      <entry key="M10" value="14.83173706519707" />
+      <entry key="M15" value="15.079499131256222" />
+      <entry key="M30" value="17.92632529003744" />
+      <entry key="H1" value="32.34343586341584" />
+      <entry key="H2" value="107.68455766609453" />
+      <entry key="H4" value="418.9674903047982" />
+      <entry key="D1" value="2542.2779038462286" />
+      <entry key="W1" value="3910.6668754897732" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -236,7 +230,8 @@
     <MESSAGE value="Code cleanup, API is now RAM efficent, no more GC lags" />
     <MESSAGE value="MuteHandler :O" />
     <MESSAGE value="EventManager.cs revision" />
-    <option name="LAST_COMMIT_MESSAGE" value="EventManager.cs revision" />
+    <MESSAGE value="Warhead state, full tracking, Door events" />
+    <option name="LAST_COMMIT_MESSAGE" value="Warhead state, full tracking, Door events" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

@@ -29,6 +29,7 @@ public static class EventManager
         typeof(ServerEvents),
         typeof(PlayerEvents),
         typeof(WarheadEvents),
+        typeof(IntercomEvents),
     };
 
     public static void RegisterHandler(object handler)
@@ -155,13 +156,15 @@ public static class EventManager
             }
 
             string expectedName = method.Name.StartsWith("On") ? method.Name.Substring(2) : method.Name;
-            string nameWithoutWarhead = expectedName.Replace("Warhead", string.Empty);
+            string nameWithoutPrefix = expectedName.Replace("Warhead", string.Empty).Replace("Intercom", string.Empty);
             bool nameMatch = string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Player" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Server" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Warhead" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals("Intercom" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Warhead", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(nameWithoutWarhead, ev.Name, StringComparison.OrdinalIgnoreCase);
+                || string.Equals(expectedName, ev.Name + "Intercom", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(nameWithoutPrefix, ev.Name, StringComparison.OrdinalIgnoreCase);
 
             if (!nameMatch)
             {

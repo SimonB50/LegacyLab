@@ -1,4 +1,5 @@
 using MistakenLab.API.Events;
+using MistakenLab.API.Events.EventArgs.Intercom;
 using MistakenLab.API.Events.EventArgs.Player;
 using MistakenLab.API.Events.EventArgs.Warhead;
 using MistakenLab.API.Features;
@@ -210,5 +211,15 @@ public class ExampleEvents : EventModule
     public override void OnChangingWarheadButton(ChangingWarheadButtonEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is toggling Warhead button/keycard: {ev.CurrentState} -> {ev.NewState}.");
+    }
+
+    public override void OnIntercomSpeaking(IntercomSpeakingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is speaking on the Intercom.");
+    }
+
+    public override void OnIntercomSpeechEnded(IntercomSpeechEndedEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) finished speaking on the Intercom.");
     }
 }

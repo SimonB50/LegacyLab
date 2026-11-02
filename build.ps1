@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Builds every supported SCP: Secret Laboratory version.
 
@@ -154,6 +154,7 @@ Write-Host ''
 foreach ($version in $Versions)
 {
     Write-Host "=== v$version ===" -ForegroundColor Yellow
+    Clear-ProjectCache
 
     $referenceDirectory = Join-Path (Join-Path $repoRoot 'deps') "v$version"
     $referenceAssembly = Join-Path $referenceDirectory 'Assembly-CSharp.dll'

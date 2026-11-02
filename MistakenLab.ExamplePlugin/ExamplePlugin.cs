@@ -12,6 +12,7 @@ using MistakenLab.API.Features.Wrappers;
 using MistakenLab.API.Loader.Plugin;
 
 using Door = MistakenLab.API.Features.Wrappers.Door;
+using Intercom = MistakenLab.API.Features.Wrappers.Intercom;
 using Warhead = MistakenLab.API.Features.Wrappers.Warhead;
 
 namespace MistakenLab.ExamplePlugin;
@@ -143,6 +144,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Warhead wrapper methods (start, stop, detonate, lever, button, status).",
             usage: new[] { "start/stop/detonate/lever/button/status" },
             aliases: new[] { "twarhead" });
+
+        // Example: Register custom Remote Admin command to test Intercom wrapper API across all versions.
+        // Usage: TESTINTERCOM <reset|text <message>|status>
+        Hooks.Register(
+            "TESTINTERCOM",
+            OnTestIntercomCommand,
+            description: "Tests Intercom wrapper methods (reset, text, status).",
+            usage: new[] { "reset/text/status", "[message]" },
+            aliases: new[] { "ticom" });
     }
 
     /// <inheritdoc />
@@ -1183,6 +1193,29 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
             default:
                 ctx.Reply($"Warhead Status: InProgress={Warhead.IsInProgress}, Detonated={Warhead.IsDetonated}, Timer={Warhead.DetonationTimer:0.#}s, Locked={Warhead.IsLocked}, LeverArm={Warhead.IsLeverArm}, KeycardEntered={Warhead.IsKeycardEntered}", true);
+                break;
+        }
+    }
+
+    private void OnTestIntercomCommand(RaContext ctx)
+    {
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
+        switch (action)
+        {
+            case "reset":
+                Intercom.Reset();
+                ctx.Reply("Intercom reset via Intercom.Reset()!", true);
+                break;
+
+            case "text":
+                string newText = string.IsNullOrEmpty(ctx.Reason) ? "MistakenLab Intercom" : ctx.Reason.Trim();
+                Intercom.CustomText = newText;
+                ctx.Reply($"Intercom text set to: '{newText}' via Intercom.CustomText!", true);
+                break;
+
+            default:
+                string speakerInfo = Intercom.Speaker != null ? $"{Intercom.Speaker.Nickname} (ID: {Intercom.Speaker.Id})" : "None";
+                ctx.Reply($"Intercom Status: Speaker={speakerInfo}, IsSpeaking={Intercom.IsSpeaking}, RemainingCooldown={Intercom.RemainingCooldown:0.#}s, SpeechRemainingTime={Intercom.SpeechRemainingTime:0.#}s, CustomText='{Intercom.CustomText}'", true);
                 break;
         }
     }
