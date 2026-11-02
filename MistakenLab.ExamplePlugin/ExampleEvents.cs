@@ -1,6 +1,7 @@
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Intercom;
 using MistakenLab.API.Events.EventArgs.Player;
+using MistakenLab.API.Events.EventArgs.Round;
 using MistakenLab.API.Events.EventArgs.Warhead;
 using MistakenLab.API.Features;
 
@@ -221,5 +222,30 @@ public class ExampleEvents : EventModule
     public override void OnIntercomSpeechEnded(IntercomSpeechEndedEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) finished speaking on the Intercom.");
+    }
+
+    public override void OnRoundStarting(RoundStartingEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is starting...");
+    }
+
+    public override void OnRoundStarted(RoundStartedEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round has started!");
+    }
+
+    public override void OnRoundEnding(RoundEndingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Round is ending! Winning team: {ev.LeadingTeam}.");
+    }
+
+    public override void OnRoundEnded(RoundEndedEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Round has ended! Winning team: {ev.LeadingTeam}, Duration: {ev.Duration.Minutes:D2}:{ev.Duration.Seconds:D2}.");
+    }
+
+    public override void OnRestartingRound(RestartingRoundEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is restarting...");
     }
 }

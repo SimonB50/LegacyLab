@@ -46,6 +46,8 @@ public class Player
 
     public static IEnumerable<Player> List => Dictionary.Values;
 
+    internal static int Count => Dictionary.Count;
+
     #endregion
 
     #region Components
@@ -92,6 +94,12 @@ public class Player
     private PlayerRoleManager _playerRoleManager;
 
     public PlayerRoleManager PlayerRoleManager => _playerRoleManager ?? (_playerRoleManager = GameObject.GetComponent<PlayerRoleManager>());
+#endif
+
+#if !SERVER_IS_5 && !SERVER_IS_6 && !SERVER_IS_7
+    private global::Broadcast _broadcast;
+
+    public global::Broadcast BroadcastComponent => _broadcast ?? (_broadcast = GameObject.GetComponent<global::Broadcast>());
 #endif
 
     #endregion
@@ -236,9 +244,12 @@ public class Player
             if (CharacterClassManager == null || CharacterClassManager.Classes == null)
                 return Team.RIP;
 
-            IEnumerable<Role> roles = CharacterClassManager.Classes.Where(c => c.roleId == CharacterClassManager.CurClass);
-            if (roles.Count() > 0)
-                return roles.First().team;
+            for (int i = 0; i < CharacterClassManager.Classes.Length; i++)
+            {
+                if (CharacterClassManager.Classes[i].roleId == CharacterClassManager.CurClass)
+                    return CharacterClassManager.Classes[i].team;
+            }
+
             return Team.RIP;
 #elif SERVER_IS_10 || SERVER_IS_11
             if (CharacterClassManager?.CurRole == null)
@@ -1014,18 +1025,18 @@ public class Player
         if (Connection == null)
             return;
 
-        GameObject.GetComponent<global::Broadcast>()?.CallTargetAddElement(Connection, message, duration, monospaced);
+        BroadcastComponent?.CallTargetAddElement(Connection, message, duration, monospaced);
 #elif SERVER_IS_9
         if (Connection == null)
             return;
 
-        GameObject.GetComponent<global::Broadcast>()?.TargetAddElement(Connection, message, duration, monospaced);
+        BroadcastComponent?.TargetAddElement(Connection, message, duration, monospaced);
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         if (Connection == null)
             return;
 
         var flags = (global::Broadcast.BroadcastFlags)(monospaced ? 1 : 0);
-        GameObject.GetComponent<global::Broadcast>()?.TargetAddElement(Connection, message, duration, flags);
+        BroadcastComponent?.TargetAddElement(Connection, message, duration, flags);
 #endif
     }
 
@@ -1040,12 +1051,12 @@ public class Player
         if (Connection == null)
             return;
 
-        GameObject.GetComponent<global::Broadcast>()?.CallTargetClearElements(Connection);
+        BroadcastComponent?.CallTargetClearElements(Connection);
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         if (Connection == null)
             return;
 
-        GameObject.GetComponent<global::Broadcast>()?.TargetClearElements(Connection);
+        BroadcastComponent?.TargetClearElements(Connection);
 #endif
     }
 

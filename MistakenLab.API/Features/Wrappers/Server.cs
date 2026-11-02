@@ -13,7 +13,7 @@ public static class Server
 {
     public static IEnumerable<Player> Players => Player.List;
 
-    public static int PlayerCount => Player.List.Count();
+    public static int PlayerCount => Player.Count;
 
     public static void Broadcast(string message, ushort duration = 5, bool monospaced = false)
     {
@@ -72,23 +72,35 @@ public static class Server
     }
 
 #if SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+    private static global::Broadcast cachedBroadcast;
+
     private static global::Broadcast GetBroadcastComponent()
     {
+        if (cachedBroadcast != null)
+            return cachedBroadcast;
+
         if (PlayerManager.localPlayer != null)
         {
             var bc = PlayerManager.localPlayer.GetComponent<global::Broadcast>();
             if (bc != null)
+            {
+                cachedBroadcast = bc;
                 return bc;
+            }
         }
 
         if (QueryProcessor.Localplayer != null)
         {
             var bc = QueryProcessor.Localplayer.GetComponent<global::Broadcast>();
             if (bc != null)
+            {
+                cachedBroadcast = bc;
                 return bc;
+            }
         }
 
-        return Object.FindObjectOfType<global::Broadcast>();
+        cachedBroadcast = Object.FindObjectOfType<global::Broadcast>();
+        return cachedBroadcast;
     }
 #endif
 }

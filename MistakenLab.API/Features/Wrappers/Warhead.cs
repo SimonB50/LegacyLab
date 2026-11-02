@@ -8,6 +8,8 @@ public static class Warhead
     private static bool customIsLocked;
 #endif
 
+    private static AlphaWarheadOutsitePanel cachedOutsitePanel;
+
     public static AlphaWarheadController Controller =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         AlphaWarheadController.host;
@@ -19,7 +21,18 @@ public static class Warhead
 
     public static AlphaWarheadNukesitePanel NukesitePanel => AlphaWarheadOutsitePanel.nukeside;
 
-    public static AlphaWarheadOutsitePanel OutsitePanel => Object.FindObjectOfType<AlphaWarheadOutsitePanel>();
+    public static AlphaWarheadOutsitePanel OutsitePanel
+    {
+        get
+        {
+            if (cachedOutsitePanel == null)
+            {
+                cachedOutsitePanel = Object.FindObjectOfType<AlphaWarheadOutsitePanel>();
+            }
+
+            return cachedOutsitePanel;
+        }
+    }
 
     public static bool IsInProgress =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
@@ -157,5 +170,13 @@ public static class Warhead
     public static void Detonate()
     {
         Controller?.Detonate();
+    }
+
+    internal static void OnWaitingForPlayers()
+    {
+        cachedOutsitePanel = null;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        customIsLocked = false;
+#endif
     }
 }

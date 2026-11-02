@@ -30,7 +30,10 @@ public static class EventManager
         typeof(PlayerEvents),
         typeof(WarheadEvents),
         typeof(IntercomEvents),
+        typeof(RoundEvents),
     };
+
+    private static readonly EventInfo[] AllEvents = EventClasses.SelectMany(x => x.GetEvents()).ToArray();
 
     public static void RegisterHandler(object handler)
     {
@@ -102,14 +105,6 @@ public static class EventManager
         }
         else
         {
-            foreach (Type iface in type.GetInterfaces())
-            {
-                foreach (MethodInfo method in iface.GetMethods())
-                {
-                    yield return method;
-                }
-            }
-
             foreach (MethodInfo method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (method.DeclaringType != typeof(object))
@@ -122,7 +117,7 @@ public static class EventManager
 
     private static void BindEvent(object handler, MethodInfo method, List<BoundEvent> boundList)
     {
-        foreach (EventInfo ev in EventClasses.SelectMany(x => x.GetEvents()))
+        foreach (EventInfo ev in AllEvents)
         {
             Type delegateType = ev.EventHandlerType;
             MethodInfo invoke = delegateType.GetMethod("Invoke");
@@ -156,14 +151,16 @@ public static class EventManager
             }
 
             string expectedName = method.Name.StartsWith("On") ? method.Name.Substring(2) : method.Name;
-            string nameWithoutPrefix = expectedName.Replace("Warhead", string.Empty).Replace("Intercom", string.Empty);
+            string nameWithoutPrefix = expectedName.Replace("Warhead", string.Empty).Replace("Intercom", string.Empty).Replace("Round", string.Empty);
             bool nameMatch = string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Player" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Server" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Warhead" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Intercom" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals("Round" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Warhead", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Intercom", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(expectedName, ev.Name + "Round", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(nameWithoutPrefix, ev.Name, StringComparison.OrdinalIgnoreCase);
 
             if (!nameMatch)

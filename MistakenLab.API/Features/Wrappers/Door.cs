@@ -12,6 +12,8 @@ public class Door : IEquatable<Door>
 {
     private static readonly Dictionary<GameObject, Door> Cache = new();
 
+    private static bool isCachePopulated;
+
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
     public global::Door Base { get; }
 
@@ -126,32 +128,37 @@ public class Door : IEquatable<Door>
     {
         get
         {
-            List<Door> list = new();
+            if (!isCachePopulated)
+            {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
-            foreach (global::Door door in UnityEngine.Object.FindObjectsOfType<global::Door>())
-            {
-                if (door != null)
+                foreach (global::Door door in UnityEngine.Object.FindObjectsOfType<global::Door>())
                 {
-                    Door d = Get(door);
-                    if (d != null)
+                    if (door != null)
                     {
-                        list.Add(d);
+                        Get(door);
                     }
                 }
-            }
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-            foreach (DoorVariant door in UnityEngine.Object.FindObjectsOfType<DoorVariant>())
-            {
-                if (door != null)
+                foreach (DoorVariant door in UnityEngine.Object.FindObjectsOfType<DoorVariant>())
                 {
-                    Door d = Get(door);
-                    if (d != null)
+                    if (door != null)
                     {
-                        list.Add(d);
+                        Get(door);
                     }
                 }
-            }
 #endif
+                isCachePopulated = Cache.Count > 0;
+            }
+
+            List<Door> list = new(Cache.Count);
+            foreach (Door door in Cache.Values)
+            {
+                if (door != null && door.Base != null)
+                {
+                    list.Add(door);
+                }
+            }
+
             return list;
         }
     }
@@ -240,6 +247,7 @@ public class Door : IEquatable<Door>
     public static void ClearCache()
     {
         Cache.Clear();
+        isCachePopulated = false;
     }
 
     public void Open() => this.IsOpen = true;

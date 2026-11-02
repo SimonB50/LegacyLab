@@ -13,6 +13,7 @@ using MistakenLab.API.Loader.Plugin;
 
 using Door = MistakenLab.API.Features.Wrappers.Door;
 using Intercom = MistakenLab.API.Features.Wrappers.Intercom;
+using Round = MistakenLab.API.Features.Wrappers.Round;
 using Warhead = MistakenLab.API.Features.Wrappers.Warhead;
 
 namespace MistakenLab.ExamplePlugin;
@@ -153,6 +154,15 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Intercom wrapper methods (reset, text, status).",
             usage: new[] { "reset/text/status", "[message]" },
             aliases: new[] { "ticom" });
+
+        // Example: Register custom Remote Admin command to test Round wrapper API across all versions.
+        // Usage: TESTROUND <start|end|restart|lock|unlock|llock|lunlock|status>
+        Hooks.Register(
+            "TESTROUND",
+            OnTestRoundCommand,
+            description: "Tests Round wrapper methods (start, end, restart, lock, unlock, llock, lunlock, status).",
+            usage: new[] { "start/end/restart/lock/unlock/llock/lunlock/status" },
+            aliases: new[] { "tround" });
     }
 
     /// <inheritdoc />
@@ -1216,6 +1226,52 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             default:
                 string speakerInfo = Intercom.Speaker != null ? $"{Intercom.Speaker.Nickname} (ID: {Intercom.Speaker.Id})" : "None";
                 ctx.Reply($"Intercom Status: Speaker={speakerInfo}, IsSpeaking={Intercom.IsSpeaking}, RemainingCooldown={Intercom.RemainingCooldown:0.#}s, SpeechRemainingTime={Intercom.SpeechRemainingTime:0.#}s, CustomText='{Intercom.CustomText}'", true);
+                break;
+        }
+    }
+
+    private void OnTestRoundCommand(RaContext ctx)
+    {
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
+        switch (action)
+        {
+            case "start":
+                Round.Start();
+                ctx.Reply("Round forced to start via Round.Start()!", true);
+                break;
+
+            case "end":
+                Round.End();
+                ctx.Reply("Round forced to end via Round.End()!", true);
+                break;
+
+            case "restart":
+                Round.Restart();
+                ctx.Reply("Round restart initiated via Round.Restart()!", true);
+                break;
+
+            case "lock":
+                Round.RoundLock = true;
+                ctx.Reply("RoundLock enabled via Round.RoundLock = true!", true);
+                break;
+
+            case "unlock":
+                Round.RoundLock = false;
+                ctx.Reply("RoundLock disabled via Round.RoundLock = false!", true);
+                break;
+
+            case "llock":
+                Round.LobbyLock = true;
+                ctx.Reply("LobbyLock enabled via Round.LobbyLock = true!", true);
+                break;
+
+            case "lunlock":
+                Round.LobbyLock = false;
+                ctx.Reply("LobbyLock disabled via Round.LobbyLock = false!", true);
+                break;
+
+            default:
+                ctx.Reply($"Round Status: IsStarted={Round.IsStarted}, IsEnded={Round.IsEnded}, IsLobby={Round.IsLobby}, Duration={Round.Duration.Minutes:D2}:{Round.Duration.Seconds:D2}, RoundNumber={Round.RoundNumber}, LobbyTime={Round.LobbyTimeRemaining}s, RoundLock={Round.RoundLock}, LobbyLock={Round.LobbyLock}, Kills={Round.Kills}, EscapedD={Round.EscapedClassD}, EscapedSci={Round.EscapedScientists}, SurvivingSCPs={Round.SurvivingSCPs}, Zombies={Round.Zombies}", true);
                 break;
         }
     }

@@ -27,6 +27,11 @@ public static class StoppingWarheadPatch
             return true;
         }
 
+        if (Features.Wrappers.Warhead.IsLocked)
+        {
+            return false;
+        }
+
         PlayerWrapper player = CurrentDisablerPlayer;
         var ev = new StoppingWarheadEventArgs(player);
         WarheadEvents.OnStopping(ev);
@@ -48,6 +53,13 @@ public static class StoppingWarheadPatch
         {
             return true;
         }
+
+#if SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        if (Features.Wrappers.Warhead.IsLocked)
+        {
+            return false;
+        }
+#endif
 
         PlayerWrapper player = disabler != null ? PlayerWrapper.Get(disabler) : CurrentDisablerPlayer;
         var ev = new StoppingWarheadEventArgs(player);

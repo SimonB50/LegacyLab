@@ -48,6 +48,13 @@ public static class StartingWarheadPatch
             return true;
         }
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        if (Features.Wrappers.Warhead.IsLocked)
+        {
+            return false;
+        }
+#endif
+
         PlayerWrapper player = CurrentTriggerPlayer;
         var ev = new StartingWarheadEventArgs(player, false);
         WarheadEvents.OnStarting(ev);

@@ -24,13 +24,7 @@ public static class ChangingButtonPatch
             return true;
         }
 
-        GameObject panelObj = GameObject.Find("OutsitePanelScript");
-        if (panelObj == null)
-        {
-            return true;
-        }
-
-        AlphaWarheadOutsitePanel panel = panelObj.GetComponentInParent<AlphaWarheadOutsitePanel>();
+        AlphaWarheadOutsitePanel panel = Features.Wrappers.Warhead.OutsitePanel;
         if (panel == null || panel.keycardEntered)
         {
             return true;
