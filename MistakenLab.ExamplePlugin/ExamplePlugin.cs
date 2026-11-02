@@ -11,6 +11,9 @@ using MistakenLab.API.Features;
 using MistakenLab.API.Features.Wrappers;
 using MistakenLab.API.Loader.Plugin;
 
+using Door = MistakenLab.API.Features.Wrappers.Door;
+using Warhead = MistakenLab.API.Features.Wrappers.Warhead;
+
 namespace MistakenLab.ExamplePlugin;
 
 /// <summary>
@@ -122,6 +125,24 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests player muting/unmuting wrapper API (works on all versions including v5/v6).",
             usage: new[] { "%player%", "status/mute/unmute/imute/iunmute", "[temp/persistent]" },
             aliases: new[] { "tmute" });
+
+        // Example: Register custom Remote Admin command to test Door wrapper API across all versions.
+        // Usage: TESTDOORS <open|close|lock|unlock|count>
+        Hooks.Register(
+            "TESTDOORS",
+            OnTestDoorsCommand,
+            description: "Tests Door wrapper methods across the map (open, close, lock, unlock, count).",
+            usage: new[] { "open/close/lock/unlock/count" },
+            aliases: new[] { "tdoors" });
+
+        // Example: Register custom Remote Admin command to test Warhead wrapper API across all versions.
+        // Usage: TESTWARHEAD <start|stop|detonate|lever|button|status>
+        Hooks.Register(
+            "TESTWARHEAD",
+            OnTestWarheadCommand,
+            description: "Tests Warhead wrapper methods (start, stop, detonate, lever, button, status).",
+            usage: new[] { "start/stop/detonate/lever/button/status" },
+            aliases: new[] { "twarhead" });
     }
 
     /// <inheritdoc />
@@ -1070,5 +1091,99 @@ public class ExamplePlugin : Plugin<ExampleConfig>
         }
 
         ctx.Reply(sb.ToString().TrimEnd(), true);
+    }
+
+    private void OnTestDoorsCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.ToLower() : "count";
+        List<Door> doors = Door.List;
+
+        switch (action)
+        {
+            case "open":
+                int opened = 0;
+                foreach (Door d in doors)
+                {
+                    d.Open();
+                    opened++;
+                }
+
+                ctx.Reply($"Opened {opened} doors on the map.", true);
+                break;
+
+            case "close":
+                int closed = 0;
+                foreach (Door d in doors)
+                {
+                    d.Close();
+                    closed++;
+                }
+
+                ctx.Reply($"Closed {closed} doors on the map.", true);
+                break;
+
+            case "lock":
+                int locked = 0;
+                foreach (Door d in doors)
+                {
+                    d.Lock();
+                    locked++;
+                }
+
+                ctx.Reply($"Locked {locked} doors on the map.", true);
+                break;
+
+            case "unlock":
+                int unlocked = 0;
+                foreach (Door d in doors)
+                {
+                    d.Unlock();
+                    unlocked++;
+                }
+
+                ctx.Reply($"Unlocked {unlocked} doors on the map.", true);
+                break;
+
+            default:
+                ctx.Reply($"Found {doors.Count} doors on the map.", true);
+                break;
+        }
+    }
+
+    private void OnTestWarheadCommand(RaContext ctx)
+    {
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
+        switch (action)
+        {
+            case "start":
+                Warhead.Start();
+                ctx.Reply("Warhead countdown started via Warhead.Start()!", true);
+                break;
+
+            case "stop":
+            case "cancel":
+                Warhead.Stop();
+                ctx.Reply("Warhead countdown stopped via Warhead.Stop()!", true);
+                break;
+
+            case "detonate":
+                Warhead.Detonate();
+                ctx.Reply("Warhead detonated via Warhead.Detonate()!", true);
+                break;
+
+            case "lever":
+                Warhead.IsLeverArm = !Warhead.IsLeverArm;
+                ctx.Reply($"Warhead lever toggled via Warhead.IsLeverArm: {Warhead.IsLeverArm}!", true);
+                break;
+
+            case "button":
+                Warhead.IsKeycardEntered = !Warhead.IsKeycardEntered;
+                ctx.Reply($"Warhead keycard button toggled via Warhead.IsKeycardEntered: {Warhead.IsKeycardEntered}!", true);
+                break;
+
+            default:
+                ctx.Reply($"Warhead Status: InProgress={Warhead.IsInProgress}, Detonated={Warhead.IsDetonated}, Timer={Warhead.DetonationTimer:0.#}s, Locked={Warhead.IsLocked}, LeverArm={Warhead.IsLeverArm}, KeycardEntered={Warhead.IsKeycardEntered}", true);
+                break;
+        }
     }
 }

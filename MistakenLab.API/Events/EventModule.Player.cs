@@ -79,4 +79,12 @@ public partial class EventModule
     public virtual void OnPlayerUnmuted(PlayerUnmutedEventArgs ev)
     {
     }
+
+    public virtual void OnInteractingDoor(InteractingDoorEventArgs ev)
+    {
+    }
+
+    public virtual void OnInteractedDoor(InteractedDoorEventArgs ev)
+    {
+    }
 }

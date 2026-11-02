@@ -1,5 +1,6 @@
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Player;
+using MistakenLab.API.Events.EventArgs.Warhead;
 using MistakenLab.API.Features;
 
 namespace MistakenLab.ExamplePlugin;
@@ -155,5 +156,59 @@ public class ExampleEvents : EventModule
         string typeStr = ev.IsIntercom ? "INTERCOM" : "VOICE";
         string issuerStr = ev.Issuer != null ? $"{ev.Issuer.Nickname} (ID: {ev.Issuer.Id})" : "Server";
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} UNMUTED by {issuerStr}.");
+    }
+
+    public override void OnInteractingDoor(InteractingDoorEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is interacting with door '{ev.Door?.Name}' (CanOpen: {ev.CanOpen}).");
+    }
+
+    public override void OnInteractedDoor(InteractedDoorEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} interacted with door '{ev.Door?.Name}' (IsOpen: {ev.IsOpen}).");
+    }
+
+    public override void OnStartingWarhead(StartingWarheadEventArgs ev)
+    {
+        string starter = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : (ev.IsAuto ? "Automatic" : "Server/RA");
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown is starting. Initiator: {starter}.");
+    }
+
+    public override void OnStartedWarhead(StartedWarheadEventArgs ev)
+    {
+        string starter = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : (ev.IsAuto ? "Automatic" : "Server/RA");
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown started. Initiator: {starter}.");
+    }
+
+    public override void OnStoppingWarhead(StoppingWarheadEventArgs ev)
+    {
+        string stopper = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown is being stopped by: {stopper}.");
+    }
+
+    public override void OnStoppedWarhead(StoppedWarheadEventArgs ev)
+    {
+        string stopper = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown was stopped by: {stopper}.");
+    }
+
+    public override void OnDetonatingWarhead(DetonatingWarheadEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Warhead is detonating!");
+    }
+
+    public override void OnDetonatedWarhead(DetonatedWarheadEventArgs ev)
+    {
+        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Warhead has detonated!");
+    }
+
+    public override void OnChangingWarheadLever(ChangingWarheadLeverEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is toggling Warhead lever: {ev.CurrentState} -> {ev.NewState}.");
+    }
+
+    public override void OnChangingWarheadButton(ChangingWarheadButtonEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is toggling Warhead button/keycard: {ev.CurrentState} -> {ev.NewState}.");
     }
 }

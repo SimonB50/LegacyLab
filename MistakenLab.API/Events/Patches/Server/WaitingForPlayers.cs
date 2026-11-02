@@ -56,6 +56,7 @@ public static class WaitingForPlayersPatch
 
         // Cache clear??
         Features.Wrappers.Player.Initialize();
+        Features.Wrappers.Door.ClearCache();
         ServerEvents.OnWaitingForPlayers();
     }
 }

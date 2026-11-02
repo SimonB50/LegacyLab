@@ -44,6 +44,10 @@ public class PlayerEvents
 
     public static event Action<PlayerUnmutedEventArgs> PlayerUnmuted;
 
+    public static event Action<InteractingDoorEventArgs> InteractingDoor;
+
+    public static event Action<InteractedDoorEventArgs> InteractedDoor;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -81,4 +85,8 @@ public class PlayerEvents
     public static void OnPlayerUnmuting(PlayerUnmutingEventArgs ev) => PlayerUnmuting?.Invoke(ev);
 
     public static void OnPlayerUnmuted(PlayerUnmutedEventArgs ev) => PlayerUnmuted?.Invoke(ev);
+
+    public static void OnInteractingDoor(InteractingDoorEventArgs ev) => InteractingDoor?.Invoke(ev);
+
+    public static void OnInteractedDoor(InteractedDoorEventArgs ev) => InteractedDoor?.Invoke(ev);
 }

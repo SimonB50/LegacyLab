@@ -1095,6 +1095,10 @@ public class Player
         return player;
     }
 
+#if !SERVER_IS_5 && !SERVER_IS_6 && !SERVER_IS_7 && !SERVER_IS_8
+    public static Player Get(ReferenceHub hub) => hub != null ? Get(hub.gameObject) : null;
+#endif
+
     public static Player Get(int id)
     {
         if (id <= 0)
