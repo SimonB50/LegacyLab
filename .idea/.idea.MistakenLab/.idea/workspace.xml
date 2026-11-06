@@ -14,15 +14,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Enums/DamageType.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/GodModePatch.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/GodModePatch.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/build.ps1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Round/StartingRound.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Round/StartingRound.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -67,61 +59,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0097525824132938" />
-      <entry key="MS500" value="1.3961174054624845" />
-      <entry key="S2" value="1.7933338431911428" />
-      <entry key="S5" value="1.911553982034267" />
-      <entry key="S10" value="1.9547551315489073" />
-      <entry key="S30" value="2.0038840553275854" />
-      <entry key="S60" value="2.1882686480808036" />
-      <entry key="M2" value="2.622176975995799" />
-      <entry key="M5" value="3.2769280707605226" />
-      <entry key="M10" value="4.430723985530262" />
-      <entry key="M15" value="6.711009957503733" />
-      <entry key="M30" value="16.058536406835195" />
-      <entry key="H1" value="34.85999206256887" />
-      <entry key="H2" value="80.79443029345369" />
-      <entry key="H4" value="277.68215539229686" />
-      <entry key="D1" value="2145.814314662117" />
-      <entry key="W1" value="3507.47925066715" />
+      <entry key="MS100" value="1.2054522203939657E-5" />
+      <entry key="MS500" value="0.1729905071377295" />
+      <entry key="S2" value="1.847205191043397" />
+      <entry key="S5" value="3.285249671615822" />
+      <entry key="S10" value="4.03616492238798" />
+      <entry key="S30" value="4.651049650095319" />
+      <entry key="S60" value="4.831245423715377" />
+      <entry key="M2" value="5.082653238533044" />
+      <entry key="M5" value="6.067710262252969" />
+      <entry key="M10" value="7.553534930479116" />
+      <entry key="M15" value="9.657542865680469" />
+      <entry key="M30" value="18.38931227645993" />
+      <entry key="H1" value="36.83540751951414" />
+      <entry key="H2" value="82.21206176414498" />
+      <entry key="H4" value="276.45815228422657" />
+      <entry key="D1" value="2142.7231856327508" />
+      <entry key="W1" value="3510.5868447488533" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="1.5045175023756233E-178" />
-      <entry key="S30" value="5.31862145860636E-60" />
-      <entry key="S60" value="2.306213662826226E-30" />
-      <entry key="M2" value="1.518622291034285E-15" />
-      <entry key="M5" value="1.1818979674286156E-6" />
-      <entry key="M10" value="0.0010876112818670432" />
-      <entry key="M15" value="0.010633024027558212" />
-      <entry key="M30" value="0.11134432220002534" />
-      <entry key="H1" value="0.4503703952660162" />
-      <entry key="H2" value="1.7813508686546309" />
-      <entry key="H4" value="12.815573333443162" />
-      <entry key="D1" value="228.78040122147138" />
-      <entry key="W1" value="436.6561596275522" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0" />
+      <entry key="S60" value="1.0" />
+      <entry key="M2" value="1.0" />
+      <entry key="M5" value="1.0000003981752612" />
+      <entry key="M10" value="1.0006312782811262" />
+      <entry key="M15" value="1.0073986910249366" />
+      <entry key="M30" value="1.0928789129642202" />
+      <entry key="H1" value="1.4113337631405183" />
+      <entry key="H2" value="2.7024004753788704" />
+      <entry key="H4" value="13.52835846618603" />
+      <entry key="D1" value="228.91776236378595" />
+      <entry key="W1" value="437.42057083236836" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9619933004237726" />
-      <entry key="MS500" value="1.3831791302668146" />
-      <entry key="S2" value="1.789262791135726" />
-      <entry key="S5" value="1.909826152629045" />
-      <entry key="S10" value="1.9538730556846629" />
-      <entry key="S30" value="2.0035774139073412" />
-      <entry key="S60" value="2.1880760061296085" />
-      <entry key="M2" value="2.6220333248707206" />
-      <entry key="M5" value="3.276842572343567" />
-      <entry key="M10" value="4.431730900369666" />
-      <entry key="M15" value="6.721529555100852" />
-      <entry key="M30" value="16.16968049518252" />
-      <entry key="H1" value="35.31007668901548" />
-      <entry key="H2" value="82.57508196572753" />
-      <entry key="H4" value="290.49504498197115" />
-      <entry key="D1" value="2374.587636982373" />
-      <entry key="W1" value="3944.1335376703005" />
+      <entry key="MS100" value="1.1717769967755471E-4" />
+      <entry key="MS500" value="0.33190144675586275" />
+      <entry key="S2" value="2.475842379246022" />
+      <entry key="S5" value="4.114829111385738" />
+      <entry key="S10" value="4.946717108364023" />
+      <entry key="S30" value="5.620223941023109" />
+      <entry key="S60" value="5.815700817499779" />
+      <entry key="M2" value="6.074838789182283" />
+      <entry key="M5" value="7.064551471287978" />
+      <entry key="M10" value="8.552553040752834" />
+      <entry key="M15" value="10.663818115106665" />
+      <entry key="M30" value="19.481501755281837" />
+      <entry key="H1" value="38.246219042558714" />
+      <entry key="H2" value="84.91366340219903" />
+      <entry key="H4" value="289.98382183591383" />
+      <entry key="D1" value="2371.633884900493" />
+      <entry key="W1" value="3948.0055424119314" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -214,7 +206,6 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-    <MESSAGE value="Added auto-patcher" />
     <MESSAGE value="Fixed v8 support and added v9 support" />
     <MESSAGE value="RA v10 Fix" />
     <MESSAGE value="RA v11" />
@@ -239,7 +230,8 @@
     <MESSAGE value="Types hotfix" />
     <MESSAGE value="README.md update" />
     <MESSAGE value="Round Behavior fixes, lobbylock now works as in never versions, roundlock also cancels the actual restart now" />
-    <option name="LAST_COMMIT_MESSAGE" value="Round Behavior fixes, lobbylock now works as in never versions, roundlock also cancels the actual restart now" />
+    <MESSAGE value="Testing more PlayerEvents" />
+    <option name="LAST_COMMIT_MESSAGE" value="Testing more PlayerEvents" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

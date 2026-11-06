@@ -19,11 +19,6 @@ public static class StartingRoundPatch
     [HarmonyPrefix]
     public static bool Prefix()
     {
-        if (Features.Wrappers.Round.LobbyLock)
-        {
-            return false;
-        }
-
         var ev = new RoundStartingEventArgs();
         RoundEvents.OnStarting(ev);
         return ev.IsAllowed;
