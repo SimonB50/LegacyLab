@@ -105,17 +105,24 @@ MistakenLab/
 
 ### Using the `dotnet new` Template (Recommended)
 
-1. **Install the template package** (from local NuGet repository or source):
+1. **Build and pack local packages** (creates `MistakenLab.API.v*` and `MistakenLab.Template` packages in your local repository and registers the `MistakenLab-Local` source):
 ```powershell
-dotnet new install MistakenLab.Template
+.\build.ps1 -Pack
 ```
 
-2. **Create a new plugin project**:
+2. **Install the template**:
+```powershell
+dotnet new install MistakenLab.Template
+# Or install directly from the local source directory without packing:
+# dotnet new install ./MistakenLab.Template
+```
+
+3. **Create a new plugin project**:
 ```powershell
 dotnet new mlplugin -n MyPlugin --Author "YourName" --GameVersion 13
 ```
 
-3. **Build the plugin**:
+4. **Build the plugin**:
 ```powershell
 dotnet build MyPlugin
 ```

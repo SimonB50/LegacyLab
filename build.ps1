@@ -204,32 +204,59 @@ function Invoke-TemplatePack
 
     Write-Host "  MistakenLab.Template" -ForegroundColor Cyan
 
-    $arguments = @(
-        'pack',
-        $NuspecPath,
-        '--output', $OutputPath,
-        '--nologo',
-        '--verbosity', 'minimal'
-    )
+    $templateDir = Split-Path -Parent $NuspecPath
+    $tempProj = Join-Path ([System.IO.Path]::GetTempPath()) "MistakenLab.Template.Pack.$([System.Guid]::NewGuid().ToString('N')).csproj"
 
-    $output = & dotnet @arguments 2>&1
-    $exitCode = $LASTEXITCODE
+    $projContent = @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <NuspecFile>$NuspecPath</NuspecFile>
+    <NuspecBasePath>$templateDir</NuspecBasePath>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoBuild>true</NoBuild>
+    <NoWarn>`$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+</Project>
+"@
+    Set-Content -LiteralPath $tempProj -Value $projContent -Encoding UTF8
 
-    foreach ($line in $output)
+    try
     {
-        Write-Host "    $line"
-    }
+        $arguments = @(
+            'pack',
+            $tempProj,
+            '--output', $OutputPath,
+            '--nologo',
+            '--verbosity', 'minimal'
+        )
 
-    if ($exitCode -eq 0)
-    {
-        Write-Host "    PASS" -ForegroundColor Green
-    }
-    else
-    {
-        Write-Host "    FAIL (exit $exitCode)" -ForegroundColor Red
-    }
+        $output = & dotnet @arguments 2>&1
+        $exitCode = $LASTEXITCODE
 
-    return $exitCode
+        foreach ($line in $output)
+        {
+            Write-Host "    $line"
+        }
+
+        if ($exitCode -eq 0)
+        {
+            Write-Host "    PASS" -ForegroundColor Green
+        }
+        else
+        {
+            Write-Host "    FAIL (exit $exitCode)" -ForegroundColor Red
+        }
+
+        return $exitCode
+    }
+    finally
+    {
+        if (Test-Path -LiteralPath $tempProj)
+        {
+            Remove-Item -LiteralPath $tempProj -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 if (-not $Versions -or $Versions.Count -eq 0)
@@ -257,6 +284,14 @@ if ($Pack)
         New-Item -ItemType Directory -Path $PackageOutput -Force | Out-Null
     }
     Write-Host "  Package Output: $PackageOutput"
+
+    # Ensure local package source is registered so newly packed packages can be consumed immediately
+    $existingSources = & dotnet nuget list source 2>&1
+    if ($existingSources -notmatch [regex]::Escape($PackageOutput))
+    {
+        Write-Host "  Registering local NuGet source 'MistakenLab-Local' -> $PackageOutput" -ForegroundColor Cyan
+        & dotnet nuget add source $PackageOutput --name 'MistakenLab-Local' | Out-Null
+    }
 }
 Write-Host ''
 
