@@ -161,6 +161,74 @@ public class ExampleEvents : EventModule
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) was {typeStr} UNMUTED by {issuerStr}.");
     }
 
+    public override void OnPlayerHurting(PlayerHurtingEventArgs ev)
+    {
+        string attackerStr = ev.Attacker != null ? $"{ev.Attacker.Nickname} (ID: {ev.Attacker.Id})" : "Environment/Server";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is taking {ev.Amount:0.#} damage ({ev.DamageType}) from {attackerStr}.");
+
+        if (ExamplePlugin.BlockHurting)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked {ev.Amount:0.#} damage for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnPlayerHurt(PlayerHurtEventArgs ev)
+    {
+        string attackerStr = ev.Attacker != null ? $"{ev.Attacker.Nickname} (ID: {ev.Attacker.Id})" : "Environment/Server";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) took {ev.Amount:0.#} damage ({ev.DamageType}) from {attackerStr}.");
+    }
+
+    public override void OnPlayerDying(PlayerDyingEventArgs ev)
+    {
+        string attackerStr = ev.Attacker != null ? $"{ev.Attacker.Nickname} (ID: {ev.Attacker.Id})" : "Environment/Server";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is dying ({ev.DamageType}) killed by {attackerStr}.");
+
+        if (ExamplePlugin.BlockDying)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked death for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnPlayerDied(PlayerDiedEventArgs ev)
+    {
+        string attackerStr = ev.Attacker != null ? $"{ev.Attacker.Nickname} (ID: {ev.Attacker.Id})" : "Environment/Server";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) died ({ev.DamageType}) killed by {attackerStr}.");
+    }
+
+    public override void OnPlayerChangingRole(PlayerChangingRoleEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is changing role: {ev.OldRole} -> {ev.NewRole} (Escape: {ev.IsEscaped}, Lite: {ev.IsLite}).");
+
+        if (ExamplePlugin.BlockRoleChange)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked role change ({ev.OldRole} -> {ev.NewRole}) for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnPlayerChangedRole(PlayerChangedRoleEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) changed role: {ev.OldRole} -> {ev.NewRole} (Escape: {ev.IsEscaped}, Lite: {ev.IsLite}).");
+    }
+
+    public override void OnPlayerEscaping(PlayerEscapingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is escaping: {ev.OldRole} -> {ev.NewRole}.");
+
+        if (ExamplePlugin.BlockEscaping)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked escape for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnPlayerEscaped(PlayerEscapedEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) escaped: {ev.OldRole} -> {ev.NewRole}!");
+    }
+
     public override void OnInteractingDoor(InteractingDoorEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is interacting with door '{ev.Door?.Name}' (CanOpen: {ev.CanOpen}).");

@@ -107,6 +107,7 @@ function Invoke-VersionBuild
         '--configuration', $Configuration,
         "--property:MajorVersion=$Version",
         "--property:SolutionDir=$solutionDirectory",
+        '--disable-build-servers',
         '--nologo',
         '--verbosity', 'minimal'
     )

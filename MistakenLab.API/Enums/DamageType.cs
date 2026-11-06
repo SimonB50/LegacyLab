@@ -381,13 +381,67 @@ public class DamageType : IEquatable<DamageType>
         new DamageType(PlayerStatsSystem.DeathTranslations.MarshmallowMan);
 #endif
 
-#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#if SERVER_IS_5 || SERVER_IS_6
+    internal static DamageType FromHitInfo(PlayerStats.HitInfo info)
+    {
+        return !string.IsNullOrEmpty(info.tool) ? new DamageType(info.tool) : None;
+    }
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+    internal static DamageType FromHitInfo(PlayerStats.HitInfo info)
+    {
+        DamageTypes.DamageType dt = info.GetDamageType();
+        return dt != null ? new DamageType(dt) : None;
+    }
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
     public PlayerStatsSystem.DamageHandlerBase ToHandler(float amount, ReferenceHub attacker = null)
     {
         if (attacker != null)
             return new PlayerDamageHandler(attacker, amount, this.Value);
 
         return new PlayerStatsSystem.UniversalDamageHandler(amount, this.Value);
+    }
+
+    internal static DamageType FromHandler(PlayerStatsSystem.DamageHandlerBase handler)
+    {
+        if (handler == null)
+            return None;
+
+        if (handler is PlayerStatsSystem.UniversalDamageHandler universal &&
+            PlayerStatsSystem.DeathTranslations.TranslationsById.TryGetValue(universal.TranslationId, out PlayerStatsSystem.DeathTranslation uDt))
+        {
+            return new DamageType(uDt);
+        }
+
+        if (handler is PlayerStatsSystem.ScpDamageHandler scp &&
+            PlayerStatsSystem.DeathTranslations.TranslationsById.TryGetValue(scp._translationId, out PlayerStatsSystem.DeathTranslation sDt))
+        {
+            return new DamageType(sDt);
+        }
+
+        if (handler is PlayerStatsSystem.FirearmDamageHandler)
+            return BulletWounds;
+        if (handler is PlayerStatsSystem.ExplosionDamageHandler)
+            return Grenade;
+        if (handler is PlayerStatsSystem.MicroHidDamageHandler)
+            return MicroHid;
+        if (handler is PlayerStatsSystem.WarheadDamageHandler)
+            return Nuke;
+        if (handler is PlayerStatsSystem.RecontainmentDamageHandler)
+            return Recontainment;
+        if (handler is PlayerStatsSystem.Scp096DamageHandler)
+            return Scp096;
+#if SERVER_IS_12 || SERVER_IS_13
+        if (handler is PlayerStatsSystem.Scp049DamageHandler)
+            return Scp049;
+        if (handler is PlayerRoles.PlayableScps.Scp939.Scp939DamageHandler)
+            return Scp939;
+#endif
+#if SERVER_IS_13
+        if (handler is PlayerRoles.PlayableScps.Scp3114.Scp3114DamageHandler)
+            return Scp3114Slap;
+#endif
+
+        return None;
     }
 #endif
 

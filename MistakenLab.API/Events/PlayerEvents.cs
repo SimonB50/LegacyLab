@@ -48,6 +48,22 @@ public class PlayerEvents
 
     public static event Action<InteractedDoorEventArgs> InteractedDoor;
 
+    public static event Action<PlayerHurtingEventArgs> PlayerHurting;
+
+    public static event Action<PlayerHurtEventArgs> PlayerHurt;
+
+    public static event Action<PlayerDyingEventArgs> PlayerDying;
+
+    public static event Action<PlayerDiedEventArgs> PlayerDied;
+
+    public static event Action<PlayerChangingRoleEventArgs> PlayerChangingRole;
+
+    public static event Action<PlayerChangedRoleEventArgs> PlayerChangedRole;
+
+    public static event Action<PlayerEscapingEventArgs> PlayerEscaping;
+
+    public static event Action<PlayerEscapedEventArgs> PlayerEscaped;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -89,4 +105,20 @@ public class PlayerEvents
     public static void OnInteractingDoor(InteractingDoorEventArgs ev) => InteractingDoor?.Invoke(ev);
 
     public static void OnInteractedDoor(InteractedDoorEventArgs ev) => InteractedDoor?.Invoke(ev);
+
+    public static void OnPlayerHurting(PlayerHurtingEventArgs ev) => PlayerHurting?.Invoke(ev);
+
+    public static void OnPlayerHurt(PlayerHurtEventArgs ev) => PlayerHurt?.Invoke(ev);
+
+    public static void OnPlayerDying(PlayerDyingEventArgs ev) => PlayerDying?.Invoke(ev);
+
+    public static void OnPlayerDied(PlayerDiedEventArgs ev) => PlayerDied?.Invoke(ev);
+
+    public static void OnPlayerChangingRole(PlayerChangingRoleEventArgs ev) => PlayerChangingRole?.Invoke(ev);
+
+    public static void OnPlayerChangedRole(PlayerChangedRoleEventArgs ev) => PlayerChangedRole?.Invoke(ev);
+
+    public static void OnPlayerEscaping(PlayerEscapingEventArgs ev) => PlayerEscaping?.Invoke(ev);
+
+    public static void OnPlayerEscaped(PlayerEscapedEventArgs ev) => PlayerEscaped?.Invoke(ev);
 }

@@ -87,4 +87,36 @@ public partial class EventModule
     public virtual void OnInteractedDoor(InteractedDoorEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerHurting(PlayerHurtingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerHurt(PlayerHurtEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerDying(PlayerDyingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerDied(PlayerDiedEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerChangingRole(PlayerChangingRoleEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerChangedRole(PlayerChangedRoleEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerEscaping(PlayerEscapingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerEscaped(PlayerEscapedEventArgs ev)
+    {
+    }
 }

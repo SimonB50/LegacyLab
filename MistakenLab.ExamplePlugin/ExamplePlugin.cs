@@ -111,13 +111,13 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             usage: new[] { "%player%", "Hint/BC/Console/Clear", "Message", "Time" },
             aliases: new[] { "playernotify" });
 
-        // Example: Register custom Remote Admin command to test and verify event cancellation (Shooting, Reloading, Using, Throwing).
-        // Usage: EVENTBLOCK <status|shoot|reload|use|throw|all|clear> [on|off]
+        // Example: Register custom Remote Admin command to test and verify event cancellation (Shooting, Reloading, Using, Throwing, Muting, Hurting, Dying, RoleChange, Escaping).
+        // Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|hurt|die|role|escape|all|clear> [on|off]
         Hooks.Register(
             "EVENTBLOCK",
             OnEventBlockCommand,
-            description: "Toggles event cancellation for testing: shoot, reload, use, throw, mute, all, or status.",
-            usage: new[] { "status/shoot/reload/use/throw/mute/all/clear", "[on/off]" },
+            description: "Toggles event cancellation for testing: shoot, reload, use, throw, mute, hurt, die, role, escape, all, or status.",
+            usage: new[] { "status/shoot/reload/use/throw/mute/hurt/die/role/escape/all/clear", "[on/off]" },
             aliases: new[] { "eblock", "testblock" });
 
         // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
@@ -199,6 +199,14 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockThrowing { get; set; }
 
     public static bool BlockMuting { get; set; }
+
+    public static bool BlockHurting { get; set; }
+
+    public static bool BlockDying { get; set; }
+
+    public static bool BlockRoleChange { get; set; }
+
+    public static bool BlockEscaping { get; set; }
 
     /// <summary>
     /// Example handler for intercepting the Remote Admin "GOD" command.
@@ -1026,13 +1034,43 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 ctx.Reply($"[EVENTBLOCK] Block Muting: {(BlockMuting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "hurt":
+            case "hurting":
+            case "damage":
+                BlockHurting = ParseToggle(toggle, BlockHurting);
+                ctx.Reply($"[EVENTBLOCK] Block Hurting: {(BlockHurting ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "die":
+            case "dying":
+            case "death":
+                BlockDying = ParseToggle(toggle, BlockDying);
+                ctx.Reply($"[EVENTBLOCK] Block Dying: {(BlockDying ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "role":
+            case "changingrole":
+                BlockRoleChange = ParseToggle(toggle, BlockRoleChange);
+                ctx.Reply($"[EVENTBLOCK] Block Role Change: {(BlockRoleChange ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "escape":
+            case "escaping":
+                BlockEscaping = ParseToggle(toggle, BlockEscaping);
+                ctx.Reply($"[EVENTBLOCK] Block Escaping: {(BlockEscaping ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
-                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting);
+                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping);
                 BlockShooting = allState;
                 BlockReloading = allState;
                 BlockUsing = allState;
                 BlockThrowing = allState;
                 BlockMuting = allState;
+                BlockHurting = allState;
+                BlockDying = allState;
+                BlockRoleChange = allState;
+                BlockEscaping = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
@@ -1043,6 +1081,10 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockUsing = false;
                 BlockThrowing = false;
                 BlockMuting = false;
+                BlockHurting = false;
+                BlockDying = false;
+                BlockRoleChange = false;
+                BlockEscaping = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -1053,8 +1095,12 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Reloading: {(BlockReloading ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Using Items: {(BlockUsing ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Throwing Items: {(BlockThrowing ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Muting: {(BlockMuting ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|all|clear> [on|off]",
+                    $"  Muting: {(BlockMuting ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Hurting: {(BlockHurting ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Dying: {(BlockDying ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Role Change: {(BlockRoleChange ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Escaping: {(BlockEscaping ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|hurt|die|role|escape|all|clear> [on|off]",
                     true);
                 break;
         }
