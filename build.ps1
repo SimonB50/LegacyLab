@@ -22,11 +22,20 @@
 .PARAMETER SkipExample
     Build only Patcher, API and Bootstrap.
 
+.PARAMETER Pack
+    Pack MistakenLab.API (for each built version) and MistakenLab.Template to local NuGet repo.
+
+.PARAMETER PackageOutput
+    Output folder for generated NuGet packages. Defaults to ~/.nuget/local-packages.
+
 .EXAMPLE
     .\build.ps1
 
 .EXAMPLE
     .\build.ps1 -Configuration Release -Versions 11,12
+
+.EXAMPLE
+    .\build.ps1 -Pack
 #>
 [CmdletBinding()]
 param(
@@ -35,7 +44,11 @@ param(
 
     [int[]]$Versions,
 
-    [switch]$SkipExample
+    [switch]$SkipExample,
+
+    [switch]$Pack,
+
+    [string]$PackageOutput = "$([System.Environment]::GetFolderPath('UserProfile'))\.nuget\local-packages"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,6 +63,8 @@ $patcherProject = Join-Path $repoRoot 'MistakenLab.Patcher\MistakenLab.Patcher.c
 $apiProject = Join-Path $repoRoot 'MistakenLab.API\MistakenLab.API.csproj'
 $bootstrapProject = Join-Path $repoRoot 'MistakenLab.Bootstrap\MistakenLab.Bootstrap.csproj'
 $exampleProject = Join-Path $repoRoot 'MistakenLab.ExamplePlugin\MistakenLab.ExamplePlugin.csproj'
+$templateProject = Join-Path $repoRoot 'MistakenLab.Template\MistakenLab.Template.csproj'
+$templateNuspec = Join-Path $repoRoot 'MistakenLab.Template\MistakenLab.Template.nuspec'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue))
 {
@@ -80,7 +95,7 @@ function Get-SupportedVersions
 
 function Clear-ProjectCache
 {
-    foreach ($projectName in @('MistakenLab.Patcher', 'MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin'))
+    foreach ($projectName in @('MistakenLab.Patcher', 'MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin', 'MistakenLab.Template'))
     {
         $objDirectory = Join-Path (Join-Path $repoRoot $projectName) 'obj'
 
@@ -137,6 +152,86 @@ function Invoke-VersionBuild
     return $exitCode
 }
 
+function Invoke-VersionPack
+{
+    param(
+        [string]$Label,
+        [string]$ProjectPath,
+        [int]$Version,
+        [string]$OutputPath
+    )
+
+    Write-Host "  Pack $Label (v$Version)" -ForegroundColor Cyan
+
+    $arguments = @(
+        'pack',
+        $ProjectPath,
+        '--configuration', $Configuration,
+        "--property:MajorVersion=$Version",
+        "--property:SolutionDir=$solutionDirectory",
+        '--output', $OutputPath,
+        '--disable-build-servers',
+        '--nologo',
+        '--verbosity', 'minimal'
+    )
+
+    $output = & dotnet @arguments 2>&1
+    $exitCode = $LASTEXITCODE
+
+    foreach ($line in $output)
+    {
+        Write-Host "    $line"
+    }
+
+    if ($exitCode -eq 0)
+    {
+        Write-Host "    PASS" -ForegroundColor Green
+    }
+    else
+    {
+        Write-Host "    FAIL (exit $exitCode)" -ForegroundColor Red
+    }
+
+    return $exitCode
+}
+
+function Invoke-TemplatePack
+{
+    param(
+        [string]$NuspecPath,
+        [string]$OutputPath
+    )
+
+    Write-Host "  MistakenLab.Template" -ForegroundColor Cyan
+
+    $arguments = @(
+        'pack',
+        $NuspecPath,
+        '--output', $OutputPath,
+        '--nologo',
+        '--verbosity', 'minimal'
+    )
+
+    $output = & dotnet @arguments 2>&1
+    $exitCode = $LASTEXITCODE
+
+    foreach ($line in $output)
+    {
+        Write-Host "    $line"
+    }
+
+    if ($exitCode -eq 0)
+    {
+        Write-Host "    PASS" -ForegroundColor Green
+    }
+    else
+    {
+        Write-Host "    FAIL (exit $exitCode)" -ForegroundColor Red
+    }
+
+    return $exitCode
+}
+
 if (-not $Versions -or $Versions.Count -eq 0)
 {
     $Versions = Get-SupportedVersions -Path $propsPath
@@ -155,6 +250,14 @@ Write-Host ''
 Write-Host 'MistakenLab multi-version build' -ForegroundColor Yellow
 Write-Host "  Configuration: $Configuration"
 Write-Host "  Versions:      $($Versions -join ', ')"
+if ($Pack)
+{
+    if (-not (Test-Path -LiteralPath $PackageOutput))
+    {
+        New-Item -ItemType Directory -Path $PackageOutput -Force | Out-Null
+    }
+    Write-Host "  Package Output: $PackageOutput"
+}
 Write-Host ''
 
 foreach ($version in $Versions)
@@ -174,6 +277,7 @@ foreach ($version in $Versions)
             API       = 'SKIP'
             Bootstrap = 'SKIP'
             Example   = 'SKIP'
+            Pack      = 'SKIP'
             Missing   = $true
         })
         Write-Host ''
@@ -190,6 +294,7 @@ foreach ($version in $Versions)
             API       = 'SKIP'
             Bootstrap = 'SKIP'
             Example   = 'SKIP'
+            Pack      = 'SKIP'
         })
         Write-Host ''
         continue
@@ -205,9 +310,17 @@ foreach ($version in $Versions)
             API       = 'FAIL'
             Bootstrap = 'SKIP'
             Example   = 'SKIP'
+            Pack      = 'SKIP'
         })
         Write-Host ''
         continue
+    }
+
+    $packStatus = 'SKIP'
+    if ($Pack)
+    {
+        $packExitCode = Invoke-VersionPack -Label 'MistakenLab.API' -ProjectPath $apiProject -Version $version -OutputPath $PackageOutput
+        $packStatus = if ($packExitCode -eq 0) { 'PASS' } else { 'FAIL' }
     }
 
     $exampleStatus = 'SKIP'
@@ -227,13 +340,30 @@ foreach ($version in $Versions)
         API       = 'PASS'
         Bootstrap = $bootstrapStatus
         Example   = $exampleStatus
+        Pack      = $packStatus
     })
 
     Write-Host ''
 }
 
+if ($Pack)
+{
+    Write-Host '=== MistakenLab.Template ===' -ForegroundColor Yellow
+    $templatePackExitCode = Invoke-TemplatePack -NuspecPath $templateNuspec -OutputPath $PackageOutput
+    if ($templatePackExitCode -ne 0)
+    {
+        Write-Host 'Packaging MistakenLab.Template failed.' -ForegroundColor Red
+        exit 1
+    }
+    Write-Host ''
+}
+
 Write-Host '=== Summary ===' -ForegroundColor Yellow
-$summary = $results | Select-Object Version, Patcher, API, Bootstrap, Example
+$summary = if ($Pack) {
+    $results | Select-Object Version, Patcher, API, Bootstrap, Example, Pack
+} else {
+    $results | Select-Object Version, Patcher, API, Bootstrap, Example
+}
 Write-Host (($summary | Format-Table -AutoSize | Out-String).TrimEnd())
 Write-Host ''
 
@@ -242,7 +372,8 @@ $failed = @($results | Where-Object {
     $_.Patcher -ne 'PASS' -or
     $_.API -ne 'PASS' -or
     $_.Bootstrap -ne 'PASS' -or
-    ($_.Example -ne 'PASS' -and $_.Example -ne 'SKIP')
+    ($_.Example -ne 'PASS' -and $_.Example -ne 'SKIP') -or
+    ($Pack -and $_.Pack -ne 'PASS')
 })
 
 if ($failed.Count -gt 0)

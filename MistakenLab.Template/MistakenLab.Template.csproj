@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+
+  <PropertyGroup>
+    <SupportedGameVersions Condition="'$(SupportedGameVersions)' == ''">11;12;13</SupportedGameVersions>
+    <MajorVersion Condition="'$(MajorVersion)' == ''">TARGET_GAME_VERSION</MajorVersion>
+    <MajorVersion Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(MajorVersion)', '^\d+$'))">13</MajorVersion>
+    <BaseIntermediateOutputPath>obj\v$(MajorVersion)\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>obj\v$(MajorVersion)\</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+
+    <RootNamespace>MistakenLab.Template</RootNamespace>
+    <AssemblyName>MistakenLab.Template</AssemblyName>
+
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\v$(MajorVersion)\</OutputPath>
+    <IntermediateOutputPath>obj\v$(MajorVersion)\$(Configuration)\</IntermediateOutputPath>
+    <DefineConstants>$(DefineConstants);SERVER_IS_$(MajorVersion)</DefineConstants>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MajorVersion)' == '5' Or '$(MajorVersion)' == '7'">
+    <TargetFramework>net35</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MajorVersion)' == '6' Or '$(MajorVersion)' == '8' Or '$(MajorVersion)' == '9' Or '$(MajorVersion)' == '10' Or '$(MajorVersion)' == '11'">
+    <TargetFramework>net472</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MajorVersion)' == '12' Or '$(MajorVersion)' == '13'">
+    <TargetFramework>net48</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == ''">
+    <TargetFramework>net48</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MistakenLab.API.v$(MajorVersion)" Version="1.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <Target Name="BuildOtherVersions" AfterTargets="Build" Condition="'$(BuildingOtherVersions)' != 'true' And '$(BuildAllVersions)' != 'false'">
+    <ItemGroup>
+      <OtherVersions Include="$(SupportedGameVersions)" Exclude="$(MajorVersion)" />
+    </ItemGroup>
+
+    <MSBuild Projects="$(MSBuildProjectFile)"
+             Targets="Restore;Build"
+             Properties="MajorVersion=%(OtherVersions.Identity);BuildingOtherVersions=true;BaseIntermediateOutputPath=obj\v%(OtherVersions.Identity)\;MSBuildProjectExtensionsPath=obj\v%(OtherVersions.Identity)\" />
+  </Target>
+
+</Project>

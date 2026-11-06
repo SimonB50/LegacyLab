@@ -12,6 +12,7 @@
 | **`MistakenLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/MistakenLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `MistakenLab.API.dll`, and starts the loader. |
 | **`MistakenLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `MistakenLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`MistakenLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
+| **`MistakenLab.Template`** | `dotnet new` plugin template (`mlplugin`) supporting multi-version compilation against `MistakenLab.API.v{Version}` NuGet packages. |
 
 ---
 
@@ -47,6 +48,9 @@ Use the included PowerShell build script to build `Patcher`, `API`, `ExamplePlug
 
 # Build in Release mode without ExamplePlugin
 .\build.ps1 -Configuration Release -SkipExample
+
+# Build and pack MistakenLab.API packages and MistakenLab.Template to local NuGet repo
+.\build.ps1 -Pack
 ```
 
 > **Note:** `build.ps1` automatically clears `obj/` directories between versions to prevent MSBuild cache collisions when switching between `net35`, `net472`, and `net48`.
@@ -99,7 +103,29 @@ MistakenLab/
 
 ## Creating a Plugin (Quickstart)
 
-Plugins reference `MistakenLab.API.dll` and inherit from `Plugin<TConfig>` (or `Plugin` if no configuration file is needed).
+### Using the `dotnet new` Template (Recommended)
+
+1. **Install the template package** (from local NuGet repository or source):
+```powershell
+dotnet new install MistakenLab.Template
+```
+
+2. **Create a new plugin project**:
+```powershell
+dotnet new mlplugin -n MyPlugin --Author "YourName" --GameVersion 13
+```
+
+3. **Build the plugin**:
+```powershell
+dotnet build MyPlugin
+```
+> The plugin automatically multi-targets all specified `<SupportedGameVersions>` (default: `11;12;13`) and outputs isolated build artifacts to `bin/<Configuration>/v<MajorVersion>/`.
+
+---
+
+### Manual Setup
+
+Plugins reference `MistakenLab.API.dll` (or `MistakenLab.API.v{Version}` NuGet package) and inherit from `Plugin<TConfig>` (or `Plugin` if no configuration file is needed).
 
 ### 1. Define a Configuration Class
 ```csharp

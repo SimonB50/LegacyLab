@@ -7,9 +7,20 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Configurations>Debug;Release;Programs</Configurations>
     <Platforms>AnyCPU</Platforms>
+    <PackageId>MistakenLab.API.v$(MajorVersion)</PackageId>
+    <Title>MistakenLab.API.v$(MajorVersion)</Title>
+    <Description>MistakenLab API for SCP: Secret Laboratory v$(MajorVersion)</Description>
+    <PackageTags>scpsl;mistakenlab;plugin-api</PackageTags>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
   </PropertyGroup>
 
   <Import Project="../MistakenLab.props" />
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\*.dll" Pack="true" PackagePath="deps\" />
+    <None Include="$(MSBuildThisFileDirectory)MistakenLab.API.targets" Pack="true" PackagePath="build\MistakenLab.API.v$(MajorVersion).targets" />
+    <None Include="$(MSBuildThisFileDirectory)MistakenLab.API.targets" Pack="true" PackagePath="buildTransitive\MistakenLab.API.v$(MajorVersion).targets" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="$(HarmonyVersion)" />
