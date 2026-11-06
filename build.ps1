@@ -80,13 +80,18 @@ function Get-SupportedVersions
 
 function Clear-ProjectCache
 {
-    foreach ($projectName in @('MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin'))
+    foreach ($projectName in @('MistakenLab.Patcher', 'MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin'))
     {
         $objDirectory = Join-Path (Join-Path $repoRoot $projectName) 'obj'
 
         if (Test-Path -LiteralPath $objDirectory)
         {
-            Remove-Item -LiteralPath $objDirectory -Recurse -Force
+            Get-ChildItem -LiteralPath $objDirectory -Filter 'v*' -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Get-ChildItem -LiteralPath $objDirectory -Filter 'project.assets.json' -File -ErrorAction SilentlyContinue | ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+            }
         }
     }
 }

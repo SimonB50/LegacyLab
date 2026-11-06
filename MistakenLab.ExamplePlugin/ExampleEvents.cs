@@ -239,6 +239,33 @@ public class ExampleEvents : EventModule
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} interacted with door '{ev.Door?.Name}' (IsOpen: {ev.IsOpen}).");
     }
 
+    public override void OnInteractingElevator(InteractingElevatorEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is interacting with elevator '{ev.Elevator?.Name}' (Status: {ev.Elevator?.Status}).");
+
+        if (ExamplePlugin.BlockElevator)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked elevator interaction for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnInteractedElevator(InteractedElevatorEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} interacted with elevator '{ev.Elevator?.Name}'.");
+    }
+
+    public override void OnTriggeringTesla(TriggeringTeslaEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (Team: {ev.Player?.Team}) is triggering TeslaGate at ({ev.TeslaGate?.PositionX:0.0}, {ev.TeslaGate?.PositionY:0.0}, {ev.TeslaGate?.PositionZ:0.0}).");
+
+        if (ExamplePlugin.BlockTesla)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked TeslaGate trigger for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
     public override void OnStartingWarhead(StartingWarheadEventArgs ev)
     {
         string starter = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : (ev.IsAuto ? "Automatic" : "Server/RA");
@@ -316,6 +343,17 @@ public class ExampleEvents : EventModule
     public override void OnRestartingRound(RestartingRoundEventArgs ev)
     {
         ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is restarting...");
+    }
+
+    public override void OnRespawningTeam(RespawningTeamEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Team is respawning: {ev.Team}.");
+
+        if (ExamplePlugin.BlockRespawn)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked team respawn ({ev.Team}) (EVENTBLOCK active).");
+        }
     }
 
     public override void OnDecontaminating(DecontaminatingEventArgs ev)

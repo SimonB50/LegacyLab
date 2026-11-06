@@ -8,7 +8,7 @@
 
 | Project | Description |
 | :--- | :--- |
-| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, and high-level wrappers (`Player`, `Server`, `Round`, `Warhead`, `Decontamination`, `Intercom`, `Door`, `Item`, `Pickup`). |
+| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`). |
 | **`MistakenLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/MistakenLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `MistakenLab.API.dll`, and starts the loader. |
 | **`MistakenLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `MistakenLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`MistakenLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
@@ -211,7 +211,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
 
 - **`Player`**:
   - **Identity & Info**: `Id`, `UserId`, `Nickname`, `DisplayNickname`, `CustomInfo` (`v9+`), `IpAddress`, `GameObject`, `Connection`, `IsHost`.
-  - **Roles & State**: `RoleType`, `Team`, `IsAlive`, `IsDead`, `IsScp`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
+  - **Roles & State**: `RoleType`, `Team` (`MistakenLab.API.Enums.Team`), `IsAlive`, `IsDead`, `IsScp`, `IsFoundationForces` (`IsMtf`), `IsChaos`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
   - **Health & Combat**: `Health`, `HP`, `MaxHP`, `Heal()`, `Heal(float)`, `SetHP(int)`, `Hurt(float, DamageType, string)`, `Kill(DamageType)`.
   - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `SetRotation(...)`, `SetScale(...)`.
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
@@ -221,29 +221,42 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
   - `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
 - **`Round`**:
-  - `IsStarted`, `IsEnded`, `IsLocked`, `IsLobbyLocked`, `ElapsedTime`.
-  - `Start()`, `ForceStart()`, `Restart()`, `EndRound()`.
+  - `IsStarted`, `IsEnded`, `IsLobby`, `RoundLock`, `LobbyLock`, `Duration`, `LobbyTimeRemaining`, `RoundNumber`, `Kills`, `EscapedClassD`, `EscapedScientists`, `SurvivingSCPs`, `Zombies`.
+  - `Start()`, `Restart()`, `End()`.
+- **`Respawn`**:
+  - `TimeUntilRespawn` (get/set), `NextKnownTeam` (get/set `Team`), `IsSpawning`.
+  - `SpawnMtf()`, `SpawnChaos()`, `Spawn(Team)`.
+- **`Cassie`**:
+  - `IsSpeaking`, `Message(string words, bool makeHold = false, bool makeNoise = true, bool isSubtitles = false)`, `GlitchyMessage(string words, float glitchChance, float jamChance)`, `Clear()`, `CalculateDuration(string words, bool rawNumber = false, float speed = 1f)`.
 - **`Warhead`**:
-  - `IsArmed` (lever status), `IsInProgress`, `IsDetonated`, `IsLocked`, `IsKeycardActivated` (button unlocked), `DetonationTimer`.
+  - `IsLeverArm` (lever status), `IsInProgress`, `IsDetonated`, `IsLocked`, `IsKeycardEntered` (button unlocked), `DetonationTimer`.
   - `Start()`, `Stop()`, `Detonate()`, `Shake()`.
 - **`Decontamination`**:
-  - `IsDecontaminating`, `IsDecontaminated`, `IsDisabled`, `Time`, `ElapsedSeconds`, `RemainingSeconds`, `CurrentPhase`.
-  - `Disable()`, `Enable()`, `ForceDecontaminate()`.
+  - `IsDecontaminating`, `IsEnabled`, `ElapsedTime`, `CurrentPhase`.
+  - `Disable()`, `Enable()`, `ForceDecontamination()`.
 - **`Intercom`**:
-  - `Speaker`, `IsSpeaking`, `RemainingCooldown`, `RemainingSpeechTime`, `MutedPlayers`.
-  - `ResetCooldown()`, `ForceStop()`, `SetMute(Player, bool)`, `IsMuted(Player)`.
+  - `Speaker`, `IsSpeaking`, `RemainingCooldown`, `SpeechRemainingTime`, `CustomText`.
+  - `Reset()`.
 - **`Door`**:
-  - `Door.List`, `Door.Get(...)`, `Name`, `DoorType`, `IsOpen`, `IsLocked`, `IsDestroyed`, `RequiredPermissions`, `Position`, `Rotation`.
-  - `Open()`, `Close()`, `Lock()`, `Unlock()`, `Destroy()`.
+  - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`.
+  - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`.
+- **`Elevator`**:
+  - `Elevator.List`, `Elevator.Get(...)`, `Name`, `Status` (`ElevatorStatus.Up`, `Down`, `Moving`), `IsMoving`, `IsOperative`, `IsLocked`, `Position` (`PositionX`/`Y`/`Z`).
+  - `Use()`, `Lock()`, `Unlock()`.
+- **`TeslaGate`**:
+  - `TeslaGate.List`, `TeslaGate.Get(...)`, `InProgress`, `InactiveTime` (`v11+`), `Position` (`PositionX`/`Y`/`Z`), `Rotation`.
+  - `Trigger(bool isInstant = false)`, `IsPlayerInRange(Player)`.
 - **`Item` & `Pickup`**:
   - `Pickup.List`, `Pickup.Spawn(ItemType, Vector3, Quaternion, ...)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `IsLocked`, `InUse`.
 
 ### Version-Agnostic Smart Enums (`MistakenLab.API.Enums`)
 Because underlying game enums change numeric values or do not exist across all versions (`v5`–`v13`), MistakenLab provides version-independent smart enum classes with value equality (`==`, `!=`, `.Equals`) and parsing helpers:
-- **`RoleType`** (`RoleType.ClassD`, `RoleType.Scp173`, `RoleType.NtfCaptain`, `RoleType.None`, `RoleType.TryParse(...)`, etc.)
+- **`RoleType`** (`RoleType.ClassD`, `RoleType.Scp173`, `RoleType.NtfCaptain`, `RoleType.None`, `RoleType.Team`, `RoleType.TryParse(...)`, etc.)
+- **`Team`** (`Team.SCPs` / `Team.SCP`, `Team.FoundationForces` / `Team.MTF`, `Team.ChaosInsurgency` / `Team.CHI`, `Team.Scientists` / `Team.RSC`, `Team.ClassD` / `Team.CDP`, `Team.Dead` / `Team.RIP`, `Team.OtherAlive` / `Team.Tutorial` / `Team.TUT`, `Team.Flamingos`, `Team.None`, `Team.TryParse(...)`)
 - **`ItemType`** (`ItemType.KeycardO5`, `ItemType.GunE11SR`, `ItemType.Medkit`, `ItemType.SCP500`, etc.)
 - **`DamageType`** (`DamageType.Tesla`, `DamageType.Nuke`, `DamageType.Falldown`, `DamageType.Scp173`, `DamageType.E11StandardRifle`, etc.)
 - **`LeadingTeam`** (`LeadingTeam.FacilityForces`, `LeadingTeam.ChaosInsurgency`, `LeadingTeam.Anomalies`, `LeadingTeam.Draw`)
+- **`ElevatorStatus`** (`ElevatorStatus.Up`, `ElevatorStatus.Down`, `ElevatorStatus.Moving`)
 
 ---
 
@@ -252,8 +265,8 @@ Because underlying game enums change numeric values or do not exist across all v
 | Category | Events |
 | :--- | :--- |
 | **`ServerEvents`** | `WaitingForPlayers` |
-| **`RoundEvents`** | `WaitingForPlayers`, `Starting` *(cancellable)*, `Started`, `Ending` *(cancellable, modifiable `LeadingTeam`)*, `Ended`, `Restarting` |
-| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem` *(cancellable)*, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem` *(cancellable)*, `InteractingDoor` *(cancellable)*, `InteractedDoor` |
+| **`RoundEvents`** | `WaitingForPlayers`, `Starting` *(cancellable)*, `Started`, `Ending` *(cancellable, modifiable `LeadingTeam`)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
+| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem` *(cancellable)*, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem` *(cancellable)*, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)* |
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
@@ -266,14 +279,19 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
-| `TESTPLAYER` | `TESTPLAYER <id> <info\|hp\|heal\|god\|bypass\|noclip\|role\|tp\|tpto\|tpdoor\|scale\|nick\|cinfo\|badge>` | Tests `Player` properties, flags, teleportation, scaling, and roles. |
-| `TESTROUND` | `TESTROUND <info\|start\|forcestart\|restart\|end\|lock\|lobbylock>` | Tests `Round` state and controls. |
-| `TESTWARHEAD` | `TESTWARHEAD <info\|start\|stop\|detonate\|shake\|arm\|lock\|button\|timer>` | Tests `Warhead` countdown, lever, button, and locks. |
-| `TESTDECONT` | `TESTDECONT <info\|force\|disable\|enable\|time>` | Tests `Decontamination` timer, phases, and instant disable/force. |
-| `TESTINTERCOM` | `TESTINTERCOM <info\|reset\|stop\|mute\|unmute>` | Tests `Intercom` speaker state, cooldowns, and mutes. |
-| `TESTDOOR` | `TESTDOOR <list\|info\|open\|close\|lock\|unlock\|destroy> [filter]` | Tests `Door` wrapper queries and actions. |
-| `INV` | `INV <id> <list\|give\|remove\|clear\|current\|has\|count>` | Tests `Player` inventory management and `Item` wrappers. |
-| `PICKUP` | `PICKUP [id] <list\|count\|spawn\|clear\|destroy\|pos\|scale\|ammo\|durability\|mods\|lock>` | Tests `Pickup` spawning, manipulation, attachments, and scaling. |
-| `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute\|block>` | Tests normal and intercom mutes plus mute event cancellation. |
-| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|use\|throw\|mute\|hurt\|die\|role\|escape\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, and item events for testing. |
-| `TEST` | `TEST <id> <hurt\|kill\|heal\|sethp\|maxhp\|role\|bc\|clearbc\|kick\|ban\|server>` | General combat, broadcast, and moderation test command. |
+| `TESTPLAYER` | `TESTPLAYER <id> <info\|scale\|hp\|god\|bypass\|noclip\|role\|badge\|nick> [Value]` | Tests `Player` properties, flags, scaling, and roles. |
+| `TESTROUND` | `TESTROUND <start\|end\|restart\|lock\|unlock\|llock\|lunlock\|status>` | Tests `Round` state, locks, and controls. |
+| `TESTRESPAWN` | `TESTRESPAWN <mtf\|chaos\|time\|status> [seconds]` | Tests `Respawn` wave forcing (`SpawnMtf`, `SpawnChaos`) and timer. |
+| `TESTCASSIE` | `TESTCASSIE <say\|glitch\|clear\|status> [words]` | Tests `Cassie` announcements, glitchy phrases, and queue clearing. |
+| `TESTELEVATOR` | `TESTELEVATOR <use\|lock\|unlock\|status>` | Tests `Elevator` movement, locking, unlocking, and status across the map. |
+| `TESTTESLA` | `TESTTESLA <trigger\|burst\|status>` | Tests `TeslaGate` normal and instant bursts across the map. |
+| `TESTWARHEAD` | `TESTWARHEAD <start\|stop\|detonate\|lever\|button\|status>` | Tests `Warhead` countdown, lever, button, and locks. |
+| `TESTDECONT` | `TESTDECONT <force\|enable\|disable\|status>` | Tests `Decontamination` timer, phases, and instant disable/force. |
+| `TESTINTERCOM` | `TESTINTERCOM <reset\|text\|status> [message]` | Tests `Intercom` speaker state, cooldowns, and custom text. |
+| `TESTDOORS` | `TESTDOORS <open\|close\|lock\|unlock\|count>` | Tests `Door` wrapper queries and actions across the map. |
+| `INV` | `INV <id> <list\|give\|mag\|mods\|clear\|drop\|loadout>` | Tests `Player` inventory management, ammo, attachments, and `Item` wrappers. |
+| `PICKUP` | `PICKUP [id] <count\|spawn\|scale\|clear>` | Tests `Pickup` spawning, clearing, and scaling. |
+| `NOTIFY` / `PBC` | `NOTIFY <Hint\|BC\|Console\|Clear> <Message> <Time>` | Tests global (`NOTIFY`) and per-player (`PBC`) Broadcasts, Hints, and Console messages. |
+| `KILLWITH` / `HURTWITH` | `KILLWITH <id> [DamageType\|CustomReason]` | Tests `Player.Kill` and `Player.Hurt` with `DamageType` or custom reasons. |
+| `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute> [temp\|persistent]` | Tests normal and intercom mutes across all versions. |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, and respawn events for testing. |

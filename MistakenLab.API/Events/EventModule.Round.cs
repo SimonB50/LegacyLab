@@ -23,4 +23,8 @@ public partial class EventModule
     public virtual void OnRestartingRound(RestartingRoundEventArgs ev)
     {
     }
+
+    public virtual void OnRespawningTeam(RespawningTeamEventArgs ev)
+    {
+    }
 }

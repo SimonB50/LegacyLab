@@ -308,6 +308,26 @@ public class RoleType : IEquatable<RoleType>
         new RoleType(RoleTypeId.Overwatch);
 #endif
 
+    public Team Team
+    {
+        get
+        {
+            if (this == Scp173 || this == Scp106 || this == Scp049 || this == Scp079 || this == Scp096 || this == Scp0492 || (this != None && (this == Scp93953 || this == Scp93989)))
+                return Team.SCPs;
+            if (this == ClassD)
+                return Team.ClassD;
+            if (this == Scientist)
+                return Team.Scientists;
+            if ((this != None && this == FacilityGuard) || this == NtfCadet || this == NtfLieutenant || this == NtfCommander || this == NtfScientist)
+                return Team.FoundationForces;
+            if (this == ChaosInsurgency || this == ChaosConscript || this == ChaosRifleman || this == ChaosRepressor || this == ChaosMarauder)
+                return Team.ChaosInsurgency;
+            if (this == Tutorial)
+                return Team.OtherAlive;
+            return Team.Dead;
+        }
+    }
+
     public int ToInt()
     {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8

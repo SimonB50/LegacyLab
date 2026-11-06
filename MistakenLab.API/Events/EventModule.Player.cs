@@ -119,4 +119,16 @@ public partial class EventModule
     public virtual void OnPlayerEscaped(PlayerEscapedEventArgs ev)
     {
     }
+
+    public virtual void OnInteractingElevator(InteractingElevatorEventArgs ev)
+    {
+    }
+
+    public virtual void OnInteractedElevator(InteractedElevatorEventArgs ev)
+    {
+    }
+
+    public virtual void OnTriggeringTesla(TriggeringTeslaEventArgs ev)
+    {
+    }
 }

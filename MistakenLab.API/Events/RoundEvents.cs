@@ -18,6 +18,8 @@ public class RoundEvents
 
     public static event Action<RestartingRoundEventArgs> Restarting;
 
+    public static event Action<RespawningTeamEventArgs> RespawningTeam;
+
     public static void OnWaitingForPlayers() => WaitingForPlayers?.Invoke();
 
     public static void OnStarting(RoundStartingEventArgs ev) => Starting?.Invoke(ev);
@@ -29,4 +31,6 @@ public class RoundEvents
     public static void OnEnded(RoundEndedEventArgs ev) => Ended?.Invoke(ev);
 
     public static void OnRestarting(RestartingRoundEventArgs ev) => Restarting?.Invoke(ev);
+
+    public static void OnRespawningTeam(RespawningTeamEventArgs ev) => RespawningTeam?.Invoke(ev);
 }

@@ -123,6 +123,8 @@ public static class WaitingForPlayersPatch
         // Cache clear??
         Features.Wrappers.Player.Initialize();
         Features.Wrappers.Door.ClearCache();
+        Features.Wrappers.Elevator.ClearCache();
+        Features.Wrappers.TeslaGate.ClearCache();
         Features.Wrappers.Warhead.OnWaitingForPlayers();
         Features.Wrappers.Decontamination.OnWaitingForPlayers();
         Features.Wrappers.Round.OnWaitingForPlayers();

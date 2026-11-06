@@ -13,8 +13,11 @@ using MistakenLab.API.Loader.Plugin;
 
 using Decontamination = MistakenLab.API.Features.Wrappers.Decontamination;
 using Door = MistakenLab.API.Features.Wrappers.Door;
+using Elevator = MistakenLab.API.Features.Wrappers.Elevator;
 using Intercom = MistakenLab.API.Features.Wrappers.Intercom;
+using Respawn = MistakenLab.API.Features.Wrappers.Respawn;
 using Round = MistakenLab.API.Features.Wrappers.Round;
+using TeslaGate = MistakenLab.API.Features.Wrappers.TeslaGate;
 using Warhead = MistakenLab.API.Features.Wrappers.Warhead;
 
 namespace MistakenLab.ExamplePlugin;
@@ -182,6 +185,34 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Player wrapper properties (info, scale, hp, god, bypass, noclip, role, badge, nick).",
             usage: new[] { "%player%", "info/scale/hp/god/bypass/noclip/role/badge/nick", "[Value]" },
             aliases: new[] { "tply" });
+
+        Hooks.Register(
+            "TESTCASSIE",
+            OnTestCassieCommand,
+            description: "Tests Cassie wrapper methods (say, glitch, clear, status).",
+            usage: new[] { "say/glitch/clear/status", "[words]" },
+            aliases: new[] { "tcassie" });
+
+        Hooks.Register(
+            "TESTELEVATOR",
+            OnTestElevatorCommand,
+            description: "Tests Elevator wrapper methods (use, lock, unlock, status).",
+            usage: new[] { "use/lock/unlock/status" },
+            aliases: new[] { "telv", "tlift" });
+
+        Hooks.Register(
+            "TESTTESLA",
+            OnTestTeslaCommand,
+            description: "Tests TeslaGate wrapper methods (trigger, burst, status).",
+            usage: new[] { "trigger/burst/status" },
+            aliases: new[] { "ttesla" });
+
+        Hooks.Register(
+            "TESTRESPAWN",
+            OnTestRespawnCommand,
+            description: "Tests Respawn wrapper methods (mtf, chaos, time, status).",
+            usage: new[] { "mtf/chaos/time/status", "[seconds]" },
+            aliases: new[] { "trespawn" });
     }
 
     /// <inheritdoc />
@@ -207,6 +238,12 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockRoleChange { get; set; }
 
     public static bool BlockEscaping { get; set; }
+
+    public static bool BlockElevator { get; set; }
+
+    public static bool BlockTesla { get; set; }
+
+    public static bool BlockRespawn { get; set; }
 
     /// <summary>
     /// Example handler for intercepting the Remote Admin "GOD" command.
@@ -1060,8 +1097,24 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 ctx.Reply($"[EVENTBLOCK] Block Escaping: {(BlockEscaping ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "elevator":
+            case "lift":
+                BlockElevator = ParseToggle(toggle, BlockElevator);
+                ctx.Reply($"[EVENTBLOCK] Block Elevator: {(BlockElevator ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "tesla":
+                BlockTesla = ParseToggle(toggle, BlockTesla);
+                ctx.Reply($"[EVENTBLOCK] Block Tesla: {(BlockTesla ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "respawn":
+                BlockRespawn = ParseToggle(toggle, BlockRespawn);
+                ctx.Reply($"[EVENTBLOCK] Block Respawn: {(BlockRespawn ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
-                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping);
+                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn);
                 BlockShooting = allState;
                 BlockReloading = allState;
                 BlockUsing = allState;
@@ -1071,6 +1124,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockDying = allState;
                 BlockRoleChange = allState;
                 BlockEscaping = allState;
+                BlockElevator = allState;
+                BlockTesla = allState;
+                BlockRespawn = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
@@ -1085,6 +1141,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockDying = false;
                 BlockRoleChange = false;
                 BlockEscaping = false;
+                BlockElevator = false;
+                BlockTesla = false;
+                BlockRespawn = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -1099,8 +1158,11 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Hurting: {(BlockHurting ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Dying: {(BlockDying ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Role Change: {(BlockRoleChange ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Escaping: {(BlockEscaping ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|hurt|die|role|escape|all|clear> [on|off]",
+                    $"  Escaping: {(BlockEscaping ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Elevator: {(BlockElevator ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Tesla: {(BlockTesla ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Respawn: {(BlockRespawn ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|hurt|die|role|escape|elevator|tesla|respawn|all|clear> [on|off]",
                     true);
                 break;
         }
@@ -1478,10 +1540,145 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             {
                 Player p = ctx.Targets[0];
                 ctx.Reply(
-                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType}, HP={p.Health}/{p.MaxHP}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
+                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
                     true);
                 break;
             }
+        }
+    }
+
+    private void OnTestCassieCommand(RaContext ctx)
+    {
+        string action = ctx.Arguments != null && ctx.Arguments.Length > 1
+            ? ctx.Arguments[1].Trim().ToLowerInvariant()
+            : "status";
+        string words = ctx.Arguments != null && ctx.Arguments.Length > 2
+            ? string.Join(" ", ctx.Arguments, 2, ctx.Arguments.Length - 2).Trim()
+            : "M T F UNIT EPSILON 11 DESIGNATED ALPHA 1 HAS ENTERED THE FACILITY";
+
+        switch (action)
+        {
+            case "say":
+            case "msg":
+                Cassie.Message(words, makeHold: false, makeNoise: true, isSubtitles: true);
+                ctx.Reply($"Sent CASSIE message (est. {Cassie.CalculateDuration(words):0.#}s): \"{words}\"", true);
+                break;
+
+            case "glitch":
+                Cassie.GlitchyMessage(words, 0.25f, 0.15f);
+                ctx.Reply($"Sent glitchy CASSIE message: \"{words}\"", true);
+                break;
+
+            case "clear":
+                Cassie.Clear();
+                ctx.Reply("Cleared CASSIE queue!", true);
+                break;
+
+            default:
+                ctx.Reply($"CASSIE Status: IsSpeaking={Cassie.IsSpeaking}", true);
+                break;
+        }
+    }
+
+    private void OnTestElevatorCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
+        List<Elevator> elevators = Elevator.List;
+
+        switch (action)
+        {
+            case "use":
+                int used = 0;
+                foreach (Elevator el in elevators)
+                {
+                    if (el.Use())
+                        used++;
+                }
+
+                ctx.Reply($"Triggered {used}/{elevators.Count} elevator(s).", true);
+                break;
+
+            case "lock":
+                foreach (Elevator el in elevators)
+                    el.Lock();
+                ctx.Reply($"Locked {elevators.Count} elevator(s).", true);
+                break;
+
+            case "unlock":
+                foreach (Elevator el in elevators)
+                    el.Unlock();
+                ctx.Reply($"Unlocked {elevators.Count} elevator(s).", true);
+                break;
+
+            default:
+                StringBuilder sb = new();
+                sb.AppendLine($"Found {elevators.Count} elevator(s):");
+                foreach (Elevator el in elevators)
+                    sb.AppendLine($"  - {el.Name}: Status={el.Status}, Locked={el.IsLocked}, Operative={el.IsOperative}");
+                ctx.Reply(sb.ToString().TrimEnd(), true);
+                break;
+        }
+    }
+
+    private void OnTestTeslaCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
+        List<TeslaGate> gates = TeslaGate.List;
+
+        switch (action)
+        {
+            case "trigger":
+                foreach (TeslaGate gate in gates)
+                    gate.Trigger(isInstant: false);
+                ctx.Reply($"Triggered {gates.Count} TeslaGate(s).", true);
+                break;
+
+            case "burst":
+            case "instant":
+                foreach (TeslaGate gate in gates)
+                    gate.Trigger(isInstant: true);
+                ctx.Reply($"Instant-bursted {gates.Count} TeslaGate(s).", true);
+                break;
+
+            default:
+                ctx.Reply($"Found {gates.Count} TeslaGate(s) on the map.", true);
+                break;
+        }
+    }
+
+    private void OnTestRespawnCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
+        switch (action)
+        {
+            case "mtf":
+            case "ntf":
+                Respawn.SpawnMtf();
+                ctx.Reply("Forced MTF respawn wave via Respawn.SpawnMtf()!", true);
+                break;
+
+            case "chaos":
+            case "ci":
+                Respawn.SpawnChaos();
+                ctx.Reply("Forced Chaos Insurgency respawn wave via Respawn.SpawnChaos()!", true);
+                break;
+
+            case "time":
+                if (float.TryParse(ctx.Reason, out float seconds))
+                {
+                    Respawn.TimeUntilRespawn = seconds;
+                    ctx.Reply($"Set Respawn.TimeUntilRespawn to {seconds:0.#}s!", true);
+                }
+                else
+                {
+                    ctx.Reply("Usage: TESTRESPAWN time <seconds>", false);
+                }
+
+                break;
+
+            default:
+                ctx.Reply($"Respawn Status: NextKnownTeam={Respawn.NextKnownTeam}, TimeUntilRespawn={Respawn.TimeUntilRespawn:0.#}s, IsSpawning={Respawn.IsSpawning}", true);
+                break;
         }
     }
 }

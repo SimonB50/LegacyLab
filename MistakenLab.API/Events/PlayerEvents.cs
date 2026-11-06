@@ -64,6 +64,12 @@ public class PlayerEvents
 
     public static event Action<PlayerEscapedEventArgs> PlayerEscaped;
 
+    public static event Action<InteractingElevatorEventArgs> InteractingElevator;
+
+    public static event Action<InteractedElevatorEventArgs> InteractedElevator;
+
+    public static event Action<TriggeringTeslaEventArgs> TriggeringTesla;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -121,4 +127,10 @@ public class PlayerEvents
     public static void OnPlayerEscaping(PlayerEscapingEventArgs ev) => PlayerEscaping?.Invoke(ev);
 
     public static void OnPlayerEscaped(PlayerEscapedEventArgs ev) => PlayerEscaped?.Invoke(ev);
+
+    public static void OnInteractingElevator(InteractingElevatorEventArgs ev) => InteractingElevator?.Invoke(ev);
+
+    public static void OnInteractedElevator(InteractedElevatorEventArgs ev) => InteractedElevator?.Invoke(ev);
+
+    public static void OnTriggeringTesla(TriggeringTeslaEventArgs ev) => TriggeringTesla?.Invoke(ev);
 }

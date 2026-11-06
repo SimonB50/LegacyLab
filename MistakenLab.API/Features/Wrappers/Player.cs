@@ -258,35 +258,35 @@ public class Player
 #endif
     }
 
-    public Team Team
+    public Enums.Team Team
     {
         get
         {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             if (CharacterClassManager == null || CharacterClassManager.klasy == null)
-                return Team.RIP;
+                return Enums.Team.Dead;
 
             int cur = CharacterClassManager.curClass;
             if (cur >= 0 && cur < CharacterClassManager.klasy.Length)
-                return CharacterClassManager.klasy[cur].team;
-            return Team.RIP;
+                return new Enums.Team(CharacterClassManager.klasy[cur].team);
+            return Enums.Team.Dead;
 #elif SERVER_IS_9
             if (CharacterClassManager == null || CharacterClassManager.Classes == null)
-                return Team.RIP;
+                return Enums.Team.Dead;
 
             for (int i = 0; i < CharacterClassManager.Classes.Length; i++)
             {
                 if (CharacterClassManager.Classes[i].roleId == CharacterClassManager.CurClass)
-                    return CharacterClassManager.Classes[i].team;
+                    return new Enums.Team(CharacterClassManager.Classes[i].team);
             }
 
-            return Team.RIP;
+            return Enums.Team.Dead;
 #elif SERVER_IS_10 || SERVER_IS_11
             if (CharacterClassManager?.CurRole == null)
-                return Team.RIP;
-            return CharacterClassManager.CurRole.team;
+                return Enums.Team.Dead;
+            return new Enums.Team(CharacterClassManager.CurRole.team);
 #elif SERVER_IS_12 || SERVER_IS_13
-            return PlayerRoleManager?.CurrentRole != null ? PlayerRoleManager.CurrentRole.Team : Team.Dead;
+            return PlayerRoleManager?.CurrentRole != null ? new Enums.Team(PlayerRoleManager.CurrentRole.Team) : Enums.Team.Dead;
 #endif
         }
     }
@@ -324,28 +324,19 @@ public class Player
         }
     }
 
-    public bool IsAlive =>
-#if SERVER_IS_12 || SERVER_IS_13
-        Team != Team.Dead;
-#else
-        Team != Team.RIP;
-#endif
+    public bool IsAlive => Team != Enums.Team.Dead;
 
     public bool IsDead => !IsAlive;
 
-    public bool IsScp =>
-#if SERVER_IS_12 || SERVER_IS_13
-        Team == Team.SCPs;
-#else
-        Team == Team.SCP;
-#endif
+    public bool IsScp => Team == Enums.Team.SCPs;
 
-    public bool IsTutorial =>
-#if SERVER_IS_12 || SERVER_IS_13
-        RoleType == Enums.RoleType.Tutorial;
-#else
-        Team == Team.TUT;
-#endif
+    public bool IsTutorial => RoleType == Enums.RoleType.Tutorial;
+
+    public bool IsFoundationForces => Team == Enums.Team.FoundationForces;
+
+    public bool IsMtf => IsFoundationForces;
+
+    public bool IsChaos => Team == Enums.Team.ChaosInsurgency;
 
     public bool IsHuman => IsAlive && !IsScp && !IsTutorial;
 
