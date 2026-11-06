@@ -26,7 +26,7 @@ public static class EndingRoundPatch
 
 #if SERVER_IS_5
     [HarmonyPrefix]
-    public static bool Prefix()
+    public static bool Prefix(RoundSummary __instance)
     {
         if (!UnityEngine.Networking.NetworkServer.active)
         {
@@ -35,6 +35,7 @@ public static class EndingRoundPatch
 
         if (RoundWrapper.RoundLock)
         {
+            __instance.roundHasEnded = false;
             return false;
         }
 
@@ -44,6 +45,7 @@ public static class EndingRoundPatch
         if (!ev.IsAllowed)
         {
             RoundWrapper.RoundLock = true;
+            __instance.roundHasEnded = false;
             return false;
         }
 
@@ -63,7 +65,7 @@ public static class EndingRoundPatch
     }
 #else
     [HarmonyPrefix]
-    public static bool Prefix(RoundSummary.LeadingTeam leadingTeam)
+    public static bool Prefix(RoundSummary __instance, RoundSummary.LeadingTeam leadingTeam)
     {
 #if SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
         if (!UnityEngine.Networking.NetworkServer.active)
@@ -73,6 +75,7 @@ public static class EndingRoundPatch
 
         if (RoundWrapper.RoundLock)
         {
+            __instance.roundEnded = false;
             return false;
         }
 #else
@@ -89,6 +92,13 @@ public static class EndingRoundPatch
         if (!ev.IsAllowed)
         {
             RoundWrapper.RoundLock = true;
+#if SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+            __instance.roundEnded = false;
+#elif SERVER_IS_11
+            __instance.RoundEnded = false;
+#elif SERVER_IS_10 || SERVER_IS_12 || SERVER_IS_13
+            __instance._roundEnded = false;
+#endif
             return false;
         }
 
@@ -116,3 +126,51 @@ public static class EndingRoundPatch
     }
 #endif
 }
+
+#if SERVER_IS_5
+[HarmonyPatch(typeof(RoundSummary), nameof(RoundSummary.CheckForEnding))]
+public static class RoundLockCheckForEndingPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix()
+    {
+        return !RoundWrapper.RoundLock;
+    }
+
+    [HarmonyPostfix]
+    public static void Postfix(RoundSummary __instance)
+    {
+        if (RoundWrapper.RoundLock)
+        {
+            __instance.roundHasEnded = false;
+            __instance.CancelInvoke("RoundRestart");
+        }
+    }
+}
+
+[HarmonyPatch(typeof(RoundSummary), "RoundRestart")]
+public static class RoundLockRestartPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix()
+    {
+        return !RoundWrapper.RoundLock;
+    }
+}
+#elif SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+[HarmonyPatch(typeof(RoundSummary), "RoundInProgress")]
+public static class RoundLockInProgressPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(ref bool __result)
+    {
+        if (RoundWrapper.RoundLock)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+}
+#endif

@@ -187,6 +187,10 @@ public static class Round
         {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             customLobbyLock = value;
+            if (value && RoundStart.singleton != null && RoundStart.singleton.info != "started")
+            {
+                RoundStart.singleton.Networkinfo = "20";
+            }
 #else
             GameCore.RoundStart.LobbyLock = value;
 #endif
