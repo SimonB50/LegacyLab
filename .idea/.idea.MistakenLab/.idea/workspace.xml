@@ -14,9 +14,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.slnx" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.slnx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/build.ps1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.Bootstrap/MistakenLab.Bootstrap.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Bootstrap/MistakenLab.Bootstrap.csproj" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -202,7 +200,6 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-    <MESSAGE value="RA v10 Fix" />
     <MESSAGE value="RA v11" />
     <MESSAGE value="Slop in DamageType.cs" />
     <MESSAGE value="v13 support" />
@@ -227,7 +224,8 @@
     <MESSAGE value="Round Behavior fixes, lobbylock now works as in never versions, roundlock also cancels the actual restart now" />
     <MESSAGE value="Testing more PlayerEvents" />
     <MESSAGE value="Forcestart bypasses lobbylock now" />
-    <option name="LAST_COMMIT_MESSAGE" value="Forcestart bypasses lobbylock now" />
+    <MESSAGE value="Fix skill issue" />
+    <option name="LAST_COMMIT_MESSAGE" value="Fix skill issue" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
