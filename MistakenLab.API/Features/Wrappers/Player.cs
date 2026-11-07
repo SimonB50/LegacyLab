@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -946,6 +947,15 @@ public class Player
     public void Kick(string reason)
     {
 #if SERVER_IS_12 || SERVER_IS_13
+        Disconnect(reason);
+#else
+        Ban(reason, 0);
+#endif
+    }
+
+    public void Disconnect(string reason)
+    {
+#if SERVER_IS_12 || SERVER_IS_13
         ServerConsole.Disconnect(GameObject, reason);
 #else
         Connection?.Disconnect();
@@ -1492,7 +1502,7 @@ public class Player
 
     #endregion
 
-    public static Player Get(GameObject go)
+    internal static Player Get(GameObject go)
     {
         if (go == null)
             return null;
@@ -1511,7 +1521,7 @@ public class Player
     }
 
 #if !SERVER_IS_5 && !SERVER_IS_6 && !SERVER_IS_7 && !SERVER_IS_8
-    public static Player Get(ReferenceHub hub) => hub != null ? Get(hub.gameObject) : null;
+    internal static Player Get(ReferenceHub hub) => hub != null ? Get(hub.gameObject) : null;
 #endif
 
     public static Player Get(int id)
@@ -1546,6 +1556,7 @@ public class Player
         {
             if (string.Equals(p.UserId, userId, System.StringComparison.OrdinalIgnoreCase))
             {
+                ConsoleLogger.AddLog($"{p.UserId} {userId}");
                 UserIdsCache[userId] = p;
                 return p;
             }
@@ -1554,7 +1565,7 @@ public class Player
         return null;
     }
 
-    public static void Remove(GameObject go)
+    internal static void Remove(GameObject go)
     {
         if (go == null || !Dictionary.TryGetValue(go, out Player player))
             return;
