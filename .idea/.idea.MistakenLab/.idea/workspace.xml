@@ -14,7 +14,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.Bootstrap/MistakenLab.Bootstrap.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Bootstrap/MistakenLab.Bootstrap.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.Patcher/Patcher.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.Patcher/Patcher.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/build.ps1" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -22,7 +25,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="3" />
+    <option name="cachedIndexableFilesCount" value="5" />
   </component>
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
@@ -200,7 +203,6 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-    <MESSAGE value="RA v11" />
     <MESSAGE value="Slop in DamageType.cs" />
     <MESSAGE value="v13 support" />
     <MESSAGE value="RA syntax help" />
@@ -225,7 +227,8 @@
     <MESSAGE value="Testing more PlayerEvents" />
     <MESSAGE value="Forcestart bypasses lobbylock now" />
     <MESSAGE value="Fix skill issue" />
-    <option name="LAST_COMMIT_MESSAGE" value="Fix skill issue" />
+    <MESSAGE value="Fix skill issue v2" />
+    <option name="LAST_COMMIT_MESSAGE" value="Fix skill issue v2" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

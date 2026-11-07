@@ -57,7 +57,7 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [Console]::OutputEncoding
 
 $repoRoot = $PSScriptRoot
-$solutionDirectory = $repoRoot + [System.IO.Path]::DirectorySeparatorChar
+$solutionDirectory = $repoRoot
 $propsPath = Join-Path $repoRoot 'MistakenLab.props'
 $patcherProject = Join-Path $repoRoot 'MistakenLab.Patcher\MistakenLab.Patcher.csproj'
 $apiProject = Join-Path $repoRoot 'MistakenLab.API\MistakenLab.API.csproj'

@@ -14,11 +14,13 @@ internal static class Patcher
 {
     private static void Main(string[] args)
     {
+        bool interactive = args.Length != 1;
+
         try
         {
             string path;
 
-            if (args.Length != 1)
+            if (interactive)
             {
                 Console.WriteLine("Provide the location of Assembly-CSharp.dll:");
 
@@ -33,7 +35,7 @@ internal static class Patcher
 
             if (module is null)
             {
-                Console.WriteLine($"File {path} not found!");
+                Fail($"File {path} not found!", interactive);
                 return;
             }
 
@@ -74,7 +76,7 @@ internal static class Patcher
 
             if (call is null)
             {
-                Console.WriteLine($"Failed to get the \"{call.Name}\" method! Maybe you don't have permission?");
+                Fail("Failed to get the \"Load\" method! Maybe you don't have permission?", interactive);
                 return;
             }
 
@@ -102,10 +104,20 @@ internal static class Patcher
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"An error has occurred while patching: {exception}");
+            Fail($"An error has occurred while patching: {exception}", interactive);
+        }
+    }
+
+    private static void Fail(string message, bool interactive)
+    {
+        Console.WriteLine(message);
+
+        if (interactive)
+        {
+            Console.Read();
         }
 
-        Console.Read();
+        Environment.Exit(1);
     }
 
     private static MethodDef FindMethod(TypeDef type, string methodName)
