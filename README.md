@@ -8,7 +8,7 @@
 
 | Project | Description |
 | :--- | :--- |
-| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
+| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
 | **`MistakenLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/MistakenLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `MistakenLab.API.dll`, and starts the loader. |
 | **`MistakenLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `MistakenLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`MistakenLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
@@ -228,12 +228,13 @@ public class MyEvents : EventModule
 ```
 
 #### Option B: Static Event Subscriptions
-Subscribe directly to `ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, or `IntercomEvents`:
+Subscribe directly to `ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, or `Scp914Events`:
 
 ```csharp
 PlayerEvents.PlayerJoined += OnPlayerJoined;
 WarheadEvents.Starting += OnWarheadStarting;
 DecontaminationEvents.Decontaminating += OnDecontaminating;
+Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
 ```
 
 ---
@@ -271,6 +272,9 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
 - **`Intercom`**:
   - `Speaker`, `IsSpeaking`, `RemainingCooldown`, `SpeechRemainingTime`, `CustomText`.
   - `Reset()`.
+- **`Scp914`**:
+  - `KnobStatus` (`Scp914KnobSetting`: `Rough`, `Coarse`, `OneToOne`, `Fine`, `VeryFine`), `ConfigMode` (`Scp914Mode`: `Dropped`, `Inventory`, `DroppedAndInventory`, `DroppedAndPlayerTeleport`, `Held`, `DroppedAndHeld`), `IsWorking`, `IsLocked`, `RemainingCooldown`, `IntakePosition`, `OutputPosition`, `OutputOffset`, `IntakeChamberSize`, `Room`, `Doors`, `GameObject`.
+  - `Activate()` / `Start()`, `ChangeKnobStatus()`, `OpenDoors()`, `CloseDoors()`, `UpgradeNow()`, `GetPlayersInIntake()`, `GetPlayersInOutput()`, `GetPickupsInIntake()`, `GetPickupsInOutput()`, `TeleportToIntake(Player)`, `TeleportToOutput(Player)`, `GetOutputItemType(ItemType, Scp914KnobSetting)`.
 - **`Door`**:
   - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`, `NetworkIdentity`.
   - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`, `SendFakeState(bool, Player/IEnumerable<Player>)`, `SendFakeLock(bool, Player/IEnumerable<Player>)`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`.
@@ -306,6 +310,8 @@ Because underlying game enums change numeric values or do not exist across all v
 - **`DamageType`** (`DamageType.Tesla`, `DamageType.Nuke`, `DamageType.Falldown`, `DamageType.Scp173`, `DamageType.E11StandardRifle`, etc.)
 - **`LeadingTeam`** (`LeadingTeam.FacilityForces`, `LeadingTeam.ChaosInsurgency`, `LeadingTeam.Anomalies`, `LeadingTeam.Draw`)
 - **`ElevatorStatus`** (`ElevatorStatus.Up`, `ElevatorStatus.Down`, `ElevatorStatus.Moving`)
+- **`Scp914KnobSetting`** (`Scp914KnobSetting.Rough`, `Coarse`, `OneToOne`, `Fine`, `VeryFine`)
+- **`Scp914Mode`** (`Scp914Mode.Dropped`, `Inventory`, `DroppedAndInventory`, `DroppedAndPlayerTeleport`, `Held`, `DroppedAndHeld`)
 
 ---
 
@@ -319,6 +325,7 @@ Because underlying game enums change numeric values or do not exist across all v
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
+| **`Scp914Events`** | `Activating` *(cancellable)*, `Activated`, `ChangingKnobSetting` *(cancellable, modifiable `KnobSetting`)*, `ChangedKnobSetting`, `Upgrading` *(cancellable, modifiable `KnobSetting`, `Mode`, `MoveVector`, `Players`, `Pickups`)*, `UpgradingPickup` *(cancellable, modifiable `OutputType` & `OutputPosition`)*, `UpgradingPlayer` *(cancellable, modifiable `OutputPosition`, `UpgradeInventory`, `HeldOnly`, `KnobSetting`)*, `UpgradingInventoryItem` *(cancellable, modifiable `OutputType`)* |
 
 ---
 
@@ -413,6 +420,7 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 | `TESTWARHEAD` | `TESTWARHEAD <start\|stop\|detonate\|lever\|button\|status>` | Tests `Warhead` countdown, lever, button, and locks. |
 | `TESTDECONT` | `TESTDECONT <force\|enable\|disable\|status>` | Tests `Decontamination` timer, phases, and instant disable/force. |
 | `TESTINTERCOM` | `TESTINTERCOM <reset\|text\|status> [message]` | Tests `Intercom` speaker state, cooldowns, and custom text. |
+| `TEST914` | `TEST914 <status\|start\|knob\|mode\|lock\|unlock\|open\|close\|upgradenow\|tpintake\|tpoutput\|recipe> [arg]` | Tests `Scp914` knob settings, upgrade modes, instant upgrades, door control, chamber teleports, and recipe lookups. |
 | `TESTDOORS` | `TESTDOORS <open\|close\|lock\|unlock\|count>` | Tests `Door` wrapper queries and actions across the map. |
 | `INV` | `INV <id> <list\|give\|mag\|mods\|clear\|drop\|loadout>` | Tests `Player` inventory management, ammo, attachments, and `Item` wrappers. |
 | `PICKUP` | `PICKUP [id] <count\|spawn\|scale\|clear>` | Tests `Pickup` spawning, clearing, and scaling. |
@@ -422,4 +430,4 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
-| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, and respawn events for testing. |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, and SCP-914 events for testing. |

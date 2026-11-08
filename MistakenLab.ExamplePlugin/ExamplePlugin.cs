@@ -236,6 +236,13 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Networking, Desync & Anti-Cheat Telemetry (hide, show, fakeapp, fakenick, fakebadge, fakescale, ghostpickup, fakedoor, ac).",
             usage: new[] { "%player%", "hide/show/fakeapp/fakenick/fakebadge/fakescale/ghostpickup/fakedoor/ac", "[Args]" },
             aliases: new[] { "tnet", "desync" });
+
+        Hooks.Register(
+            "TEST914",
+            OnTest914Command,
+            description: "Tests SCP-914 Manager API (status, start, knob, mode, lock, unlock, open, close, upgradenow, tpintake, tpoutput, recipe).",
+            usage: new[] { "status/start/knob/mode/lock/unlock/open/close/upgradenow/tpintake/tpoutput/recipe", "[Args]" },
+            aliases: new[] { "t914", "scp914" });
     }
 
     /// <inheritdoc />
@@ -271,6 +278,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockPickingUp { get; set; }
 
     public static bool BlockDropping { get; set; }
+
+    public static bool BlockScp914 { get; set; }
 
     public static bool AntiCheatTelemetryEnabled { get; set; } = true;
 
@@ -1154,8 +1163,14 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 ctx.Reply($"[EVENTBLOCK] Block Dropping Items: {(BlockDropping ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "914":
+            case "scp914":
+                BlockScp914 = ParseToggle(toggle, BlockScp914);
+                ctx.Reply($"[EVENTBLOCK] Block SCP-914: {(BlockScp914 ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
-                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn || BlockPickingUp || BlockDropping);
+                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn || BlockPickingUp || BlockDropping || BlockScp914);
                 BlockShooting = allState;
                 BlockReloading = allState;
                 BlockUsing = allState;
@@ -1170,6 +1185,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockRespawn = allState;
                 BlockPickingUp = allState;
                 BlockDropping = allState;
+                BlockScp914 = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
@@ -1189,6 +1205,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockRespawn = false;
                 BlockPickingUp = false;
                 BlockDropping = false;
+                BlockScp914 = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -1208,8 +1225,9 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Escaping: {(BlockEscaping ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Elevator: {(BlockElevator ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Tesla: {(BlockTesla ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Respawn: {(BlockRespawn ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|all|clear> [on|off]",
+                    $"  Respawn: {(BlockRespawn ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  SCP-914: {(BlockScp914 ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|all|clear> [on|off]",
                     true);
                 break;
         }
@@ -2099,6 +2117,187 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             default:
                 ctx.Reply(usage, false);
                 break;
+        }
+    }
+
+    private void OnTest914Command(RaContext ctx)
+    {
+        const string usage =
+            "Usage: TEST914 <status|start|knob [Rough|Coarse|OneToOne|Fine|VeryFine]|mode [Dropped|Inventory|DroppedAndInventory|DroppedAndPlayerTeleport|Held|DroppedAndHeld]|lock|unlock|open|close|upgradenow|tpintake [PlayerId]|tpoutput [PlayerId]|recipe <Item> [Knob]>";
+
+        string sub = ctx.Arguments != null && ctx.Arguments.Length > 1
+            ? ctx.Arguments[1].Trim().ToLowerInvariant()
+            : "status";
+
+        string arg = ctx.Arguments != null && ctx.Arguments.Length > 2
+            ? ctx.Arguments[2].Trim()
+            : string.Empty;
+
+        switch (sub)
+        {
+            case "status":
+            case "info":
+            {
+                List<Player> inPlayers = Scp914.GetPlayersInIntake();
+                List<Pickup> inPickups = Scp914.GetPickupsInIntake();
+                List<Player> outPlayers = Scp914.GetPlayersInOutput();
+                List<Pickup> outPickups = Scp914.GetPickupsInOutput();
+                ctx.Reply(
+                    $"[TEST914 Status]\n" +
+                    $"  KnobStatus: {Scp914.KnobStatus}\n" +
+                    $"  ConfigMode: {Scp914.ConfigMode}\n" +
+                    $"  IsWorking:  {Scp914.IsWorking}\n" +
+                    $"  IsLocked:   {Scp914.IsLocked}\n" +
+                    $"  Intake:     ({Scp914.IntakePositionX:0.1}, {Scp914.IntakePositionY:0.1}, {Scp914.IntakePositionZ:0.1}) | Players: {inPlayers.Count}, Pickups: {inPickups.Count}\n" +
+                    $"  Output:     ({Scp914.OutputPositionX:0.1}, {Scp914.OutputPositionY:0.1}, {Scp914.OutputPositionZ:0.1}) | Players: {outPlayers.Count}, Pickups: {outPickups.Count}",
+                    true);
+                break;
+            }
+
+            case "start":
+            case "activate":
+            case "run":
+            {
+                Scp914.Activate();
+                ctx.Reply($"[TEST914] Activated SCP-914 on setting {Scp914.KnobStatus}!", true);
+                break;
+            }
+
+            case "knob":
+            case "setting":
+            {
+                if (string.IsNullOrEmpty(arg))
+                {
+                    Scp914.ChangeKnobStatus();
+                    ctx.Reply($"[TEST914] Cycled SCP-914 knob to {Scp914.KnobStatus}.", true);
+                }
+                else if (TryParseEnum(arg, out Scp914KnobSetting parsedKnob))
+                {
+                    Scp914.KnobStatus = parsedKnob;
+                    ctx.Reply($"[TEST914] Set SCP-914 knob to {Scp914.KnobStatus}.", true);
+                }
+                else
+                {
+                    ctx.Reply("Invalid knob setting! Valid: Rough, Coarse, OneToOne, Fine, VeryFine (or 0-4).", false);
+                }
+
+                break;
+            }
+
+            case "mode":
+            {
+                if (TryParseEnum(arg, out Scp914Mode parsedMode))
+                {
+                    Scp914.ConfigMode = parsedMode;
+                    ctx.Reply($"[TEST914] Set SCP-914 ConfigMode to {Scp914.ConfigMode}.", true);
+                }
+                else
+                {
+                    ctx.Reply($"Current ConfigMode: {Scp914.ConfigMode}. Valid: Dropped, Inventory, DroppedAndInventory, DroppedAndPlayerTeleport, Held, DroppedAndHeld.", false);
+                }
+
+                break;
+            }
+
+            case "lock":
+                Scp914.IsLocked = true;
+                ctx.Reply("[TEST914] SCP-914 interactions are now LOCKED.", true);
+                break;
+
+            case "unlock":
+                Scp914.IsLocked = false;
+                ctx.Reply("[TEST914] SCP-914 interactions are now UNLOCKED.", true);
+                break;
+
+            case "open":
+                Scp914.OpenDoors();
+                ctx.Reply("[TEST914] Opened SCP-914 chamber doors.", true);
+                break;
+
+            case "close":
+                Scp914.CloseDoors();
+                ctx.Reply("[TEST914] Closed SCP-914 chamber doors.", true);
+                break;
+
+            case "upgradenow":
+            case "instant":
+                Scp914.UpgradeNow();
+                ctx.Reply($"[TEST914] Immediately upgraded all items/players in Intake on setting {Scp914.KnobStatus}!", true);
+                break;
+
+            case "tpintake":
+            case "tpin":
+            {
+                Player target = int.TryParse(arg, out int pid) ? Player.Get(pid) : ctx.Sender;
+                if (target == null)
+                {
+                    ctx.Reply("Specify a valid PlayerId (or run in-game)!", false);
+                    return;
+                }
+
+                Scp914.TeleportToIntake(target);
+                ctx.Reply($"[TEST914] Teleported {target.Nickname} into SCP-914 Intake chamber!", true);
+                break;
+            }
+
+            case "tpoutput":
+            case "tpout":
+            {
+                Player target = int.TryParse(arg, out int pid) ? Player.Get(pid) : ctx.Sender;
+                if (target == null)
+                {
+                    ctx.Reply("Specify a valid PlayerId (or run in-game)!", false);
+                    return;
+                }
+
+                Scp914.TeleportToOutput(target);
+                ctx.Reply($"[TEST914] Teleported {target.Nickname} into SCP-914 Output chamber!", true);
+                break;
+            }
+
+            case "recipe":
+            {
+                if (!ItemType.TryParse(arg, out ItemType inputItem) || inputItem == ItemType.None)
+                {
+                    ctx.Reply("Usage: TEST914 recipe <ItemNameOrId> [KnobSetting]", false);
+                    return;
+                }
+
+                Scp914KnobSetting knob = Scp914.KnobStatus;
+                if (ctx.Arguments != null && ctx.Arguments.Length > 3 &&
+                    TryParseEnum(ctx.Arguments[3].Trim(), out Scp914KnobSetting customKnob))
+                {
+                    knob = customKnob;
+                }
+
+                ItemType outputItem = Scp914.GetOutputItemType(inputItem, knob);
+                ctx.Reply($"[TEST914 Recipe] {inputItem} + {knob} => {outputItem}", true);
+                break;
+            }
+
+            default:
+                ctx.Reply(usage, false);
+                break;
+        }
+    }
+
+    private static bool TryParseEnum<TEnum>(string value, out TEnum result)
+        where TEnum : struct
+    {
+        result = default;
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        try
+        {
+            result = (TEnum)Enum.Parse(typeof(TEnum), value, true);
+            return Enum.IsDefined(typeof(TEnum), result);
+        }
+        catch
+        {
+            return false;
         }
     }
 }

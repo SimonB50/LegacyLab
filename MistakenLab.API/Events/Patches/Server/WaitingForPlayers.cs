@@ -128,6 +128,7 @@ public static class WaitingForPlayersPatch
         Features.Wrappers.Room.ClearCache();
         Features.Wrappers.Warhead.OnWaitingForPlayers();
         Features.Wrappers.Decontamination.OnWaitingForPlayers();
+        Features.Wrappers.Scp914.OnWaitingForPlayers();
         Features.Wrappers.Round.OnWaitingForPlayers();
         ServerEvents.OnWaitingForPlayers();
         RoundEvents.OnWaitingForPlayers();

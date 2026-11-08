@@ -32,6 +32,7 @@ public static class EventManager
         typeof(IntercomEvents),
         typeof(RoundEvents),
         typeof(DecontaminationEvents),
+        typeof(Scp914Events),
     };
 
     private static readonly EventInfo[] AllEvents = EventClasses.SelectMany(x => x.GetEvents()).ToArray();
@@ -156,7 +157,8 @@ public static class EventManager
                 .Replace("Warhead", string.Empty)
                 .Replace("Intercom", string.Empty)
                 .Replace("Round", string.Empty)
-                .Replace("Decontamination", string.Empty);
+                .Replace("Decontamination", string.Empty)
+                .Replace("Scp914", string.Empty);
             bool nameMatch = string.Equals(expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Player" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Server" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
@@ -164,10 +166,12 @@ public static class EventManager
                 || string.Equals("Intercom" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Round" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals("Decontamination" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals("Scp914" + expectedName, ev.Name, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Warhead", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Intercom", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Round", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(expectedName, ev.Name + "Decontamination", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(expectedName, ev.Name + "Scp914", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(nameWithoutPrefix, ev.Name, StringComparison.OrdinalIgnoreCase);
 
             if (!nameMatch)

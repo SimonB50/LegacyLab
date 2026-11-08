@@ -6,6 +6,7 @@ using MistakenLab.API.Events.EventArgs.Decontamination;
 using MistakenLab.API.Events.EventArgs.Intercom;
 using MistakenLab.API.Events.EventArgs.Player;
 using MistakenLab.API.Events.EventArgs.Round;
+using MistakenLab.API.Events.EventArgs.Scp914;
 using MistakenLab.API.Events.EventArgs.Warhead;
 using MistakenLab.API.Features;
 
@@ -404,6 +405,76 @@ public class ExampleEvents : EventModule
     public override void OnDecontaminationAnnouncing(DecontaminationAnnouncingEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) LCZ Decontamination announcement (Phase: {ev.Phase}, IsGlobal: {ev.IsGlobal}).");
+    }
+
+    public override void OnActivatingScp914(ActivatingScp914EventArgs ev)
+    {
+        string activator = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 is being activated by {activator} on setting {ev.KnobSetting}.");
+
+        if (ExamplePlugin.BlockScp914)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked SCP-914 activation by {activator} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnActivatedScp914(ActivatedScp914EventArgs ev)
+    {
+        string activator = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 activated by {activator} on setting {ev.KnobSetting}!");
+    }
+
+    public override void OnChangingKnobSetting(ChangingKnobSettingEventArgs ev)
+    {
+        string changer = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 knob is changing ({changer}): {ev.OldKnobSetting} -> {ev.KnobSetting}.");
+
+        if (ExamplePlugin.BlockScp914)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked SCP-914 knob change by {changer} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnChangedKnobSetting(ChangedKnobSettingEventArgs ev)
+    {
+        string changer = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 knob changed ({changer}): {ev.OldKnobSetting} -> {ev.KnobSetting}.");
+    }
+
+    public override void OnUpgradingScp914(UpgradingScp914EventArgs ev)
+    {
+        ConsoleLogger.Info(
+            $"[ExamplePlugin] (EventModule) SCP-914 is upgrading intake batch: " +
+            $"Players={ev.Players?.Count ?? 0}, Pickups={ev.Pickups?.Count ?? 0}, Knob={ev.KnobSetting}, Mode={ev.Mode}.");
+
+        if (ExamplePlugin.BlockScp914)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn("[ExamplePlugin] Blocked SCP-914 batch upgrade (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnUpgradingPickup(UpgradingPickupEventArgs ev)
+    {
+        ConsoleLogger.Info(
+            $"[ExamplePlugin] (EventModule) SCP-914 upgrading pickup #{ev.Pickup?.Serial}: " +
+            $"{ev.Pickup?.Type} -> {ev.OutputItemType} (Knob: {ev.KnobSetting}).");
+    }
+
+    public override void OnUpgradingPlayer(UpgradingPlayerEventArgs ev)
+    {
+        ConsoleLogger.Info(
+            $"[ExamplePlugin] (EventModule) SCP-914 processing player {ev.Player?.Nickname} (ID: {ev.Player?.Id}): " +
+            $"UpgradeItems={ev.UpgradeItems}, HeldOnly={ev.HeldOnly}, Knob={ev.KnobSetting}.");
+    }
+
+    public override void OnUpgradingInventoryItem(UpgradingInventoryItemEventArgs ev)
+    {
+        ConsoleLogger.Info(
+            $"[ExamplePlugin] (EventModule) SCP-914 upgrading inventory item of {ev.Player?.Nickname}: " +
+            $"{ev.Item?.Type} -> {ev.OutputItemType} (Knob: {ev.KnobSetting}).");
     }
 
     public override void OnSyncingPosition(SyncingPositionEventArgs ev)
