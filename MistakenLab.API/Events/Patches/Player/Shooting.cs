@@ -30,7 +30,8 @@ public class ShootingPatch
             return true;
 
         var targetPlayer = target != null ? Features.Wrappers.Player.Get(target) : null;
-        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
+        Vector3 dir = hit_point != Vector3.zero ? (hit_point - hit_start) : (player.Rotation * Vector3.forward);
+        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer, hit_start, hit_point, dir, hitboxid);
         PlayerEvents.OnPlayerShooting(ev);
 
         if (!ev.IsAllowed)
@@ -61,7 +62,9 @@ public class ShootingPatch
             return true;
 
         var targetPlayer = target != null ? Features.Wrappers.Player.Get(target) : null;
-        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
+        Vector3 sourcePos = player.Position;
+        Vector3 targetPos = targetPlayer != null ? targetPlayer.Position : Vector3.zero;
+        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer, sourcePos, targetPos, dir, hitboxType);
         PlayerEvents.OnPlayerShooting(ev);
 
         if (!ev.IsAllowed)
@@ -92,7 +95,7 @@ public class ShootingPatch
             return true;
 
         var targetPlayer = target != null ? Features.Wrappers.Player.Get(target) : null;
-        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
+        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer, sourcePos, targetPos, dir, hitboxType);
         PlayerEvents.OnPlayerShooting(ev);
 
         if (!ev.IsAllowed)
@@ -123,7 +126,7 @@ public class ShootingPatch
             return true;
 
         var targetPlayer = target != null ? Features.Wrappers.Player.Get(target) : null;
-        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
+        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer, sourcePos, targetPos, dir, hitboxType.ToString());
         PlayerEvents.OnPlayerShooting(ev);
 
         if (!ev.IsAllowed)
@@ -159,7 +162,17 @@ public class ShootingPatch
             targetPlayer = Features.Wrappers.Player.Get(targetHub.gameObject);
         }
 
-        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer);
+#if SERVER_IS_11
+        Vector3 sourcePos = msg.ShooterPosition;
+        Vector3 targetPos = msg.TargetPosition;
+        Vector3 dir = Quaternion.Euler(msg.ShooterCameraRotation, msg.ShooterCharacterRotation, 0f) * Vector3.forward;
+#else
+        Vector3 sourcePos = msg.ShooterPosition.Position;
+        Vector3 targetPos = msg.TargetPosition.Position;
+        Vector3 dir = msg.ShooterCameraRotation * Vector3.forward;
+#endif
+
+        var ev = new PlayerShootingEventArgs(player, player.CurrentItem, targetPlayer, sourcePos, targetPos, dir);
         PlayerEvents.OnPlayerShooting(ev);
 
         if (!ev.IsAllowed)

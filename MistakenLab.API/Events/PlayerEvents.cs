@@ -70,6 +70,14 @@ public class PlayerEvents
 
     public static event Action<TriggeringTeslaEventArgs> TriggeringTesla;
 
+    public static event Action<TransmittingPositionEventArgs> TransmittingPosition;
+
+    public static event Action<SyncingPositionEventArgs> SyncingPosition;
+
+    internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
+
+    internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
+
     public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
 
     public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
@@ -133,4 +141,8 @@ public class PlayerEvents
     public static void OnInteractedElevator(InteractedElevatorEventArgs ev) => InteractedElevator?.Invoke(ev);
 
     public static void OnTriggeringTesla(TriggeringTeslaEventArgs ev) => TriggeringTesla?.Invoke(ev);
+
+    public static void OnTransmittingPosition(TransmittingPositionEventArgs ev) => TransmittingPosition?.Invoke(ev);
+
+    public static void OnSyncingPosition(SyncingPositionEventArgs ev) => SyncingPosition?.Invoke(ev);
 }

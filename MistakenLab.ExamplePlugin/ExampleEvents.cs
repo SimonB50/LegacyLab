@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 using MistakenLab.API.Events;
 using MistakenLab.API.Events.EventArgs.Decontamination;
 using MistakenLab.API.Events.EventArgs.Intercom;
@@ -10,8 +13,11 @@ namespace MistakenLab.ExamplePlugin;
 
 public class ExampleEvents : EventModule
 {
+    private static readonly Dictionary<int, int> SpinbotStreakByPlayerId = new();
+
     public override void OnWaitingForPlayers()
     {
+        SpinbotStreakByPlayerId.Clear();
         ConsoleLogger.Info("[ExamplePlugin] (EventModule) Waiting for players...");
     }
 
@@ -57,7 +63,26 @@ public class ExampleEvents : EventModule
     public override void OnPlayerShooting(PlayerShootingEventArgs ev)
     {
         string targetInfo = ev.Target != null ? $"{ev.Target.Nickname} (ID: {ev.Target.Id})" : "environment/wall";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Shooter?.Nickname} is shooting {ev.WeaponType} at {targetInfo}.");
+        ConsoleLogger.Info(
+            $"[ExamplePlugin] (EventModule) Player {ev.Shooter?.Nickname} is shooting {ev.WeaponType} at {targetInfo} " +
+            $"[Dist={ev.Distance:0.0}m, Angle={ev.AngleToTarget:0.0}deg, PosDesync={ev.ClaimedPositionDesync:0.00}m, Hitbox='{ev.Hitbox}'].");
+
+        if (ExamplePlugin.AntiCheatTelemetryEnabled && ev.Shooter != null)
+        {
+            if (ev.Target != null && ev.Distance > 2.5f && ev.AngleToTarget > 35f)
+            {
+                ConsoleLogger.Warn(
+                    $"[AntiCheat-Telemetry] Suspicious SilentAim / FOV violation by {ev.Shooter.Nickname} (ID: {ev.Shooter.Id}): " +
+                    $"Hit {ev.Target.Nickname} at {ev.AngleToTarget:0.0}deg off-crosshair (Dist: {ev.Distance:0.0}m)!");
+            }
+
+            if (ev.ClaimedPositionDesync > 4.5f)
+            {
+                ConsoleLogger.Warn(
+                    $"[AntiCheat-Telemetry] Suspicious Shot Position Spoof / Backtrack by {ev.Shooter.Nickname} (ID: {ev.Shooter.Id}): " +
+                    $"Claimed source pos is {ev.ClaimedPositionDesync:0.00}m away from server pos!");
+            }
+        }
 
         if (ExamplePlugin.BlockShooting)
         {
@@ -369,5 +394,36 @@ public class ExampleEvents : EventModule
     public override void OnDecontaminationAnnouncing(DecontaminationAnnouncingEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) LCZ Decontamination announcement (Phase: {ev.Phase}, IsGlobal: {ev.IsGlobal}).");
+    }
+
+    public override void OnSyncingPosition(SyncingPositionEventArgs ev)
+    {
+        if (!ExamplePlugin.AntiCheatTelemetryEnabled || ev.Player == null || !ev.Player.IsAlive)
+            return;
+
+        if (Math.Abs(ev.Pitch) > 89.5f)
+        {
+            ConsoleLogger.Warn(
+                $"[AntiCheat-Telemetry] Illegal Pitch / Anti-Aim detected on {ev.Player.Nickname} (ID: {ev.Player.Id}): Pitch={ev.Pitch:0.0}deg!");
+        }
+
+        int playerId = ev.Player.Id;
+        if (ev.DeltaYaw > 120f && ev.HorizontalDistance > 0.01f)
+        {
+            SpinbotStreakByPlayerId.TryGetValue(playerId, out int streak);
+            streak++;
+            SpinbotStreakByPlayerId[playerId] = streak;
+
+            if (streak >= 12 && streak % 12 == 0)
+            {
+                ConsoleLogger.Warn(
+                    $"[AntiCheat-Telemetry] Suspicious Spinbot / High Angular Velocity on {ev.Player.Nickname} (ID: {playerId}): " +
+                    $"DeltaYaw={ev.DeltaYaw:0.0}deg/tick for {streak} consecutive movement ticks!");
+            }
+        }
+        else if (ev.DeltaYaw < 45f && SpinbotStreakByPlayerId.ContainsKey(playerId))
+        {
+            SpinbotStreakByPlayerId[playerId] = 0;
+        }
     }
 }

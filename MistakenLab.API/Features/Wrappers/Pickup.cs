@@ -42,6 +42,8 @@ public class Pickup : IEquatable<Pickup>
 
     public GameObject GameObject => Base != null ? Base.gameObject : null;
 
+    public NetworkIdentity NetworkIdentity => Base != null ? Base.GetComponent<NetworkIdentity>() : null;
+
     public int Serial =>
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
         Base != null ? Base.GetInstanceID() : 0;
@@ -972,6 +974,79 @@ public class Pickup : IEquatable<Pickup>
         Base.DestroySelf();
 #endif
         return true;
+    }
+
+    public void HideFrom(Player receiver) => NetworkHelper.SendDestroyMessage(NetworkIdentity, receiver);
+
+    public void HideFrom(IEnumerable<Player> receivers) => NetworkHelper.SendDestroyMessage(NetworkIdentity, receivers);
+
+    public void HideFromAll() => NetworkHelper.SendDestroyMessage(NetworkIdentity, Player.List);
+
+    public void ShowTo(Player receiver) => NetworkHelper.SendSpawnMessage(NetworkIdentity, receiver);
+
+    public void ShowTo(IEnumerable<Player> receivers) => NetworkHelper.SendSpawnMessage(NetworkIdentity, receivers);
+
+    public void ShowToAll() => NetworkHelper.SendSpawnMessage(NetworkIdentity, Player.List);
+
+    public static Pickup SpawnFor(Enums.ItemType itemType, Player receiver, float? durability = null)
+    {
+        if (receiver?.GameObject == null)
+            return null;
+
+        Pickup pickup = CreateAndSpawn(itemType, receiver, durability);
+        if (pickup != null)
+        {
+            foreach (Player p in Player.List)
+            {
+                if (p != null && p != receiver)
+                    pickup.HideFrom(p);
+            }
+        }
+
+        return pickup;
+    }
+
+    public static Pickup SpawnFor(Enums.ItemType itemType, Player receiver, Vector3 position, Quaternion? rotation = null, float? durability = null, Vector3? scale = null)
+    {
+        if (receiver == null)
+            return null;
+
+        Pickup pickup = CreateAndSpawn(itemType, position, rotation, durability, scale);
+        if (pickup != null)
+        {
+            foreach (Player p in Player.List)
+            {
+                if (p != null && p != receiver)
+                    pickup.HideFrom(p);
+            }
+        }
+
+        return pickup;
+    }
+
+    public static Pickup SpawnFor(Enums.ItemType itemType, IEnumerable<Player> receivers, Vector3 position, Quaternion? rotation = null, float? durability = null, Vector3? scale = null)
+    {
+        if (receivers == null)
+            return null;
+
+        HashSet<int> allowedIds = new();
+        foreach (Player r in receivers)
+        {
+            if (r != null && r.Id > 0)
+                allowedIds.Add(r.Id);
+        }
+
+        Pickup pickup = CreateAndSpawn(itemType, position, rotation, durability, scale);
+        if (pickup != null)
+        {
+            foreach (Player p in Player.List)
+            {
+                if (p != null && !allowedIds.Contains(p.Id))
+                    pickup.HideFrom(p);
+            }
+        }
+
+        return pickup;
     }
 
     public bool Equals(Pickup other)

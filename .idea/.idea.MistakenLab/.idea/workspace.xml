@@ -15,12 +15,15 @@
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Shooting.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventArgs/Player/Shooting.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/EventModule.Player.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Shooting.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/Player/Shooting.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/PlayerEvents.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Door.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Door.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Pickup.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Pickup.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExampleEvents.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.ExamplePlugin/ExamplePlugin.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -50,9 +53,15 @@
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/MistakenLab.API/Loader/HarmonyManager.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="jar://$APPLICATION_HOME_DIR$/lib/intellij.rider.jar!/schemas/msbuild/Microsoft.Build.Commontypes.xsd" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/EventArgs/Player/Shooting.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/EventModule.Player.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/Shooting.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/PlayerEvents.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Features/Wrappers/Door.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Features/Wrappers/Pickup.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Features/Wrappers/Player.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.ExamplePlugin/ExampleEvents.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.ExamplePlugin/ExamplePlugin.cs" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="McpProjectServerCommands">
@@ -62,61 +71,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.763357103438784" />
-      <entry key="MS500" value="2.7670933619753395" />
-      <entry key="S2" value="4.118622834585835" />
-      <entry key="S5" value="4.607405296265782" />
-      <entry key="S10" value="4.7962578860204985" />
-      <entry key="S30" value="4.930352377264146" />
-      <entry key="S60" value="4.964954330620618" />
-      <entry key="M2" value="4.982421305631879" />
-      <entry key="M5" value="4.992957981501402" />
-      <entry key="M10" value="5.008640670466278" />
-      <entry key="M15" value="5.204817393907307" />
-      <entry key="M30" value="8.945667278615682" />
-      <entry key="H1" value="25.627555378182002" />
-      <entry key="H2" value="68.64176253432373" />
-      <entry key="H4" value="226.8252522374963" />
-      <entry key="D1" value="2056.9358929504447" />
-      <entry key="W1" value="3538.0244847802023" />
+      <entry key="MS100" value="1.1182575226240834" />
+      <entry key="MS500" value="1.7026137967415091" />
+      <entry key="S2" value="2.3719479176832445" />
+      <entry key="S5" value="2.6995371198909126" />
+      <entry key="S10" value="2.8398862090631822" />
+      <entry key="S30" value="2.94424920663566" />
+      <entry key="S60" value="2.971814896548068" />
+      <entry key="M2" value="2.985829422340176" />
+      <entry key="M5" value="3.003444571856869" />
+      <entry key="M10" value="3.2675523469455867" />
+      <entry key="M15" value="3.8385725776290203" />
+      <entry key="M30" value="5.846095987508725" />
+      <entry key="H1" value="11.92445382199631" />
+      <entry key="H2" value="37.39765197908118" />
+      <entry key="H4" value="155.75868920566103" />
+      <entry key="D1" value="1921.7129545124108" />
+      <entry key="W1" value="3511.970894841758" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
-      <entry key="S10" value="4.702575992301784E-213" />
-      <entry key="S30" value="2.7114350308883254E-71" />
-      <entry key="S60" value="8.383754325651968E-36" />
-      <entry key="M2" value="5.388656472603339E-18" />
-      <entry key="M5" value="3.3341836584318533E-7" />
-      <entry key="M10" value="0.0016031666081745904" />
-      <entry key="M15" value="0.028475357831542418" />
-      <entry key="M30" value="0.5262955863883932" />
-      <entry key="H1" value="2.351395893481133" />
-      <entry key="H2" value="5.496086061686767" />
-      <entry key="H4" value="15.117673771305538" />
-      <entry key="D1" value="221.8504505442596" />
-      <entry key="W1" value="441.97309309275647" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="2.0993479940118748E-163" />
+      <entry key="S60" value="7.377023370442912E-82" />
+      <entry key="M2" value="5.054774734864216E-41" />
+      <entry key="M5" value="2.0505862540040713E-16" />
+      <entry key="M10" value="3.9757852676556446E-8" />
+      <entry key="M15" value="2.4215793136982003E-5" />
+      <entry key="M30" value="0.015347741712003309" />
+      <entry key="H1" value="0.4015439920591369" />
+      <entry key="H2" value="2.271209588807589" />
+      <entry key="H4" value="9.71822195178825" />
+      <entry key="D1" value="206.09966652432814" />
+      <entry key="W1" value="437.3476799402913" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.7216566354208624" />
-      <entry key="MS500" value="2.746786514967367" />
-      <entry key="S2" value="4.108380093938341" />
-      <entry key="S5" value="4.602511988684363" />
-      <entry key="S10" value="4.79365506563744" />
-      <entry key="S30" value="4.929447573662848" />
-      <entry key="S60" value="4.9644971145927075" />
-      <entry key="M2" value="4.982191481368557" />
-      <entry key="M5" value="4.992866088563496" />
-      <entry key="M10" value="5.01019093546825" />
-      <entry key="M15" value="5.233185917328802" />
-      <entry key="M30" value="9.471282443115035" />
-      <entry key="H1" value="27.977505572958048" />
-      <entry key="H2" value="74.13612594058914" />
-      <entry key="H4" value="241.9401751134903" />
-      <entry key="D1" value="2278.77953774929" />
-      <entry key="W1" value="3979.9956900326315" />
+      <entry key="MS100" value="0.2004506128634935" />
+      <entry key="MS500" value="1.2416557063350007" />
+      <entry key="S2" value="2.05743315477132" />
+      <entry key="S5" value="2.5113677671021724" />
+      <entry key="S10" value="2.7306080714597507" />
+      <entry key="S30" value="2.9038421699817833" />
+      <entry key="S60" value="2.951070944971387" />
+      <entry key="M2" value="2.975318919657438" />
+      <entry key="M5" value="2.999206453935058" />
+      <entry key="M10" value="3.2654244519215117" />
+      <entry key="M15" value="3.8371721535828587" />
+      <entry key="M30" value="5.860703746058876" />
+      <entry key="H1" value="12.325386643124522" />
+      <entry key="H2" value="39.667965973099946" />
+      <entry key="H4" value="165.47505043107952" />
+      <entry key="D1" value="2127.8062830137574" />
+      <entry key="W1" value="3949.316704487084" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -209,7 +218,6 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-    <MESSAGE value="v13 support" />
     <MESSAGE value="RA syntax help" />
     <MESSAGE value="NullSpace fix for v5 and v7" />
     <MESSAGE value="RA Hotfix" />
@@ -234,7 +242,8 @@
     <MESSAGE value="Fix skill issue" />
     <MESSAGE value="Fix skill issue v2" />
     <MESSAGE value="Fix skill issue v3" />
-    <option name="LAST_COMMIT_MESSAGE" value="Fix skill issue v3" />
+    <MESSAGE value="Map attribs + rel positions + RoomTypes" />
+    <option name="LAST_COMMIT_MESSAGE" value="Map attribs + rel positions + RoomTypes" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

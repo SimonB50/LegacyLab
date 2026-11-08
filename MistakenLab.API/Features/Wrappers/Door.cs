@@ -6,6 +6,12 @@ using Interactables.Interobjects.DoorUtils;
 #endif
 using UnityEngine;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+using UnityEngine.Networking;
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+using Mirror;
+#endif
+
 namespace MistakenLab.API.Features.Wrappers;
 
 public class Door : IEquatable<Door>
@@ -31,6 +37,8 @@ public class Door : IEquatable<Door>
 #endif
 
     public GameObject GameObject => this.Base != null ? this.Base.gameObject : null;
+
+    public NetworkIdentity NetworkIdentity => this.Base != null ? this.Base.GetComponent<NetworkIdentity>() : null;
 
     public Transform Transform => this.Base != null ? this.Base.transform : null;
 
@@ -281,6 +289,82 @@ public class Door : IEquatable<Door>
             damageable.ServerDamage(float.MaxValue, DoorDamageType.ServerCommand);
         }
 #endif
+    }
+
+    public void SendFakeState(bool isOpen, Player receiver)
+    {
+        if (this.Base == null || this.NetworkIdentity == null || receiver?.Connection == null)
+        {
+            return;
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        bool realState = this.Base.isOpen;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.NetworkisOpen = isOpen,
+            () => this.Base.isOpen = realState,
+            receiver);
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        bool realState = this.Base.TargetState;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.NetworkTargetState = isOpen,
+            () => this.Base.TargetState = realState,
+            receiver);
+#endif
+    }
+
+    public void SendFakeState(bool isOpen, IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? Player.List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+            {
+                this.SendFakeState(isOpen, receiver);
+            }
+        }
+    }
+
+    public void SendFakeLock(bool isLocked, Player receiver)
+    {
+        if (this.Base == null || this.NetworkIdentity == null || receiver?.Connection == null)
+        {
+            return;
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        bool realLocked = this.Base.locked;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.Networklocked = isLocked,
+            () => this.Base.locked = realLocked,
+            receiver);
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        ushort realLocks = this.Base.ActiveLocks;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.NetworkActiveLocks = isLocked ? (ushort)1 : (ushort)0,
+            () => this.Base.ActiveLocks = realLocks,
+            receiver);
+#endif
+    }
+
+    public void SendFakeLock(bool isLocked, IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? Player.List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+            {
+                this.SendFakeLock(isLocked, receiver);
+            }
+        }
     }
 
     public bool Equals(Door other)

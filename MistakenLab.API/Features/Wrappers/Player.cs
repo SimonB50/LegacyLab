@@ -53,6 +53,14 @@ public class Player
     private string _customInfo = string.Empty;
 #endif
 
+    private static int _activeVisibilityOverridesCount;
+
+    private readonly HashSet<int> _hiddenFromPlayerIds = new();
+
+    private bool _isHiddenFromAll;
+
+    internal static bool HasVisibilityOverrides => _activeVisibilityOverridesCount > 0;
+
     public GameObject GameObject { get; }
 
     #region Cache
@@ -1535,6 +1543,373 @@ public class Player
 
     #endregion
 
+    #region Networking & Desync
+
+    public bool IsHiddenFromAll => _isHiddenFromAll;
+
+    public bool IsHiddenFrom(Player observer)
+    {
+        if (observer == null || observer == this)
+            return false;
+
+        return _isHiddenFromAll || _hiddenFromPlayerIds.Contains(observer.Id);
+    }
+
+    public void HideFrom(Player observer)
+    {
+        if (observer == null || observer == this || observer.Id <= 0)
+            return;
+
+        if (_hiddenFromPlayerIds.Add(observer.Id))
+            _activeVisibilityOverridesCount++;
+
+#if SERVER_IS_5 || SERVER_IS_6
+        SendFakePosition(Vector3.up * 6000f, observer);
+#endif
+    }
+
+    public void HideFrom(IEnumerable<Player> observers)
+    {
+        if (observers == null)
+            return;
+
+        foreach (Player observer in observers)
+            HideFrom(observer);
+    }
+
+    public void ShowTo(Player observer)
+    {
+        if (observer == null || observer == this || observer.Id <= 0)
+            return;
+
+        if (_isHiddenFromAll)
+        {
+            _isHiddenFromAll = false;
+            if (_activeVisibilityOverridesCount > 0)
+                _activeVisibilityOverridesCount--;
+
+            foreach (Player p in List)
+            {
+                if (p != null && p != this && p != observer && p.Id > 0 && _hiddenFromPlayerIds.Add(p.Id))
+                    _activeVisibilityOverridesCount++;
+            }
+        }
+        else if (_hiddenFromPlayerIds.Remove(observer.Id) && _activeVisibilityOverridesCount > 0)
+        {
+            _activeVisibilityOverridesCount--;
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6
+        SendFakePosition(Position, observer);
+#endif
+    }
+
+    public void ShowTo(IEnumerable<Player> observers)
+    {
+        if (observers == null)
+            return;
+
+        foreach (Player observer in observers)
+            ShowTo(observer);
+    }
+
+    public void HideFromAll()
+    {
+        if (!_isHiddenFromAll)
+        {
+            _isHiddenFromAll = true;
+            _activeVisibilityOverridesCount++;
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6
+        foreach (Player p in List)
+        {
+            if (p != null && p != this)
+                SendFakePosition(Vector3.up * 6000f, p);
+        }
+#endif
+    }
+
+    public void ShowToAll()
+    {
+        if (_isHiddenFromAll)
+        {
+            _isHiddenFromAll = false;
+            if (_activeVisibilityOverridesCount > 0)
+                _activeVisibilityOverridesCount--;
+        }
+
+        if (_hiddenFromPlayerIds.Count > 0)
+        {
+            _activeVisibilityOverridesCount = Math.Max(0, _activeVisibilityOverridesCount - _hiddenFromPlayerIds.Count);
+            _hiddenFromPlayerIds.Clear();
+        }
+
+#if SERVER_IS_5 || SERVER_IS_6
+        foreach (Player p in List)
+        {
+            if (p != null && p != this)
+                SendFakePosition(Position, p);
+        }
+#endif
+    }
+
+    public void ChangeAppearance(Enums.RoleType fakeRole, Player receiver)
+    {
+        if (fakeRole == null || receiver == null || receiver == this || receiver.Connection == null)
+            return;
+
+#if SERVER_IS_12 || SERVER_IS_13
+        if (ReferenceHub != null && receiver.ReferenceHub != null)
+        {
+            receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRole.Value, receiver.ReferenceHub));
+        }
+#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+        if (NetworkIdentity != null && CharacterClassManager != null)
+        {
+            global::RoleType realClass = CharacterClassManager.CurClass;
+            NetworkHelper.SendFakeSyncVars(
+                NetworkIdentity,
+                CharacterClassManager,
+                () => CharacterClassManager.NetworkCurClass = fakeRole.Value,
+                () => CharacterClassManager.CurClass = realClass,
+                receiver);
+        }
+#elif SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        if (NetworkIdentity != null && CharacterClassManager != null)
+        {
+            int realClass = CharacterClassManager.curClass;
+            NetworkHelper.SendFakeSyncVars(
+                NetworkIdentity,
+                CharacterClassManager,
+                () => CharacterClassManager.NetworkcurClass = fakeRole.Value,
+                () => CharacterClassManager.curClass = realClass,
+                receiver);
+        }
+#endif
+    }
+
+    public void ChangeAppearance(Enums.RoleType fakeRole, IEnumerable<Player> receivers = null)
+    {
+        if (fakeRole == null)
+            return;
+
+        IEnumerable<Player> targets = receivers ?? List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null && receiver != this)
+                ChangeAppearance(fakeRole, receiver);
+        }
+    }
+
+    public void SendFakeNickname(string fakeNickname, Player receiver)
+    {
+        if (NetworkIdentity == null || NicknameSync == null || receiver?.Connection == null)
+            return;
+
+        string targetNick = fakeNickname ?? string.Empty;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        string realNick = NicknameSync.myNick;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            NicknameSync,
+            () => NicknameSync.NetworkmyNick = targetNick,
+            () => NicknameSync.myNick = realNick,
+            receiver);
+#elif SERVER_IS_9
+        string realNick = NicknameSync.MyNick;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            NicknameSync,
+            () => NicknameSync.Network_myNickSync = targetNick,
+            () => NicknameSync.Network_myNickSync = realNick,
+            receiver);
+#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        string realDisplay = NicknameSync.Network_displayName;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            NicknameSync,
+            () => NicknameSync.Network_displayName = targetNick,
+            () => NicknameSync.Network_displayName = realDisplay,
+            receiver);
+#endif
+    }
+
+    public void SendFakeNickname(string fakeNickname, IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+                SendFakeNickname(fakeNickname, receiver);
+        }
+    }
+
+    public void SendFakeCustomInfo(string fakeCustomInfo, Player receiver)
+    {
+        if (NetworkIdentity == null || NicknameSync == null || receiver?.Connection == null)
+            return;
+
+#if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        string realInfo = NicknameSync.Network_customPlayerInfoString;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            NicknameSync,
+            () => NicknameSync.Network_customPlayerInfoString = fakeCustomInfo ?? string.Empty,
+            () => NicknameSync.Network_customPlayerInfoString = realInfo,
+            receiver);
+#else
+        SendFakeNickname(fakeCustomInfo, receiver);
+#endif
+    }
+
+    public void SendFakeBadge(string fakeText, string fakeColor, Player receiver)
+    {
+        if (NetworkIdentity == null || ServerRoles == null || receiver?.Connection == null)
+            return;
+
+        string text = fakeText ?? string.Empty;
+        string color = string.IsNullOrEmpty(fakeColor) ? "default" : fakeColor;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
+        string realText = ServerRoles.MyText;
+        string realColor = ServerRoles.MyColor;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            ServerRoles,
+            () =>
+            {
+                ServerRoles.NetworkMyText = text;
+                ServerRoles.NetworkMyColor = color;
+            },
+            () =>
+            {
+                ServerRoles.NetworkMyText = realText;
+                ServerRoles.NetworkMyColor = realColor;
+            },
+            receiver);
+#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        string realText = ServerRoles.Network_myText;
+        string realColor = ServerRoles.Network_myColor;
+        NetworkHelper.SendFakeSyncVars(
+            NetworkIdentity,
+            ServerRoles,
+            () =>
+            {
+                ServerRoles.Network_myText = text;
+                ServerRoles.Network_myColor = color;
+            },
+            () =>
+            {
+                ServerRoles.Network_myText = realText;
+                ServerRoles.Network_myColor = realColor;
+            },
+            receiver);
+#endif
+    }
+
+    public void SendFakeBadge(string fakeText, string fakeColor = "default", IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+                SendFakeBadge(fakeText, fakeColor, receiver);
+        }
+    }
+
+    public void SendFakeScale(Vector3 fakeScale, Player receiver)
+    {
+        if (GameObject == null || NetworkIdentity == null || receiver?.Connection == null)
+            return;
+
+        Vector3 realScale = GameObject.transform.localScale;
+        try
+        {
+            GameObject.transform.localScale = fakeScale;
+            NetworkHelper.ResyncNetworkIdentity(NetworkIdentity, receiver);
+        }
+        finally
+        {
+            GameObject.transform.localScale = realScale;
+        }
+    }
+
+    public void SendFakeScale(float x, float y, float z, Player receiver) =>
+        SendFakeScale(new Vector3(x, y, z), receiver);
+
+    public void SendFakeScale(float uniformScale, Player receiver) =>
+        SendFakeScale(new Vector3(uniformScale, uniformScale, uniformScale), receiver);
+
+    public void SendFakeScale(Vector3 fakeScale, IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+                SendFakeScale(fakeScale, receiver);
+        }
+    }
+
+    public void SendFakeScale(float x, float y, float z, IEnumerable<Player> receivers = null) =>
+        SendFakeScale(new Vector3(x, y, z), receivers);
+
+    public void SendFakePosition(Vector3 fakePosition, Player receiver)
+    {
+        if (receiver?.Connection == null || receiver == this)
+            return;
+
+#if SERVER_IS_5 || SERVER_IS_6
+        if (NetworkIdentity != null && MovementSync != null)
+        {
+            Vector3 realPos = MovementSync.position;
+            NetworkHelper.SendFakeSyncVars(
+                NetworkIdentity,
+                MovementSync,
+                () => MovementSync.Networkposition = fakePosition,
+                () => MovementSync.position = realPos,
+                receiver);
+        }
+#elif SERVER_IS_7 || SERVER_IS_8
+        if (PlayerPositionManager.singleton != null)
+        {
+            PlayerPositionData data = new()
+            {
+                position = fakePosition,
+                rotation = Rotation.eulerAngles.y,
+                playerID = Id,
+            };
+            PlayerPositionManager.singleton.CallTargetTransmit(receiver.Connection, new[] { data });
+        }
+#elif SERVER_IS_9 || SERVER_IS_10
+        if (NetworkIdentity != null && MovementSync != null)
+        {
+            Vector3 realPos = Position;
+            try
+            {
+                GameObject.transform.position = fakePosition;
+                NetworkHelper.SendSpawnMessage(NetworkIdentity, receiver);
+            }
+            finally
+            {
+                GameObject.transform.position = realPos;
+            }
+        }
+#elif SERVER_IS_11
+        PlayerPositionData data = new(fakePosition, Rotation.eulerAngles.y, Id);
+        receiver.Connection.Send(new PositionPPMMessage(new[] { data }, 1, 0), 1);
+#elif SERVER_IS_12 || SERVER_IS_13
+        if (ReferenceHub != null && receiver.ReferenceHub != null)
+        {
+            FpcExtensionMethods.TryOverridePosition(ReferenceHub, fakePosition, Vector3.zero);
+        }
+#endif
+    }
+
+    public void SendFakePosition(float x, float y, float z, Player receiver) =>
+        SendFakePosition(new Vector3(x, y, z), receiver);
+
+    #endregion
+
     #endregion
 
     internal static Player Get(GameObject go)
@@ -1605,6 +1980,13 @@ public class Player
         if (go == null || !Dictionary.TryGetValue(go, out Player player))
             return;
 
+        if (player._isHiddenFromAll && _activeVisibilityOverridesCount > 0)
+            _activeVisibilityOverridesCount--;
+        if (player._hiddenFromPlayerIds.Count > 0)
+            _activeVisibilityOverridesCount = Math.Max(0, _activeVisibilityOverridesCount - player._hiddenFromPlayerIds.Count);
+        player._isHiddenFromAll = false;
+        player._hiddenFromPlayerIds.Clear();
+
         Dictionary.Remove(go);
         if (!string.IsNullOrEmpty(player.UserId))
             UserIdsCache.Remove(player.UserId);
@@ -1617,5 +1999,6 @@ public class Player
         Dictionary.Clear();
         UserIdsCache.Clear();
         IdsCache.Clear();
+        _activeVisibilityOverridesCount = 0;
     }
 }

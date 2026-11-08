@@ -131,4 +131,12 @@ public partial class EventModule
     public virtual void OnTriggeringTesla(TriggeringTeslaEventArgs ev)
     {
     }
+
+    public virtual void OnTransmittingPosition(TransmittingPositionEventArgs ev)
+    {
+    }
+
+    public virtual void OnSyncingPosition(SyncingPositionEventArgs ev)
+    {
+    }
 }
