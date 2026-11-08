@@ -1547,6 +1547,8 @@ public class Player
 
     public bool IsHiddenFromAll => _isHiddenFromAll;
 
+    public bool IsHiddenFromAny => _isHiddenFromAll || _hiddenFromPlayerIds.Count > 0;
+
     public bool IsHiddenFrom(Player observer)
     {
         if (observer == null || observer == this)
@@ -1671,7 +1673,7 @@ public class Player
             NetworkHelper.SendFakeSyncVars(
                 NetworkIdentity,
                 CharacterClassManager,
-                () => CharacterClassManager.NetworkCurClass = fakeRole.Value,
+                () => CharacterClassManager.CurClass = fakeRole.Value,
                 () => CharacterClassManager.CurClass = realClass,
                 receiver);
         }
@@ -1682,7 +1684,7 @@ public class Player
             NetworkHelper.SendFakeSyncVars(
                 NetworkIdentity,
                 CharacterClassManager,
-                () => CharacterClassManager.NetworkcurClass = fakeRole.Value,
+                () => CharacterClassManager.curClass = fakeRole.Value,
                 () => CharacterClassManager.curClass = realClass,
                 receiver);
         }
@@ -1713,7 +1715,7 @@ public class Player
         NetworkHelper.SendFakeSyncVars(
             NetworkIdentity,
             NicknameSync,
-            () => NicknameSync.NetworkmyNick = targetNick,
+            () => NicknameSync.myNick = targetNick,
             () => NicknameSync.myNick = realNick,
             receiver);
 #elif SERVER_IS_9
@@ -1778,13 +1780,13 @@ public class Player
             ServerRoles,
             () =>
             {
-                ServerRoles.NetworkMyText = text;
-                ServerRoles.NetworkMyColor = color;
+                ServerRoles.MyText = text;
+                ServerRoles.MyColor = color;
             },
             () =>
             {
-                ServerRoles.NetworkMyText = realText;
-                ServerRoles.NetworkMyColor = realColor;
+                ServerRoles.MyText = realText;
+                ServerRoles.MyColor = realColor;
             },
             receiver);
 #elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
@@ -1865,9 +1867,10 @@ public class Player
             NetworkHelper.SendFakeSyncVars(
                 NetworkIdentity,
                 MovementSync,
-                () => MovementSync.Networkposition = fakePosition,
+                () => MovementSync.position = fakePosition,
                 () => MovementSync.position = realPos,
-                receiver);
+                receiver,
+                2U);
         }
 #elif SERVER_IS_7 || SERVER_IS_8
         if (PlayerPositionManager.singleton != null)
@@ -1907,6 +1910,41 @@ public class Player
 
     public void SendFakePosition(float x, float y, float z, Player receiver) =>
         SendFakePosition(new Vector3(x, y, z), receiver);
+
+    public void Resync(Player receiver)
+    {
+        if (receiver?.Connection == null)
+            return;
+
+        if (receiver != this)
+        {
+            ShowTo(receiver);
+            SendFakeScale(Scale, receiver);
+            ChangeAppearance(RoleType, receiver);
+            SendFakePosition(Position, receiver);
+        }
+
+        SendFakeNickname(DisplayNickname, receiver);
+#if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+        SendFakeCustomInfo(CustomInfo, receiver);
+#endif
+        SendFakeBadge(BadgeText, BadgeColor, receiver);
+    }
+
+    public void Resync(IEnumerable<Player> receivers = null)
+    {
+        if (receivers == null)
+            ShowToAll();
+
+        IEnumerable<Player> targets = receivers ?? List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+                Resync(receiver);
+        }
+    }
+
+    public void ResyncToAll() => Resync((IEnumerable<Player>)null);
 
     #endregion
 

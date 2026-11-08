@@ -1842,6 +1842,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             "  TESTNET <PlayerId> fakescale <Scale>           - Spoofs target's scale for sender/all\n" +
             "  TESTNET <PlayerId> ghostpickup <Item>          - Spawns a pickup visible ONLY to target\n" +
             "  TESTNET <PlayerId> fakedoor <open|close>       - Spoofs doors in target's room ONLY for target\n" +
+            "  TESTNET <PlayerId> resync [ObserverId|all]     - Resynchronizes player & doors back to server values\n" +
             "  TESTNET <PlayerId> ac [on|off|status]          - Toggles Behavioral Anti-Cheat telemetry";
 
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : string.Empty;
@@ -2043,6 +2044,33 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 }
 
                 ctx.Reply($"[TESTNET] Sent fake door state (IsOpen={fakeOpen}) for {count} door(s) ONLY to {target.Nickname}!", true);
+                break;
+            }
+
+            case "resync":
+            case "sync":
+            {
+                if (int.TryParse(arg, out int obsId) && Player.Get(obsId) is Player observer)
+                {
+                    target.Resync(observer);
+                    foreach (Door d in Door.List)
+                    {
+                        d.Resync(observer);
+                    }
+
+                    ctx.Reply($"[TESTNET] Resynchronized {target.Nickname} and all doors back to server state for {observer.Nickname}!", true);
+                }
+                else
+                {
+                    target.ResyncToAll();
+                    foreach (Door d in Door.List)
+                    {
+                        d.Resync(target);
+                    }
+
+                    ctx.Reply($"[TESTNET] Resynchronized {target.Nickname} (visibility, appearance, nick, badge, scale, position) and all doors back to real server state!", true);
+                }
+
                 break;
             }
 

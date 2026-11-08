@@ -1,4 +1,3 @@
-#if !SERVER_IS_5 && !SERVER_IS_6
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -10,7 +9,7 @@ using MistakenLab.API.Features;
 
 using UnityEngine;
 
-#if SERVER_IS_7 || SERVER_IS_8
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
 using UnityEngine.Networking;
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
 using Mirror;
@@ -23,7 +22,9 @@ using PlayerRoles.FirstPersonControl.NetworkMessages;
 
 namespace MistakenLab.API.Events.Patches.Player;
 
-#if SERVER_IS_7 || SERVER_IS_8
+#if SERVER_IS_5 || SERVER_IS_6
+[HarmonyPatch(typeof(PlyMovementSync), "CmdSyncData")]
+#elif SERVER_IS_7 || SERVER_IS_8
 [HarmonyPatch(typeof(PlayerPositionManager), nameof(PlayerPositionManager.CallTargetTransmit))]
 #elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
 [HarmonyPatch(typeof(PlayerPositionManager), "TransmitData")]
@@ -35,7 +36,57 @@ public static class TransmittingPositionPatch
     private static readonly TransmittingPositionEventArgs ReusableArgs =
         new(null, null, Vector3.zero, 0f, false);
 
-#if SERVER_IS_7 || SERVER_IS_8
+#if SERVER_IS_5 || SERVER_IS_6
+    public static void Postfix(PlyMovementSync __instance)
+    {
+        if (__instance == null || (!PlayerEvents.HasTransmittingPositionSubscribers && !Features.Wrappers.Player.HasVisibilityOverrides))
+            return;
+
+        Features.Wrappers.Player target = Features.Wrappers.Player.Get(__instance.gameObject);
+        bool hasSubscribers = PlayerEvents.HasTransmittingPositionSubscribers;
+        if (target?.NetworkIdentity == null || (!hasSubscribers && !target.IsHiddenFromAny))
+            return;
+
+        Vector3 realPos = __instance.position;
+        float realRot = __instance.rotation;
+        float realRotX = __instance.rotX;
+
+        try
+        {
+            foreach (Features.Wrappers.Player receiver in Features.Wrappers.Player.List)
+            {
+                if (receiver == null || receiver == target || receiver.Connection == null || receiver.IsHost)
+                    continue;
+
+                bool isHidden = realPos.y >= 2000f || target.IsHiddenFrom(receiver);
+                Vector3 pos = realPos;
+                float rot = realRot;
+
+                if (hasSubscribers)
+                {
+                    ReusableArgs.Reset(target, receiver, pos, rot, isHidden);
+                    PlayerEvents.OnTransmittingPosition(ReusableArgs);
+                    isHidden = ReusableArgs.IsInvisible;
+                    pos = ReusableArgs.Position;
+                    rot = ReusableArgs.RotationHorizontal;
+                }
+
+                __instance.rotation = isHidden ? 0f : rot;
+                __instance.position = isHidden ? Vector3.up * 6000f : pos;
+                __instance.rotX = isHidden ? 0f : realRotX;
+                __instance.ClearAllDirtyBits();
+                NetworkHelper.SendUpdateVarsMessage(target.NetworkIdentity, __instance, receiver, 7U);
+            }
+        }
+        finally
+        {
+            __instance.rotation = realRot;
+            __instance.position = realPos;
+            __instance.rotX = realRotX;
+            __instance.ClearAllDirtyBits();
+        }
+    }
+#elif SERVER_IS_7 || SERVER_IS_8
     public static void Prefix(NetworkConnection conn, PlayerPositionData[] data)
     {
         if (conn == null || data == null || (!PlayerEvents.HasTransmittingPositionSubscribers && !Features.Wrappers.Player.HasVisibilityOverrides))
@@ -200,4 +251,3 @@ public static class TransmittingPositionPatch
     }
 #endif
 }
-#endif

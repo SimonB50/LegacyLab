@@ -988,6 +988,20 @@ public class Pickup : IEquatable<Pickup>
 
     public void ShowToAll() => NetworkHelper.SendSpawnMessage(NetworkIdentity, Player.List);
 
+    public void Resync(Player receiver) => NetworkHelper.ResyncNetworkIdentity(NetworkIdentity, receiver);
+
+    public void Resync(IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? Player.List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+                Resync(receiver);
+        }
+    }
+
+    public void ResyncToAll() => Resync((IEnumerable<Player>)null);
+
     public static Pickup SpawnFor(Enums.ItemType itemType, Player receiver, float? durability = null)
     {
         if (receiver?.GameObject == null)

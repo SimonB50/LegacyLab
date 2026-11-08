@@ -298,20 +298,30 @@ public class Door : IEquatable<Door>
             return;
         }
 
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#if SERVER_IS_5 || SERVER_IS_6
         bool realState = this.Base.isOpen;
         NetworkHelper.SendFakeSyncVars(
             this.NetworkIdentity,
             this.Base,
-            () => this.Base.NetworkisOpen = isOpen,
+            () => this.Base.isOpen = isOpen,
             () => this.Base.isOpen = realState,
-            receiver);
+            receiver,
+            1U);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        bool realState = this.Base.isOpen;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.isOpen = isOpen,
+            () => this.Base.isOpen = realState,
+            receiver,
+            2U);
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         bool realState = this.Base.TargetState;
         NetworkHelper.SendFakeSyncVars(
             this.NetworkIdentity,
             this.Base,
-            () => this.Base.NetworkTargetState = isOpen,
+            () => this.Base.TargetState = isOpen,
             () => this.Base.TargetState = realState,
             receiver);
 #endif
@@ -336,20 +346,30 @@ public class Door : IEquatable<Door>
             return;
         }
 
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+#if SERVER_IS_5 || SERVER_IS_6
         bool realLocked = this.Base.locked;
         NetworkHelper.SendFakeSyncVars(
             this.NetworkIdentity,
             this.Base,
-            () => this.Base.Networklocked = isLocked,
+            () => this.Base.locked = isLocked,
             () => this.Base.locked = realLocked,
-            receiver);
+            receiver,
+            2U);
+#elif SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
+        bool realLocked = this.Base.locked;
+        NetworkHelper.SendFakeSyncVars(
+            this.NetworkIdentity,
+            this.Base,
+            () => this.Base.locked = isLocked,
+            () => this.Base.locked = realLocked,
+            receiver,
+            4U);
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
         ushort realLocks = this.Base.ActiveLocks;
         NetworkHelper.SendFakeSyncVars(
             this.NetworkIdentity,
             this.Base,
-            () => this.Base.NetworkActiveLocks = isLocked ? (ushort)1 : (ushort)0,
+            () => this.Base.ActiveLocks = isLocked ? (ushort)1 : (ushort)0,
             () => this.Base.ActiveLocks = realLocks,
             receiver);
 #endif
@@ -366,6 +386,31 @@ public class Door : IEquatable<Door>
             }
         }
     }
+
+    public void Resync(Player receiver)
+    {
+        if (receiver?.Connection == null)
+        {
+            return;
+        }
+
+        this.SendFakeState(this.IsOpen, receiver);
+        this.SendFakeLock(this.IsLocked, receiver);
+    }
+
+    public void Resync(IEnumerable<Player> receivers = null)
+    {
+        IEnumerable<Player> targets = receivers ?? Player.List;
+        foreach (Player receiver in targets)
+        {
+            if (receiver != null)
+            {
+                this.Resync(receiver);
+            }
+        }
+    }
+
+    public void ResyncToAll() => this.Resync((IEnumerable<Player>)null);
 
     public bool Equals(Door other)
     {

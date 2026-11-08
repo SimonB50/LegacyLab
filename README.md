@@ -249,7 +249,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Room` (`Room`), `Zone` (`ZoneType`), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `Teleport(Room)`, `Teleport(RelativePosition)`, `TeleportTo(Room)`, `TeleportTo(RelativePosition)`, `TeleportTo(Door)`, `TeleportTo(Player)`, `TeleportTo(float, float, float)`, `SetRotation(...)`, `SetScale(...)`.
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
   - **Inventory**: `Items`, `CurrentItem`, `IsInventoryFull`, `HasItem(ItemType)`, `CountItem(ItemType)`, `AddItem(ItemType)`, `RemoveItem(Item)`, `ClearInventory()`.
-  - **Networking & Per-Observer Desync**: `HideFrom(Player)`, `ShowTo(Player)`, `HideFromAll()`, `ShowToAll()`, `IsHiddenFrom(Player)`, `IsHiddenFromAll`, `ChangeAppearance(RoleType, Player/IEnumerable<Player>)`, `SendFakeNickname(string, Player/IEnumerable<Player>)`, `SendFakeCustomInfo(string, Player)`, `SendFakeBadge(string, string, Player/IEnumerable<Player>)`, `SendFakeScale(Vector3/float, Player/IEnumerable<Player>)`, `SendFakePosition(Vector3/float, Player)`.
+  - **Networking & Per-Observer Desync**: `HideFrom(Player)`, `ShowTo(Player)`, `HideFromAll()`, `ShowToAll()`, `IsHiddenFrom(Player)`, `IsHiddenFromAll`, `IsHiddenFromAny`, `ChangeAppearance(RoleType, Player/IEnumerable<Player>)`, `SendFakeNickname(string, Player/IEnumerable<Player>)`, `SendFakeCustomInfo(string, Player)`, `SendFakeBadge(string, string, Player/IEnumerable<Player>)`, `SendFakeScale(Vector3/float, Player/IEnumerable<Player>)`, `SendFakePosition(Vector3/float, Player)`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`.
   - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
 - **`Server`**:
   - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
@@ -273,7 +273,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `Reset()`.
 - **`Door`**:
   - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`, `NetworkIdentity`.
-  - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`, `SendFakeState(bool, Player/IEnumerable<Player>)`, `SendFakeLock(bool, Player/IEnumerable<Player>)`.
+  - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`, `SendFakeState(bool, Player/IEnumerable<Player>)`, `SendFakeLock(bool, Player/IEnumerable<Player>)`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`.
 - **`Elevator`**:
   - `Elevator.List`, `Elevator.Get(...)`, `Name`, `Status` (`ElevatorStatus.Up`, `Down`, `Moving`), `IsMoving`, `IsOperative`, `IsLocked`, `Position` (`PositionX`/`Y`/`Z`).
   - `Use()`, `Lock()`, `Unlock()`.
@@ -281,7 +281,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `TeslaGate.List`, `TeslaGate.Get(...)`, `InProgress`, `InactiveTime` (`v11+`), `Position` (`PositionX`/`Y`/`Z`), `Rotation`.
   - `Trigger(bool isInstant = false)`, `IsPlayerInRange(Player)`.
 - **`Item` & `Pickup`**:
-  - `Pickup.List`, `Pickup.CreateAndSpawn(...)`, `Pickup.SpawnFor(ItemType, Player/IEnumerable<Player>, ...)` (per-player ghost pickup), `HideFrom(Player)`, `HideFromAll()`, `ShowTo(Player)`, `ShowToAll()`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
+  - `Pickup.List`, `Pickup.CreateAndSpawn(...)`, `Pickup.SpawnFor(ItemType, Player/IEnumerable<Player>, ...)` (per-player ghost pickup), `HideFrom(Player)`, `HideFromAll()`, `ShowTo(Player)`, `ShowToAll()`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
 - **`Map`**:
   - `Seed` (random seed sync across `v5`–`v13`), `Rooms` (`Room.List`), `GetRoom(RoomType)`, `GetRoom(string)`, `GetRoomAt(Vector3)`, `GetZone(Vector3)`.
   - `ClearPickups()` (clears all item pickups), `ClearPickups(ItemType)`, `ClearRagdolls()` (server-wide despawn and cleanup of player ragdolls across all versions).
@@ -344,6 +344,11 @@ Pickup ghostCard = Pickup.SpawnFor(ItemType.KeycardO5, targetPlayer);
 // Spoof a door's open/closed or lock state for a single player
 door.SendFakeState(isOpen: true, targetPlayer);
 door.SendFakeLock(isLocked: true, targetPlayer);
+
+// Restore any spoofed/desynced player, door, or pickup back to real server state
+playerA.Resync(observer);      // or playerA.ResyncToAll();
+door.Resync(targetPlayer);     // or door.ResyncToAll();
+ghostCard.Resync(targetPlayer); // or ghostCard.ResyncToAll();
 ```
 
 ### 2. Behavioral Anti-Cheat Telemetry (`SyncingPosition`, `TransmittingPosition`, `PlayerShooting`)
