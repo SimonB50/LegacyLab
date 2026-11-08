@@ -15,7 +15,7 @@
   <component name="ChangeListManager">
     <list default="true" id="ba1771c6-f829-4c86-9ac0-39fc2b24b36c" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.MistakenLab/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/NetworkHelper.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/NetworkHelper.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/MistakenLab.API/Features/Wrappers/Player.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -54,6 +54,7 @@
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/ReloadingWeapon.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/Shooting.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Player/TransmittingPosition.cs" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/RemoteAdmin/Hooks.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/Patches/Server/WaitingForPlayers.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Events/PlayerEvents.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock://D:/dev/MistakenLab/MistakenLab.API/Features/NetworkHelper.cs" root0="SKIP_HIGHLIGHTING" />
@@ -70,61 +71,61 @@
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0797069649558437" />
-      <entry key="MS500" value="1.7737465996763109" />
-      <entry key="S2" value="3.4718995360162097" />
-      <entry key="S5" value="5.0074696804283585" />
-      <entry key="S10" value="5.862312679605364" />
-      <entry key="S30" value="6.583419901658611" />
-      <entry key="S60" value="6.786610458245519" />
-      <entry key="M2" value="6.891995719629286" />
-      <entry key="M5" value="6.96463959135913" />
-      <entry key="M10" value="7.302169830235244" />
-      <entry key="M15" value="8.246367732919264" />
-      <entry key="M30" value="12.836079002710743" />
-      <entry key="H1" value="22.32861694713599" />
-      <entry key="H2" value="44.155499255855084" />
-      <entry key="H4" value="137.65395453892833" />
-      <entry key="D1" value="1838.4064771178023" />
-      <entry key="W1" value="3518.2967441684063" />
+      <entry key="MS100" value="1.059162169307971" />
+      <entry key="MS500" value="2.077109703433565" />
+      <entry key="S2" value="4.469263286426806" />
+      <entry key="S5" value="5.76447815658113" />
+      <entry key="S10" value="6.33623421137976" />
+      <entry key="S30" value="6.767521114583245" />
+      <entry key="S60" value="6.882289633700178" />
+      <entry key="M2" value="6.940771768544873" />
+      <entry key="M5" value="6.9767959559938415" />
+      <entry key="M10" value="7.0545858699495465" />
+      <entry key="M15" value="7.351648462638173" />
+      <entry key="M30" value="9.676456760980836" />
+      <entry key="H1" value="17.201480619495797" />
+      <entry key="H2" value="36.8478681757737" />
+      <entry key="H4" value="120.17702453289425" />
+      <entry key="D1" value="1786.3857251246334" />
+      <entry key="W1" value="3508.9341590315858" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
-      <entry key="S10" value="1.6301827768985258E-229" />
-      <entry key="S30" value="5.462759741352785E-77" />
-      <entry key="S60" value="7.391048465104786E-39" />
-      <entry key="M2" value="8.597120718650392E-20" />
-      <entry key="M5" value="2.3645102991128684E-8" />
-      <entry key="M10" value="1.5376964601123986E-4" />
-      <entry key="M15" value="0.0028702573533403225" />
-      <entry key="M30" value="0.054250021241087645" />
-      <entry key="H1" value="0.31571333716853417" />
-      <entry key="H2" value="1.5214574318611065" />
-      <entry key="H4" value="7.270931200818492" />
-      <entry key="D1" value="194.0580331912835" />
-      <entry key="W1" value="434.2928378615486" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="8.389288906580765E-118" />
+      <entry key="S60" value="2.8964269206352775E-59" />
+      <entry key="M2" value="5.381846263723332E-30" />
+      <entry key="M5" value="1.960525588710159E-12" />
+      <entry key="M10" value="1.400187728561591E-6" />
+      <entry key="M15" value="1.2515972682878115E-4" />
+      <entry key="M30" value="0.011328484029472011" />
+      <entry key="H1" value="0.1442709431515526" />
+      <entry key="H2" value="1.0284964025957393" />
+      <entry key="H4" value="5.978077222570033" />
+      <entry key="D1" value="187.82794472773838" />
+      <entry key="W1" value="432.27306837806196" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0564127832887988" />
-      <entry key="MS500" value="1.7646783089183364" />
-      <entry key="S2" value="3.4673723526637605" />
-      <entry key="S5" value="5.004827890585241" />
-      <entry key="S10" value="5.860756843972528" />
-      <entry key="S30" value="6.582834713606267" />
-      <entry key="S60" value="6.786308447499814" />
-      <entry key="M2" value="6.891842269287786" />
-      <entry key="M5" value="6.964577446161731" />
-      <entry key="M10" value="7.302277644441812" />
-      <entry key="M15" value="8.249155657350016" />
-      <entry key="M30" value="12.890096156822167" />
-      <entry key="H1" value="22.643943737148987" />
-      <entry key="H2" value="45.67633346286761" />
-      <entry key="H4" value="144.92348872996715" />
-      <entry key="D1" value="2032.4585430094705" />
-      <entry key="W1" value="3952.58772480833" />
+      <entry key="MS100" value="1.0305583233983633" />
+      <entry key="MS500" value="2.0198930908190107" />
+      <entry key="S2" value="4.40025155273981" />
+      <entry key="S5" value="5.725946890003191" />
+      <entry key="S10" value="6.314682077304386" />
+      <entry key="S30" value="6.759777285469358" />
+      <entry key="S60" value="6.878344272609479" />
+      <entry key="M2" value="6.938780456147368" />
+      <entry key="M5" value="6.97599491923044" />
+      <entry key="M10" value="7.054185581829764" />
+      <entry key="M15" value="7.351502351160282" />
+      <entry key="M30" value="9.687602693265388" />
+      <entry key="H1" value="17.345507939680633" />
+      <entry key="H2" value="37.87590978512285" />
+      <entry key="H4" value="126.15393640011354" />
+      <entry key="D1" value="1974.2078913366543" />
+      <entry key="W1" value="3941.2053784265854" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -217,7 +218,6 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-    <MESSAGE value="Global/LocalBroadcast wrapper (w/TextChat support for the people who have it)" />
     <MESSAGE value="Pickup scale (from v9)" />
     <MESSAGE value="Custom attachmnets, ammo, animations for v11+ fix" />
     <MESSAGE value="Code cleanup, API is now RAM efficent, no more GC lags" />
@@ -242,7 +242,8 @@
     <MESSAGE value="Network hotfix, door state is now networked :)" />
     <MESSAGE value="Animations fix, pickup blocking" />
     <MESSAGE value="SCP914 tracking" />
-    <option name="LAST_COMMIT_MESSAGE" value="SCP914 tracking" />
+    <MESSAGE value="Networking fix v2" />
+    <option name="LAST_COMMIT_MESSAGE" value="Networking fix v2" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

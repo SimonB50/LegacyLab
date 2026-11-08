@@ -449,40 +449,65 @@ public static class RemoteAdminProcessQueryLegacyPatch
 
         string command = query[0].ToUpper();
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
-        if (command == "REQUEST_DATA" && query.Length >= 3 && query[1].Equals("PLAYER", StringComparison.OrdinalIgnoreCase))
+        if (command == "REQUEST_DATA" && query.Length >= 2)
         {
-            string targetIdStr = query[2].Contains(".") ? query[2].Split('.')[0] : query[2];
-            PlayerWrapper target = Hooks.Resolve(targetIdStr).FirstOrDefault();
-
-            if (target == null)
+            if (query[1].Equals("PLAYER_LIST", StringComparison.OrdinalIgnoreCase))
             {
-                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false);
+                string listText = "\n";
+                PlayerWrapper senderPlayer = __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null;
+                foreach (PlayerWrapper p in PlayerWrapper.List)
+                {
+                    if (p == null || p.GameObject == null)
+                    {
+                        continue;
+                    }
+
+                    string displayNick = p.GetRemoteAdminNickname(senderPlayer);
+                    listText += $"({p.Id}) {displayNick}\n";
+                }
+
+                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER_LIST#{listText}", true);
                 return false;
             }
 
-            string roleString = "null";
-            if (target.ServerRoles != null)
+            if (query.Length >= 3 && query[1].Equals("PLAYER", StringComparison.OrdinalIgnoreCase))
             {
+                string targetIdStr = query[2].Contains(".") ? query[2].Split('.')[0] : query[2];
+                PlayerWrapper target = Hooks.Resolve(targetIdStr).FirstOrDefault();
+
+                if (target == null)
+                {
+                    Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false);
+                    return false;
+                }
+
+                string roleString = "null";
+                if (target.ServerRoles != null)
+                {
 #if SERVER_IS_5 || SERVER_IS_6
-                roleString = target.ServerRoles.GetColoredRoleString();
+                    roleString = target.ServerRoles.GetColoredRoleString();
 #elif SERVER_IS_7 || SERVER_IS_8
-                roleString = target.ServerRoles.GetColoredRoleString(false);
+                    roleString = target.ServerRoles.GetColoredRoleString(false);
 #endif
+                }
+
+                string className = (target.CharacterClassManager != null && target.CharacterClassManager.klasy != null && target.CharacterClassManager.curClass >= 0 && target.CharacterClassManager.curClass < target.CharacterClassManager.klasy.Length)
+                    ? target.CharacterClassManager.klasy[target.CharacterClassManager.curClass].fullName
+                    : target.RoleType.ToString();
+
+                PlayerWrapper senderPlayer = __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null;
+                string displayNick = target.GetRemoteAdminNickname(senderPlayer);
+
+                string text5 = string.Empty;
+                text5 += "Nickname: " + displayNick;
+                text5 += "\nPlayer ID: " + target.Id;
+                text5 += "\nServer role: " + roleString;
+                text5 += "\nClass: " + className;
+                text5 += "\nHP: " + (target.PlayerStats != null ? target.PlayerStats.health.ToString() : "0");
+
+                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#{text5}", true);
+                return false;
             }
-
-            string className = (target.CharacterClassManager != null && target.CharacterClassManager.klasy != null && target.CharacterClassManager.curClass >= 0 && target.CharacterClassManager.curClass < target.CharacterClassManager.klasy.Length)
-                ? target.CharacterClassManager.klasy[target.CharacterClassManager.curClass].fullName
-                : target.RoleType.ToString();
-
-            string text5 = string.Empty;
-            text5 += "Nickname: " + target.Nickname;
-            text5 += "\nPlayer ID: " + target.Id;
-            text5 += "\nServer role: " + roleString;
-            text5 += "\nClass: " + className;
-            text5 += "\nHP: " + (target.PlayerStats != null ? target.PlayerStats.health.ToString() : "0");
-
-            Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#{text5}", true);
-            return false;
         }
 #endif
 
@@ -706,6 +731,65 @@ public static class RemoteAdminProcessQueryPatch
         }
 
         string command = query[0].ToUpper();
+#if SERVER_IS_9
+        if (command == "REQUEST_DATA" && query.Length >= 2)
+        {
+            if (query[1].Equals("PLAYER_LIST", StringComparison.OrdinalIgnoreCase))
+            {
+                string listText = "\n";
+                PlayerWrapper senderPlayer = sender is PlayerCommandSender pcs ? PlayerWrapper.Get(pcs.Processor.gameObject) : null;
+                foreach (PlayerWrapper p in PlayerWrapper.List)
+                {
+                    if (p == null || p.GameObject == null)
+                    {
+                        continue;
+                    }
+
+                    string prefix = string.Empty;
+                    if (p.ServerRoles != null)
+                    {
+                        prefix = p.ServerRoles.RaEverywhere ? "[~] " : (p.ServerRoles.Staff ? "[@] " : (p.ServerRoles.RemoteAdmin ? "[RA] " : string.Empty));
+                    }
+
+                    string displayNick = p.GetRemoteAdminNickname(senderPlayer).Replace("\n", string.Empty).Replace("<", string.Empty).Replace(">", string.Empty);
+                    string ovr = p.ServerRoles != null && p.ServerRoles.OverwatchEnabled ? "<OVRM>" : string.Empty;
+                    listText += $"{prefix}({p.Id}) {displayNick}{ovr}\n";
+                }
+
+                sender.RaReply($"REQUEST_DATA:PLAYER_LIST#{listText}", true, query.Length < 3 || query[2].ToUpper() != "SILENT", string.Empty);
+                return false;
+            }
+
+            if (query.Length >= 3 && query[1].Equals("PLAYER", StringComparison.OrdinalIgnoreCase))
+            {
+                string targetIdStr = query[2].Contains(".") ? query[2].Split('.')[0] : query[2];
+                PlayerWrapper target = Hooks.Resolve(targetIdStr).FirstOrDefault();
+
+                if (target == null)
+                {
+                    sender.RaReply($"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false, true, string.Empty);
+                    return false;
+                }
+
+                string roleString = target.ServerRoles != null ? target.ServerRoles.GetColoredRoleString(false) : "null";
+                string className = target.RoleType.ToString();
+
+                PlayerWrapper senderPlayer = sender is PlayerCommandSender pcs ? PlayerWrapper.Get(pcs.Processor.gameObject) : null;
+                string displayNick = target.GetRemoteAdminNickname(senderPlayer);
+
+                string text5 = string.Empty;
+                text5 += "Nickname: " + displayNick;
+                text5 += "\nPlayer ID: " + target.Id;
+                text5 += "\nServer role: " + roleString;
+                text5 += "\nClass: " + className;
+                text5 += "\nHP: " + (target.PlayerStats != null ? target.PlayerStats.health.ToString() : "0");
+
+                sender.RaReply($"REQUEST_DATA:PLAYER#{text5}", true, true, string.Empty);
+                return false;
+            }
+        }
+#endif
+
         if (!Hooks.TryGetHandler(command, out var handler))
         {
             return true;
@@ -925,6 +1009,30 @@ internal sealed class CustomRaCommand : CommandSystem.ICommand, CommandSystem.IU
 
         response = "Done!";
         return true;
+    }
+}
+
+[HarmonyPatch(typeof(NicknameSync), nameof(NicknameSync.CombinedName), MethodType.Getter)]
+public static class NicknameSyncCombinedNamePatch
+{
+    public static void Postfix(NicknameSync __instance, ref string __result)
+    {
+        if (__instance == null)
+        {
+            return;
+        }
+
+        var player = PlayerWrapper.Get(__instance.gameObject);
+        if (player == null)
+        {
+            return;
+        }
+
+        string fake = player.FakeNickname;
+        if (!string.IsNullOrEmpty(fake) && fake != player.Nickname)
+        {
+            __result = $"{player.Nickname} ({fake})";
+        }
     }
 }
 #endif

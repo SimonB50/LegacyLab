@@ -623,6 +623,27 @@ public class Player
         }
     }
 
+    public string FakeNickname => _fakeNicknames.Values.FirstOrDefault(v => !string.IsNullOrEmpty(v));
+
+    public string GetFakeNickname(Player observer = null)
+    {
+        if (observer != null && _fakeNicknames.TryGetValue(observer.Id, out string observerFake) && !string.IsNullOrEmpty(observerFake))
+            return observerFake;
+
+        return FakeNickname;
+    }
+
+    public string RemoteAdminNickname => GetRemoteAdminNickname(null);
+
+    public string GetRemoteAdminNickname(Player observer = null)
+    {
+        string mainNick = Nickname;
+        string fakeNick = GetFakeNickname(observer);
+        return !string.IsNullOrEmpty(fakeNick) && fakeNick != mainNick
+            ? $"{mainNick} ({fakeNick})"
+            : mainNick;
+    }
+
     public string CustomInfo
     {
         get
