@@ -59,7 +59,7 @@ public static class NetworkHelper
 
     public static void SendSpawnMessage(NetworkIdentity identity, Wrappers.Player receiver)
     {
-        if (identity == null || receiver?.Connection == null || SendSpawnMessageMethod == null)
+        if (identity == null || receiver?.Connection == null || receiver.IsHost || SendSpawnMessageMethod == null)
             return;
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
@@ -98,7 +98,7 @@ public static class NetworkHelper
 
     public static void ResyncNetworkIdentity(NetworkIdentity identity, Wrappers.Player receiver)
     {
-        if (identity == null || receiver?.Connection == null)
+        if (identity == null || receiver?.Connection == null || receiver.IsHost)
             return;
 
         if (receiver.NetworkIdentity == null || receiver.NetworkIdentity.netId != identity.netId)
@@ -110,35 +110,71 @@ public static class NetworkHelper
     }
 
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+    private static readonly FieldInfo SyncVarDirtyBitsField =
+        AccessTools.Field(typeof(NetworkBehaviour), "m_SyncVarDirtyBits");
+
+    internal static uint GetSyncVarDirtyBits(NetworkBehaviour behaviour)
+    {
+        if (behaviour == null || SyncVarDirtyBitsField == null)
+            return 0U;
+
+        return (uint)SyncVarDirtyBitsField.GetValue(behaviour);
+    }
+
+    internal static void SetSyncVarDirtyBits(NetworkBehaviour behaviour, uint dirtyBits)
+    {
+        if (behaviour == null)
+            return;
+
+        behaviour.ClearAllDirtyBits();
+        if (dirtyBits != 0U && SyncVarDirtyBitsField != null)
+            SyncVarDirtyBitsField.SetValue(behaviour, dirtyBits);
+    }
+
     public static void SendUpdateVarsMessage(
         NetworkIdentity identity,
         NetworkBehaviour dirtyBehaviour,
         Wrappers.Player receiver,
         uint dirtyMask = uint.MaxValue)
     {
-        if (identity == null || dirtyBehaviour == null || receiver?.Connection == null)
+        if (identity == null || dirtyBehaviour == null || receiver?.Connection == null || receiver.IsHost)
             return;
 
-        dirtyBehaviour.SetDirtyBit(dirtyMask);
-
-        NetworkWriter writer = new();
-        writer.StartMessage(8);
-        writer.Write(identity.netId);
         NetworkBehaviour[] behaviours = identity.GetComponents<NetworkBehaviour>();
+        uint[] savedDirtyBits = new uint[behaviours.Length];
         for (int i = 0; i < behaviours.Length; i++)
         {
-            if (behaviours[i] == dirtyBehaviour)
-            {
-                dirtyBehaviour.OnSerialize(writer, false);
-            }
-            else
-            {
-                writer.WritePackedUInt32(0U);
-            }
+            if (behaviours[i] != null)
+                savedDirtyBits[i] = GetSyncVarDirtyBits(behaviours[i]);
         }
 
-        writer.FinishMessage();
-        receiver.Connection.SendWriter(writer, 0);
+        try
+        {
+            NetworkWriter writer = new();
+            writer.StartMessage(8);
+            writer.Write(identity.netId);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                NetworkBehaviour comp = behaviours[i];
+                if (comp == null)
+                    continue;
+
+                SetSyncVarDirtyBits(comp, comp == dirtyBehaviour ? dirtyMask : 0U);
+                comp.OnSerialize(writer, false);
+            }
+
+            writer.FinishMessage();
+            receiver.Connection.SendWriter(writer, 0);
+        }
+        finally
+        {
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                NetworkBehaviour comp = behaviours[i];
+                if (comp != null)
+                    SetSyncVarDirtyBits(comp, savedDirtyBits[i]);
+            }
+        }
     }
 #endif
 
@@ -150,25 +186,33 @@ public static class NetworkHelper
         Wrappers.Player receiver,
         uint dirtyMask = uint.MaxValue)
     {
-        if (identity == null || behaviour == null || applyFakeState == null || restoreRealState == null || receiver?.Connection == null)
+        if (identity == null || behaviour == null || applyFakeState == null || restoreRealState == null || receiver?.Connection == null || receiver.IsHost)
             return;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        uint savedDirtyBits = GetSyncVarDirtyBits(behaviour);
         try
         {
-            behaviour.ClearAllDirtyBits();
             applyFakeState();
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             SendUpdateVarsMessage(identity, behaviour, receiver, dirtyMask);
-#else
-            _ = dirtyMask;
-            SendSpawnMessage(identity, receiver);
-#endif
         }
         finally
         {
             restoreRealState();
-            behaviour.ClearAllDirtyBits();
+            SetSyncVarDirtyBits(behaviour, savedDirtyBits);
         }
+#else
+        _ = dirtyMask;
+        try
+        {
+            applyFakeState();
+            SendSpawnMessage(identity, receiver);
+        }
+        finally
+        {
+            restoreRealState();
+        }
+#endif
     }
 
     public static void SendFakeSyncVars(
@@ -182,27 +226,41 @@ public static class NetworkHelper
         if (identity == null || behaviour == null || applyFakeState == null || restoreRealState == null || receivers == null)
             return;
 
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        uint savedDirtyBits = GetSyncVarDirtyBits(behaviour);
         try
         {
-            behaviour.ClearAllDirtyBits();
             applyFakeState();
             foreach (Wrappers.Player receiver in receivers)
             {
-                if (receiver?.Connection != null)
+                if (receiver?.Connection != null && !receiver.IsHost)
                 {
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
                     SendUpdateVarsMessage(identity, behaviour, receiver, dirtyMask);
-#else
-                    _ = dirtyMask;
-                    SendSpawnMessage(identity, receiver);
-#endif
                 }
             }
         }
         finally
         {
             restoreRealState();
-            behaviour.ClearAllDirtyBits();
+            SetSyncVarDirtyBits(behaviour, savedDirtyBits);
         }
+#else
+        _ = dirtyMask;
+        try
+        {
+            applyFakeState();
+            foreach (Wrappers.Player receiver in receivers)
+            {
+                if (receiver?.Connection != null && !receiver.IsHost)
+                {
+                    SendSpawnMessage(identity, receiver);
+                }
+            }
+        }
+        finally
+        {
+            restoreRealState();
+        }
+#endif
     }
 }
