@@ -8,7 +8,7 @@
 
 | Project | Description |
 | :--- | :--- |
-| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`). |
+| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
 | **`MistakenLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/MistakenLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `MistakenLab.API.dll`, and starts the loader. |
 | **`MistakenLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `MistakenLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`MistakenLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
@@ -249,7 +249,8 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Room` (`Room`), `Zone` (`ZoneType`), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `Teleport(Room)`, `Teleport(RelativePosition)`, `TeleportTo(Room)`, `TeleportTo(RelativePosition)`, `TeleportTo(Door)`, `TeleportTo(Player)`, `TeleportTo(float, float, float)`, `SetRotation(...)`, `SetScale(...)`.
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
   - **Inventory**: `Items`, `CurrentItem`, `IsInventoryFull`, `HasItem(ItemType)`, `CountItem(ItemType)`, `AddItem(ItemType)`, `RemoveItem(Item)`, `ClearInventory()`.
-  - **Communication**: `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
+  - **Networking & Per-Observer Desync**: `HideFrom(Player)`, `ShowTo(Player)`, `HideFromAll()`, `ShowToAll()`, `IsHiddenFrom(Player)`, `IsHiddenFromAll`, `ChangeAppearance(RoleType, Player/IEnumerable<Player>)`, `SendFakeNickname(string, Player/IEnumerable<Player>)`, `SendFakeCustomInfo(string, Player)`, `SendFakeBadge(string, string, Player/IEnumerable<Player>)`, `SendFakeScale(Vector3/float, Player/IEnumerable<Player>)`, `SendFakePosition(Vector3/float, Player)`.
+  - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
 - **`Server`**:
   - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
   - `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
@@ -271,8 +272,8 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `Speaker`, `IsSpeaking`, `RemainingCooldown`, `SpeechRemainingTime`, `CustomText`.
   - `Reset()`.
 - **`Door`**:
-  - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`.
-  - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`.
+  - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`, `NetworkIdentity`.
+  - `Open()`, `Close()`, `Toggle()`, `Lock()`, `Unlock()`, `Destroy()`, `SendFakeState(bool, Player/IEnumerable<Player>)`, `SendFakeLock(bool, Player/IEnumerable<Player>)`.
 - **`Elevator`**:
   - `Elevator.List`, `Elevator.Get(...)`, `Name`, `Status` (`ElevatorStatus.Up`, `Down`, `Moving`), `IsMoving`, `IsOperative`, `IsLocked`, `Position` (`PositionX`/`Y`/`Z`).
   - `Use()`, `Lock()`, `Unlock()`.
@@ -280,7 +281,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `TeslaGate.List`, `TeslaGate.Get(...)`, `InProgress`, `InactiveTime` (`v11+`), `Position` (`PositionX`/`Y`/`Z`), `Rotation`.
   - `Trigger(bool isInstant = false)`, `IsPlayerInRange(Player)`.
 - **`Item` & `Pickup`**:
-  - `Pickup.List`, `Pickup.Spawn(ItemType, Vector3, Quaternion, ...)`, `CreateAndSpawn(ItemType, RelativePosition, ...)`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
+  - `Pickup.List`, `Pickup.CreateAndSpawn(...)`, `Pickup.SpawnFor(ItemType, Player/IEnumerable<Player>, ...)` (per-player ghost pickup), `HideFrom(Player)`, `HideFromAll()`, `ShowTo(Player)`, `ShowToAll()`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
 - **`Map`**:
   - `Seed` (random seed sync across `v5`–`v13`), `Rooms` (`Room.List`), `GetRoom(RoomType)`, `GetRoom(string)`, `GetRoomAt(Vector3)`, `GetZone(Vector3)`.
   - `ClearPickups()` (clears all item pickups), `ClearPickups(ItemType)`, `ClearRagdolls()` (server-wide despawn and cleanup of player ragdolls across all versions).
@@ -289,6 +290,11 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
 - **`RelativePosition` (`MistakenLab.API.Features`)**:
   - Represents spatial coordinates relative to a facility room or room type (`RelativePosition(Room, offset)`, `RelativePosition(RoomType, offset)`, `RelativePosition(Vector3)`).
   - Automatically translates to world `Vector3` coordinates across any procedural seed and layout. Valid across round restarts and plugin static initializers.
+- **`NetworkHelper` (`MistakenLab.API.Features`)**:
+  - Cross-version low-level networking utilities supporting both **UNet (`v5`–`v8`)** and **Mirror (`v9`–`v13`)**:
+  - `SendDestroyMessage(NetworkIdentity, Player/IEnumerable<Player>)` — destroys a networked object on specific client(s) while keeping it spawned on the server.
+  - `SendSpawnMessage(NetworkIdentity, Player/IEnumerable<Player>)` / `ResyncNetworkIdentity(NetworkIdentity, Player)` — spawns or refreshes a networked object (including `transform.localScale` and initial `SyncVar` state) for specific client(s).
+  - `SendFakeSyncVars(NetworkIdentity, NetworkBehaviour, Action applyFakeState, Action restoreRealState, Player/IEnumerable<Player>)` — sends spoofed `SyncVar` values to targeted client(s) and immediately restores server state and clears dirty bits (`ClearAllDirtyBits()`).
 
 ### Version-Agnostic Smart Enums (`MistakenLab.API.Enums`)
 Because underlying game enums change numeric values or do not exist across all versions (`v5`–`v13`), MistakenLab provides version-independent smart enum classes with value equality (`==`, `!=`, `.Equals`) and parsing helpers:
@@ -309,10 +315,81 @@ Because underlying game enums change numeric values or do not exist across all v
 | :--- | :--- |
 | **`ServerEvents`** | `WaitingForPlayers` |
 | **`RoundEvents`** | `WaitingForPlayers`, `Starting` *(cancellable)*, `Started`, `Ending` *(cancellable, modifiable `LeadingTeam`)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
-| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem` *(cancellable)*, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem` *(cancellable)*, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)* |
+| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem` *(cancellable)*, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem` *(cancellable)*, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
+
+---
+
+## Networking, Desync & Anti-Cheat Telemetry Examples
+
+### 1. Per-Observer Desync (Visibility, Fake Appearance, Ghost Pickups, Fake Doors)
+```csharp
+// Hide player A only from player B (or from everyone)
+playerA.HideFrom(playerB);
+playerA.ShowTo(playerB);
+
+// Disguise an SCP-049 as a Class-D Personnel for a specific observer (or all players)
+scpPlayer.ChangeAppearance(RoleType.ClassD, observer);
+
+// Send a fake nickname, badge, or scale to a specific observer
+playerA.SendFakeNickname("D-9341", observer);
+playerA.SendFakeBadge("Site Director", "red", observer);
+playerA.SendFakeScale(0.5f, observer);
+
+// Spawn a ghost pickup on the ground that ONLY the target player can see
+Pickup ghostCard = Pickup.SpawnFor(ItemType.KeycardO5, targetPlayer);
+
+// Spoof a door's open/closed or lock state for a single player
+door.SendFakeState(isOpen: true, targetPlayer);
+door.SendFakeLock(isLocked: true, targetPlayer);
+```
+
+### 2. Behavioral Anti-Cheat Telemetry (`SyncingPosition`, `TransmittingPosition`, `PlayerShooting`)
+Both `TransmittingPosition` and `SyncingPosition` use reusable zero-allocation event arguments and fast-return checks when no plugin is subscribed, ensuring zero GC pressure and no TPS drops.
+
+```csharp
+public class AntiCheatEvents : EventModule
+{
+    public override void OnPlayerShooting(PlayerShootingEventArgs ev)
+    {
+        // Silent Aim / FOV check: angle between shooter's look vector and target
+        if (ev.Target != null && ev.Distance > 2.5f && ev.AngleToTarget > 35f)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[AntiCheat] SilentAim blocked for {ev.Shooter.Nickname} (Angle: {ev.AngleToTarget:0.0} deg)!");
+        }
+
+        // Backtrack / Shot Position Spoof check
+        if (ev.ClaimedPositionDesync > 4.5f)
+        {
+            ev.IsAllowed = false;
+        }
+    }
+
+    public override void OnSyncingPosition(SyncingPositionEventArgs ev)
+    {
+        // Illegal Pitch / Anti-Aim check
+        if (Math.Abs(ev.Pitch) > 89.5f)
+        {
+            ev.Pitch = Math.Sign(ev.Pitch) * 88f;
+        }
+
+        // Speedhack / Teleport check (reject and rubberband back to server position)
+        if (ev.DeltaDistance > 12f && ev.Player.IsHuman)
+        {
+            ev.IsAllowed = false;
+        }
+    }
+
+    public override void OnTransmittingPosition(TransmittingPositionEventArgs ev)
+    {
+        // Custom Anti-Wallhack: hide target from receiver if custom condition is met
+        // ev.IsInvisible = true;
+    }
+}
+```
 
 ---
 
@@ -339,4 +416,5 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 | `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute> [temp\|persistent]` | Tests normal and intercom mutes across all versions. |
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
+| `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
 | `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, and respawn events for testing. |
