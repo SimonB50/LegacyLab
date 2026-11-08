@@ -15,7 +15,9 @@ using Decontamination = MistakenLab.API.Features.Wrappers.Decontamination;
 using Door = MistakenLab.API.Features.Wrappers.Door;
 using Elevator = MistakenLab.API.Features.Wrappers.Elevator;
 using Intercom = MistakenLab.API.Features.Wrappers.Intercom;
+using Map = MistakenLab.API.Features.Wrappers.Map;
 using Respawn = MistakenLab.API.Features.Wrappers.Respawn;
+using Room = MistakenLab.API.Features.Wrappers.Room;
 using Round = MistakenLab.API.Features.Wrappers.Round;
 using TeslaGate = MistakenLab.API.Features.Wrappers.TeslaGate;
 using Warhead = MistakenLab.API.Features.Wrappers.Warhead;
@@ -213,6 +215,20 @@ public class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests Respawn wrapper methods (mtf, chaos, time, status).",
             usage: new[] { "mtf/chaos/time/status", "[seconds]" },
             aliases: new[] { "trespawn" });
+
+        Hooks.Register(
+            "TESTMAP",
+            OnTestMapCommand,
+            description: "Tests Map wrapper methods (seed, rooms, clearpickups, clearragdolls, status).",
+            usage: new[] { "seed/rooms/clearpickups/clearragdolls/status" },
+            aliases: new[] { "tmap" });
+
+        Hooks.Register(
+            "TESTROOM",
+            OnTestRoomCommand,
+            description: "Tests Room wrapper and RelativePosition (list, tp, info, relpos).",
+            usage: new[] { "list/tp/info/relpos", "[RoomType|PlayerId]" },
+            aliases: new[] { "troom" });
     }
 
     /// <inheritdoc />
@@ -1678,6 +1694,128 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
             default:
                 ctx.Reply($"Respawn Status: NextKnownTeam={Respawn.NextKnownTeam}, TimeUntilRespawn={Respawn.TimeUntilRespawn:0.#}s, IsSpawning={Respawn.IsSpawning}", true);
+                break;
+        }
+    }
+
+    private void OnTestMapCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
+        switch (action)
+        {
+            case "seed":
+                ctx.Reply($"Map.Seed: {Map.Seed}", true);
+                break;
+
+            case "rooms":
+                ctx.Reply($"Map has {Map.Rooms.Count} room(s) generated.", true);
+                break;
+
+            case "clearpickups":
+            case "cpk":
+                int removedPickups = Map.ClearPickups();
+                ctx.Reply($"Cleared {removedPickups} pickup(s) via Map.ClearPickups().", true);
+                break;
+
+            case "clearragdolls":
+            case "crag":
+                int removedRagdolls = Map.ClearRagdolls();
+                ctx.Reply($"Cleared {removedRagdolls} ragdoll(s) via Map.ClearRagdolls().", true);
+                break;
+
+            default:
+                ctx.Reply($"Map Status: Seed={Map.Seed}, Rooms={Map.Rooms.Count}, Pickups={Pickup.List.Count}", true);
+                break;
+        }
+    }
+
+    private void OnTestRoomCommand(RaContext ctx)
+    {
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "info";
+        switch (action)
+        {
+            case "list":
+                StringBuilder sb = new();
+                sb.AppendLine($"Total Rooms: {Room.List.Count}");
+                int shown = 0;
+                foreach (Room r in Room.List)
+                {
+                    if (shown++ >= 15)
+                    {
+                        sb.AppendLine($"... and {Room.List.Count - 15} more.");
+                        break;
+                    }
+
+                    sb.AppendLine($"- {r.Type.Name} [{r.Zone}] @ ({r.PositionX:0.#}, {r.PositionY:0.#}, {r.PositionZ:0.#})");
+                }
+
+                ctx.Reply(sb.ToString().TrimEnd(), true);
+                break;
+
+            case "tp":
+                if (string.IsNullOrEmpty(ctx.Reason))
+                {
+                    ctx.Reply("Usage: TESTROOM tp <RoomType>", false);
+                    return;
+                }
+
+                if (!RoomType.TryParse(ctx.Reason.Trim(), out RoomType targetType))
+                {
+                    ctx.Reply($"Unknown room type: '{ctx.Reason}'", false);
+                    return;
+                }
+
+                Room targetRoom = Room.Get(targetType);
+                if (targetRoom == null)
+                {
+                    ctx.Reply($"Room '{targetType.Name}' not found on the current map layout.", false);
+                    return;
+                }
+
+                Player tpTarget = ctx.Targets.Count > 0 ? ctx.Targets[0] : ctx.Sender;
+                if (tpTarget == null)
+                {
+                    ctx.Reply("No valid player found to teleport.", false);
+                    return;
+                }
+
+                tpTarget.TeleportTo(targetRoom);
+                ctx.Reply($"Teleported {tpTarget.Nickname} to {targetRoom.Type.Name} ({targetRoom.PositionX:0.#}, {targetRoom.PositionY:0.#}, {targetRoom.PositionZ:0.#}).", true);
+                break;
+
+            case "relpos":
+                Player relPlayer = ctx.Targets.Count > 0 ? ctx.Targets[0] : ctx.Sender;
+                if (relPlayer == null)
+                {
+                    ctx.Reply("No valid player to test relative position on.", false);
+                    return;
+                }
+
+                Room curRoom = relPlayer.Room;
+                if (curRoom == null)
+                {
+                    ctx.Reply($"Player {relPlayer.Nickname} is not inside a recognized room.", false);
+                    return;
+                }
+
+                RelativePosition relPos = new(curRoom, 0f, 2f, 0f);
+                relPlayer.TeleportTo(relPos);
+                ctx.Reply($"Relative teleported {relPlayer.Nickname} via {relPos}!", true);
+                break;
+
+            case "info":
+            default:
+                Player target = ctx.Targets.Count > 0 ? ctx.Targets[0] : ctx.Sender;
+                if (target == null)
+                {
+                    ctx.Reply("Usage: TESTROOM [list|tp <RoomType>|info [%player%]|relpos [%player%]]", false);
+                    return;
+                }
+
+                Room room = target.Room;
+                ZoneType zone = target.Zone;
+                string roomName = room != null ? room.Type.Name : "None";
+                ctx.Reply($"Player {target.Nickname}: Room={roomName}, Zone={zone}, Pos=({target.PositionX:0.#}, {target.PositionY:0.#}, {target.PositionZ:0.#})", true);
                 break;
         }
     }

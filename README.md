@@ -246,7 +246,7 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - **Identity & Info**: `Id`, `UserId`, `Nickname`, `DisplayNickname`, `CustomInfo` (`v9+`), `IpAddress`, `GameObject`, `Connection`, `IsHost`.
   - **Roles & State**: `RoleType`, `Team` (`MistakenLab.API.Enums.Team`), `IsAlive`, `IsDead`, `IsScp`, `IsFoundationForces` (`IsMtf`), `IsChaos`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
   - **Health & Combat**: `Health`, `HP`, `MaxHP`, `Heal()`, `Heal(float)`, `SetHP(int)`, `Hurt(float, DamageType, string)`, `Kill(DamageType)`.
-  - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `SetRotation(...)`, `SetScale(...)`.
+  - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Room` (`Room`), `Zone` (`ZoneType`), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `Teleport(Room)`, `Teleport(RelativePosition)`, `TeleportTo(Room)`, `TeleportTo(RelativePosition)`, `TeleportTo(Door)`, `TeleportTo(Player)`, `TeleportTo(float, float, float)`, `SetRotation(...)`, `SetScale(...)`.
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
   - **Inventory**: `Items`, `CurrentItem`, `IsInventoryFull`, `HasItem(ItemType)`, `CountItem(ItemType)`, `AddItem(ItemType)`, `RemoveItem(Item)`, `ClearInventory()`.
   - **Communication**: `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
@@ -280,10 +280,20 @@ DecontaminationEvents.Decontaminating += OnDecontaminating;
   - `TeslaGate.List`, `TeslaGate.Get(...)`, `InProgress`, `InactiveTime` (`v11+`), `Position` (`PositionX`/`Y`/`Z`), `Rotation`.
   - `Trigger(bool isInstant = false)`, `IsPlayerInRange(Player)`.
 - **`Item` & `Pickup`**:
-  - `Pickup.List`, `Pickup.Spawn(ItemType, Vector3, Quaternion, ...)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `IsLocked`, `InUse`.
+  - `Pickup.List`, `Pickup.Spawn(ItemType, Vector3, Quaternion, ...)`, `CreateAndSpawn(ItemType, RelativePosition, ...)`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
+- **`Map`**:
+  - `Seed` (random seed sync across `v5`–`v13`), `Rooms` (`Room.List`), `GetRoom(RoomType)`, `GetRoom(string)`, `GetRoomAt(Vector3)`, `GetZone(Vector3)`.
+  - `ClearPickups()` (clears all item pickups), `ClearPickups(ItemType)`, `ClearRagdolls()` (server-wide despawn and cleanup of player ragdolls across all versions).
+- **`Room`**:
+  - `Room.List`, `Room.Get(...)`, `Type` (`RoomType`), `Zone` (`ZoneType`), `Name`, `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `TransformPoint(Vector3)`, `InverseTransformPoint(Vector3)`, `Players`, `Doors`, `Pickups`.
+- **`RelativePosition` (`MistakenLab.API.Features`)**:
+  - Represents spatial coordinates relative to a facility room or room type (`RelativePosition(Room, offset)`, `RelativePosition(RoomType, offset)`, `RelativePosition(Vector3)`).
+  - Automatically translates to world `Vector3` coordinates across any procedural seed and layout. Valid across round restarts and plugin static initializers.
 
 ### Version-Agnostic Smart Enums (`MistakenLab.API.Enums`)
 Because underlying game enums change numeric values or do not exist across all versions (`v5`–`v13`), MistakenLab provides version-independent smart enum classes with value equality (`==`, `!=`, `.Equals`) and parsing helpers:
+- **`RoomType`** (`RoomType.LczClassD`, `RoomType.Lcz914`, `RoomType.LczArmory`, `RoomType.Hcz049`, `RoomType.HczTesla`, `RoomType.EzGateA`, `RoomType.Surface`, `RoomType.Pocket`, `RoomType.TryParse(...)`, etc.)
+- **`ZoneType`** (`ZoneType.LightContainment`, `ZoneType.HeavyContainment`, `ZoneType.Entrance`, `ZoneType.Surface`, `ZoneType.PocketDimension`, `ZoneType.Unknown`)
 - **`RoleType`** (`RoleType.ClassD`, `RoleType.Scp173`, `RoleType.NtfCaptain`, `RoleType.None`, `RoleType.Team`, `RoleType.TryParse(...)`, etc.)
 - **`Team`** (`Team.SCPs` / `Team.SCP`, `Team.FoundationForces` / `Team.MTF`, `Team.ChaosInsurgency` / `Team.CHI`, `Team.Scientists` / `Team.RSC`, `Team.ClassD` / `Team.CDP`, `Team.Dead` / `Team.RIP`, `Team.OtherAlive` / `Team.Tutorial` / `Team.TUT`, `Team.Flamingos`, `Team.None`, `Team.TryParse(...)`)
 - **`ItemType`** (`ItemType.KeycardO5`, `ItemType.GunE11SR`, `ItemType.Medkit`, `ItemType.SCP500`, etc.)
@@ -327,4 +337,6 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 | `NOTIFY` / `PBC` | `NOTIFY <Hint\|BC\|Console\|Clear> <Message> <Time>` | Tests global (`NOTIFY`) and per-player (`PBC`) Broadcasts, Hints, and Console messages. |
 | `KILLWITH` / `HURTWITH` | `KILLWITH <id> [DamageType\|CustomReason]` | Tests `Player.Kill` and `Player.Hurt` with `DamageType` or custom reasons. |
 | `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute> [temp\|persistent]` | Tests normal and intercom mutes across all versions. |
+| `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
+| `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
 | `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, and respawn events for testing. |

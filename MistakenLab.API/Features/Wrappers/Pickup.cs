@@ -570,6 +570,8 @@ public class Pickup : IEquatable<Pickup>
         }
     }
 
+    public Room Room => Room.GetByPosition(Position);
+
     public Vector3 Scale
     {
         get
@@ -753,6 +755,9 @@ public class Pickup : IEquatable<Pickup>
 
     public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation = null, float? durability = null) =>
         CreateAndSpawn(itemType, position, rotation, durability, null);
+
+    public static Pickup CreateAndSpawn(Enums.ItemType itemType, RelativePosition position, Quaternion? rotation = null, float? durability = null, Vector3? scale = null) =>
+        CreateAndSpawn(itemType, position.Position, rotation ?? position.Rotation, durability, scale);
 
     public static Pickup CreateAndSpawn(Enums.ItemType itemType, Vector3 position, Quaternion? rotation, int ammo, uint attachmentsCode, Vector3? scale = null)
     {

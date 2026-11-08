@@ -36,6 +36,12 @@ public class Door : IEquatable<Door>
 
     public Vector3 Position => this.Transform != null ? this.Transform.position : Vector3.zero;
 
+    public float PositionX => this.Position.x;
+
+    public float PositionY => this.Position.y;
+
+    public float PositionZ => this.Position.z;
+
     public Quaternion Rotation => this.Transform != null ? this.Transform.rotation : Quaternion.identity;
 
     public string Name => this.GameObject != null ? this.GameObject.name : string.Empty;

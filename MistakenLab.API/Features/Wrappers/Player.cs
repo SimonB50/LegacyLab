@@ -490,6 +490,10 @@ public class Player
 
     public float PositionZ => Position.z;
 
+    public Room Room => Room.GetByPosition(Position);
+
+    public ZoneType Zone => Room?.Zone ?? Map.GetZone(Position);
+
     public float ScaleX => Scale.x;
 
     public float ScaleY => Scale.y;
@@ -845,6 +849,37 @@ public class Player
         if (door != null)
             Position = door.Position + Vector3.up;
     }
+
+    public void Teleport(Room room)
+    {
+        if (room != null)
+            Position = room.Position + Vector3.up;
+    }
+
+    public void Teleport(RelativePosition relativePosition) => Position = relativePosition.Position;
+
+    public void TeleportTo(float x, float y, float z) => Position = new Vector3(x, y, z);
+
+    public void TeleportTo(Player target)
+    {
+        if (target != null)
+            TeleportTo(target.PositionX, target.PositionY, target.PositionZ);
+    }
+
+    public void TeleportTo(Door door)
+    {
+        if (door != null)
+            TeleportTo(door.PositionX, door.PositionY + 1f, door.PositionZ);
+    }
+
+    public void TeleportTo(Room room)
+    {
+        if (room != null)
+            TeleportTo(room.PositionX, room.PositionY + 1f, room.PositionZ);
+    }
+
+    public void TeleportTo(RelativePosition relativePosition) =>
+        TeleportTo(relativePosition.PositionX, relativePosition.PositionY, relativePosition.PositionZ);
 
     public void SetRotation(Quaternion rotation) => Rotation = rotation;
 

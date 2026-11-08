@@ -125,6 +125,7 @@ public static class WaitingForPlayersPatch
         Features.Wrappers.Door.ClearCache();
         Features.Wrappers.Elevator.ClearCache();
         Features.Wrappers.TeslaGate.ClearCache();
+        Features.Wrappers.Room.ClearCache();
         Features.Wrappers.Warhead.OnWaitingForPlayers();
         Features.Wrappers.Decontamination.OnWaitingForPlayers();
         Features.Wrappers.Round.OnWaitingForPlayers();
