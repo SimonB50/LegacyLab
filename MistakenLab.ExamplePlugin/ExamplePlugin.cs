@@ -268,6 +268,10 @@ public class ExamplePlugin : Plugin<ExampleConfig>
 
     public static bool BlockRespawn { get; set; }
 
+    public static bool BlockPickingUp { get; set; }
+
+    public static bool BlockDropping { get; set; }
+
     public static bool AntiCheatTelemetryEnabled { get; set; } = true;
 
     /// <summary>
@@ -1138,8 +1142,20 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 ctx.Reply($"[EVENTBLOCK] Block Respawn: {(BlockRespawn ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "pickup":
+            case "pickingup":
+                BlockPickingUp = ParseToggle(toggle, BlockPickingUp);
+                ctx.Reply($"[EVENTBLOCK] Block Picking Up Items: {(BlockPickingUp ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "drop":
+            case "dropping":
+                BlockDropping = ParseToggle(toggle, BlockDropping);
+                ctx.Reply($"[EVENTBLOCK] Block Dropping Items: {(BlockDropping ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
-                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn);
+                bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn || BlockPickingUp || BlockDropping);
                 BlockShooting = allState;
                 BlockReloading = allState;
                 BlockUsing = allState;
@@ -1152,6 +1168,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockElevator = allState;
                 BlockTesla = allState;
                 BlockRespawn = allState;
+                BlockPickingUp = allState;
+                BlockDropping = allState;
                 ctx.Reply($"[EVENTBLOCK] Block ALL actions: {(allState ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
@@ -1169,6 +1187,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                 BlockElevator = false;
                 BlockTesla = false;
                 BlockRespawn = false;
+                BlockPickingUp = false;
+                BlockDropping = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -1179,6 +1199,8 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Reloading: {(BlockReloading ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Using Items: {(BlockUsing ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Throwing Items: {(BlockThrowing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Picking Up Items: {(BlockPickingUp ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Dropping Items: {(BlockDropping ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Muting: {(BlockMuting ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Hurting: {(BlockHurting ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Dying: {(BlockDying ? "BLOCKED" : "ALLOWED")}\n" +
@@ -1187,7 +1209,7 @@ public class ExamplePlugin : Plugin<ExampleConfig>
                     $"  Elevator: {(BlockElevator ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Tesla: {(BlockTesla ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Respawn: {(BlockRespawn ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|mute|hurt|die|role|escape|elevator|tesla|respawn|all|clear> [on|off]",
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|all|clear> [on|off]",
                     true);
                 break;
         }

@@ -47,8 +47,6 @@ public class DroppingItemPatch
             return true;
 
         var rawItem = __instance.items[itemInventoryIndex];
-        if (rawItem.id != __instance.curItem)
-            return true;
 
         var player = Features.Wrappers.Player.Get(__instance.gameObject);
         if (player == null)

@@ -4,10 +4,6 @@ using HarmonyLib;
 using InventorySystem.Searching;
 #endif
 
-#if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-using Mirror;
-#endif
-
 using MistakenLab.API.Events.EventArgs.Player;
 
 #if SERVER_IS_10
@@ -25,7 +21,7 @@ namespace MistakenLab.API.Events.Patches.Player;
 #elif SERVER_IS_9
 [HarmonyPatch(typeof(Searching), nameof(Searching.CallCmdPickupItem))]
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-[HarmonyPatch(typeof(SearchCoordinator), "ContinuePickupServer")]
+[HarmonyPatch(typeof(SearchCoordinator), "ReceiveRequestUnsafe")]
 #endif
 public class PickingUpItemPatch
 {
@@ -75,21 +71,18 @@ public class PickingUpItemPatch
         return ev.IsAllowed;
     }
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-    public static bool Prefix(SearchCoordinator __instance)
+    public static void Postfix(SearchCoordinator __instance, ref SearchSession? session, ref SearchCompletor completor)
     {
-        if (__instance == null || __instance.Completor == null || !__instance.Completor.ValidateUpdate())
-            return true;
+        if (__instance == null || session == null || completor == null)
+            return;
 
-        if (NetworkTime.time < __instance.SessionPipe.Session.FinishTime)
-            return true;
-
-        var targetPickup = __instance.Completor.TargetPickup;
+        var targetPickup = completor.TargetPickup;
         if (targetPickup == null)
-            return true;
+            return;
 
         var player = Features.Wrappers.Player.Get(__instance.Hub.gameObject);
         if (player == null)
-            return true;
+            return;
 
         var pickup = Features.Wrappers.Pickup.Get(targetPickup);
         var ev = new PlayerPickingUpItemEventArgs(player, pickup);
@@ -97,11 +90,9 @@ public class PickingUpItemPatch
 
         if (!ev.IsAllowed)
         {
-            __instance.SessionPipe.Invalidate();
-            return false;
+            session = null;
+            completor = null;
         }
-
-        return true;
     }
 #endif
 }

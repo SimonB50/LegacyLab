@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 using HarmonyLib;
 
 #if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
@@ -18,13 +20,25 @@ namespace MistakenLab.API.Events.Patches.Player;
 public class ChangingItemPatch
 {
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+    internal static readonly HashSet<int> PendingWeaponInterrupts = new();
+
     public static bool Prefix(Inventory __instance, int i)
     {
-        if (__instance == null || __instance.curItem == i)
+        if (__instance == null)
             return true;
 
         var player = Features.Wrappers.Player.Get(__instance.gameObject);
         if (player == null)
+            return true;
+
+        if (i == -1 && PendingWeaponInterrupts.Remove(player.Id))
+        {
+            __instance.NetworkcurItem = __instance.curItem;
+            Features.NetworkHelper.SendUpdateVarsMessage(player.NetworkIdentity, __instance, player, 2U);
+            return false;
+        }
+
+        if (__instance.curItem == i)
             return true;
 
         var oldType = __instance.curItem < 0 ? Enums.ItemType.None : new Enums.ItemType(__instance.curItem);
@@ -49,6 +63,7 @@ public class ChangingItemPatch
         if (!ev.IsAllowed)
         {
             __instance.NetworkcurItem = __instance.curItem;
+            Features.NetworkHelper.SendUpdateVarsMessage(player.NetworkIdentity, __instance, player, 2U);
             return false;
         }
 

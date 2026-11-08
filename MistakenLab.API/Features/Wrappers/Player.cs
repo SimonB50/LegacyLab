@@ -57,6 +57,16 @@ public class Player
 
     private readonly HashSet<int> _hiddenFromPlayerIds = new();
 
+    private readonly Dictionary<int, Enums.RoleType> _fakeRoles = new();
+
+    private readonly Dictionary<int, string> _fakeNicknames = new();
+
+    private readonly Dictionary<int, string> _fakeCustomInfos = new();
+
+    private readonly Dictionary<int, KeyValuePair<string, string>> _fakeBadges = new();
+
+    private readonly Dictionary<int, Vector3> _fakeScales = new();
+
     private bool _isHiddenFromAll;
 
     internal static bool HasVisibilityOverrides => _activeVisibilityOverridesCount > 0;
@@ -597,10 +607,19 @@ public class Player
             if (NicknameSync == null)
                 return;
 
+            _fakeNicknames.Clear();
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
             NicknameSync.NetworkmyNick = value ?? string.Empty;
 #elif SERVER_IS_9
             NicknameSync.MyNick = value ?? string.Empty;
+            if (NetworkIdentity != null)
+            {
+                foreach (Player p in List)
+                {
+                    if (p != null && p.Connection != null)
+                        SendFakeStateToReceiver(p, NicknameSync, resyncIdentity: p != this);
+                }
+            }
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
             NicknameSync.DisplayName = value;
 #endif
@@ -620,6 +639,7 @@ public class Player
 
         set
         {
+            _fakeCustomInfos.Clear();
 #if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9
             _customInfo = value ?? string.Empty;
 #elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
@@ -631,14 +651,42 @@ public class Player
 
     public string BadgeText
     {
-        get => ServerRoles != null ? ServerRoles.MyText : string.Empty;
-        set => ServerRoles?.SetText(value ?? string.Empty);
+        get
+        {
+            return ServerRoles != null ? ServerRoles.MyText : string.Empty;
+        }
+
+        set
+        {
+            if (ServerRoles == null)
+                return;
+
+            _fakeBadges.Clear();
+            string text = value ?? string.Empty;
+            ServerRoles.SetText(text);
+            if (!string.IsNullOrEmpty(text) && string.IsNullOrEmpty(ServerRoles.MyColor))
+                ServerRoles.SetColor("default");
+
+            RefreshActiveFakeStates(ServerRoles);
+        }
     }
 
     public string BadgeColor
     {
-        get => ServerRoles != null ? ServerRoles.MyColor : string.Empty;
-        set => ServerRoles?.SetColor(value ?? "default");
+        get
+        {
+            return ServerRoles != null ? ServerRoles.MyColor : string.Empty;
+        }
+
+        set
+        {
+            if (ServerRoles == null)
+                return;
+
+            _fakeBadges.Clear();
+            ServerRoles.SetColor(string.IsNullOrEmpty(value) ? "default" : value);
+            RefreshActiveFakeStates(ServerRoles);
+        }
     }
 
     public List<Item> Items
@@ -1656,37 +1704,251 @@ public class Player
 #endif
     }
 
+    private void RefreshActiveFakeStates(NetworkBehaviour dirtyBehaviour)
+    {
+        if (NetworkIdentity == null)
+            return;
+
+        if (_fakeNicknames.Count == 0 && _fakeCustomInfos.Count == 0 && _fakeBadges.Count == 0 && _fakeRoles.Count == 0 && _fakeScales.Count == 0)
+            return;
+
+        foreach (Player p in List)
+        {
+            if (p != null && p.Connection != null &&
+                (_fakeNicknames.ContainsKey(p.Id) || _fakeCustomInfos.ContainsKey(p.Id) || _fakeBadges.ContainsKey(p.Id) || _fakeRoles.ContainsKey(p.Id) || _fakeScales.ContainsKey(p.Id)))
+            {
+                SendFakeStateToReceiver(p, dirtyBehaviour, resyncIdentity: false);
+            }
+        }
+    }
+
+    private void SendFakeStateToReceiver(
+        Player receiver,
+        NetworkBehaviour dirtyBehaviour,
+        bool resyncIdentity = false,
+        uint dirtyMask = uint.MaxValue)
+    {
+        if (GameObject == null || NetworkIdentity == null || receiver?.Connection == null)
+            return;
+
+        Vector3 realScale = GameObject.transform.localScale;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+        int realClass = CharacterClassManager != null ? CharacterClassManager.curClass : 0;
+        string realNick = NicknameSync != null ? NicknameSync.myNick : string.Empty;
+        string realBadgeText = ServerRoles != null ? ServerRoles.MyText : string.Empty;
+        string realBadgeColor = ServerRoles != null ? ServerRoles.MyColor : string.Empty;
+#elif SERVER_IS_9
+        global::RoleType realClass = CharacterClassManager != null ? CharacterClassManager.CurClass : global::RoleType.None;
+        string realNick = NicknameSync != null ? NicknameSync.Network_myNickSync : string.Empty;
+        string realBadgeText = ServerRoles != null ? ServerRoles.MyText : string.Empty;
+        string realBadgeColor = ServerRoles != null ? ServerRoles.MyColor : string.Empty;
+#elif SERVER_IS_10
+        global::RoleType realClass = CharacterClassManager != null ? CharacterClassManager.CurClass : global::RoleType.None;
+        string realDisplay = NicknameSync != null ? NicknameSync.Network_displayName : null;
+        string realInfo = NicknameSync != null ? NicknameSync.Network_customPlayerInfoString : string.Empty;
+        string realBadgeText = ServerRoles != null ? ServerRoles.MyText : string.Empty;
+        string realBadgeColor = ServerRoles != null ? ServerRoles.MyColor : string.Empty;
+#elif SERVER_IS_11
+        global::RoleType realClass = CharacterClassManager != null ? CharacterClassManager.CurClass : global::RoleType.None;
+        string realDisplay = NicknameSync != null ? NicknameSync.Network_displayName : null;
+        string realInfo = NicknameSync != null ? NicknameSync.Network_customPlayerInfoString : string.Empty;
+        string realBadgeText = ServerRoles != null ? ServerRoles.Network_myText : string.Empty;
+        string realBadgeColor = ServerRoles != null ? ServerRoles.Network_myColor : string.Empty;
+#elif SERVER_IS_12 || SERVER_IS_13
+        string realDisplay = NicknameSync != null ? NicknameSync.Network_displayName : null;
+        string realInfo = NicknameSync != null ? NicknameSync.Network_customPlayerInfoString : string.Empty;
+        string realBadgeText = ServerRoles != null ? ServerRoles.Network_myText : string.Empty;
+        string realBadgeColor = ServerRoles != null ? ServerRoles.Network_myColor : string.Empty;
+#endif
+
+        try
+        {
+            CharacterClassManager?.ClearAllDirtyBits();
+            NicknameSync?.ClearAllDirtyBits();
+            ServerRoles?.ClearAllDirtyBits();
+
+            if (_fakeScales.TryGetValue(receiver.Id, out Vector3 fakeScale))
+                GameObject.transform.localScale = fakeScale;
+
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            if (CharacterClassManager != null && _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRole) && fakeRole != null)
+                CharacterClassManager.curClass = fakeRole.Value;
+            if (NicknameSync != null && _fakeNicknames.TryGetValue(receiver.Id, out string fakeNick))
+                NicknameSync.myNick = fakeNick;
+            if (ServerRoles != null && _fakeBadges.TryGetValue(receiver.Id, out KeyValuePair<string, string> fakeBadge))
+            {
+                ServerRoles.MyText = fakeBadge.Key;
+                ServerRoles.MyColor = fakeBadge.Value;
+            }
+#elif SERVER_IS_9
+            if (CharacterClassManager != null && _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRole) && fakeRole != null)
+                CharacterClassManager.CurClass = fakeRole.Value;
+            if (NicknameSync != null && _fakeNicknames.TryGetValue(receiver.Id, out string fakeNick))
+                NicknameSync.Network_myNickSync = fakeNick;
+            if (ServerRoles != null && _fakeBadges.TryGetValue(receiver.Id, out KeyValuePair<string, string> fakeBadge))
+            {
+                ServerRoles.MyText = fakeBadge.Key;
+                ServerRoles.MyColor = fakeBadge.Value;
+            }
+#elif SERVER_IS_10
+            if (CharacterClassManager != null && _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRole) && fakeRole != null)
+                CharacterClassManager.CurClass = fakeRole.Value;
+            if (NicknameSync != null)
+            {
+                if (_fakeNicknames.TryGetValue(receiver.Id, out string fakeNick))
+                    NicknameSync.Network_displayName = fakeNick;
+                if (_fakeCustomInfos.TryGetValue(receiver.Id, out string fakeInfo))
+                    NicknameSync.Network_customPlayerInfoString = fakeInfo;
+            }
+
+            if (ServerRoles != null && _fakeBadges.TryGetValue(receiver.Id, out KeyValuePair<string, string> fakeBadge))
+            {
+                ServerRoles.MyText = fakeBadge.Key;
+                ServerRoles.MyColor = fakeBadge.Value;
+            }
+#elif SERVER_IS_11
+            if (CharacterClassManager != null && _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRole) && fakeRole != null)
+                CharacterClassManager.CurClass = fakeRole.Value;
+            if (NicknameSync != null)
+            {
+                if (_fakeNicknames.TryGetValue(receiver.Id, out string fakeNick))
+                    NicknameSync.Network_displayName = fakeNick;
+                if (_fakeCustomInfos.TryGetValue(receiver.Id, out string fakeInfo))
+                    NicknameSync.Network_customPlayerInfoString = fakeInfo;
+            }
+
+            if (ServerRoles != null && _fakeBadges.TryGetValue(receiver.Id, out KeyValuePair<string, string> fakeBadge))
+            {
+                ServerRoles.Network_myText = fakeBadge.Key;
+                ServerRoles.Network_myColor = fakeBadge.Value;
+            }
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (NicknameSync != null)
+            {
+                if (_fakeNicknames.TryGetValue(receiver.Id, out string fakeNick))
+                    NicknameSync.Network_displayName = fakeNick;
+                if (_fakeCustomInfos.TryGetValue(receiver.Id, out string fakeInfo))
+                    NicknameSync.Network_customPlayerInfoString = fakeInfo;
+            }
+
+            if (ServerRoles != null && _fakeBadges.TryGetValue(receiver.Id, out KeyValuePair<string, string> fakeBadge))
+            {
+                ServerRoles.Network_myText = fakeBadge.Key;
+                ServerRoles.Network_myColor = fakeBadge.Value;
+            }
+#endif
+
+            if (resyncIdentity)
+            {
+                NetworkHelper.ResyncNetworkIdentity(NetworkIdentity, receiver);
+            }
+            else
+            {
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+                if (dirtyBehaviour != null)
+                    NetworkHelper.SendUpdateVarsMessage(NetworkIdentity, dirtyBehaviour, receiver, dirtyMask);
+                else
+                    NetworkHelper.SendSpawnMessage(NetworkIdentity, receiver);
+#else
+                _ = dirtyBehaviour;
+                _ = dirtyMask;
+                NetworkHelper.SendSpawnMessage(NetworkIdentity, receiver);
+#endif
+            }
+
+#if SERVER_IS_12 || SERVER_IS_13
+            if (receiver != this && ReferenceHub != null && receiver.ReferenceHub != null &&
+                _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRoleSync) && fakeRoleSync != null)
+            {
+                receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRoleSync.Value, receiver.ReferenceHub));
+            }
+#endif
+        }
+        finally
+        {
+            GameObject.transform.localScale = realScale;
+#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
+            if (CharacterClassManager != null)
+                CharacterClassManager.curClass = realClass;
+            if (NicknameSync != null)
+                NicknameSync.myNick = realNick;
+            if (ServerRoles != null)
+            {
+                ServerRoles.MyText = realBadgeText;
+                ServerRoles.MyColor = realBadgeColor;
+            }
+#elif SERVER_IS_9
+            if (CharacterClassManager != null)
+                CharacterClassManager.CurClass = realClass;
+            if (NicknameSync != null)
+                NicknameSync.Network_myNickSync = realNick;
+            if (ServerRoles != null)
+            {
+                ServerRoles.MyText = realBadgeText;
+                ServerRoles.MyColor = realBadgeColor;
+            }
+#elif SERVER_IS_10
+            if (CharacterClassManager != null)
+                CharacterClassManager.CurClass = realClass;
+            if (NicknameSync != null)
+            {
+                NicknameSync.Network_displayName = realDisplay;
+                NicknameSync.Network_customPlayerInfoString = realInfo;
+            }
+
+            if (ServerRoles != null)
+            {
+                ServerRoles.MyText = realBadgeText;
+                ServerRoles.MyColor = realBadgeColor;
+            }
+#elif SERVER_IS_11
+            if (CharacterClassManager != null)
+                CharacterClassManager.CurClass = realClass;
+            if (NicknameSync != null)
+            {
+                NicknameSync.Network_displayName = realDisplay;
+                NicknameSync.Network_customPlayerInfoString = realInfo;
+            }
+
+            if (ServerRoles != null)
+            {
+                ServerRoles.Network_myText = realBadgeText;
+                ServerRoles.Network_myColor = realBadgeColor;
+            }
+#elif SERVER_IS_12 || SERVER_IS_13
+            if (NicknameSync != null)
+            {
+                NicknameSync.Network_displayName = realDisplay;
+                NicknameSync.Network_customPlayerInfoString = realInfo;
+            }
+
+            if (ServerRoles != null)
+            {
+                ServerRoles.Network_myText = realBadgeText;
+                ServerRoles.Network_myColor = realBadgeColor;
+            }
+#endif
+            CharacterClassManager?.ClearAllDirtyBits();
+            NicknameSync?.ClearAllDirtyBits();
+            ServerRoles?.ClearAllDirtyBits();
+        }
+    }
+
     public void ChangeAppearance(Enums.RoleType fakeRole, Player receiver)
     {
         if (fakeRole == null || receiver == null || receiver == this || receiver.Connection == null)
             return;
 
+        _fakeRoles[receiver.Id] = fakeRole;
 #if SERVER_IS_12 || SERVER_IS_13
         if (ReferenceHub != null && receiver.ReferenceHub != null)
         {
             receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRole.Value, receiver.ReferenceHub));
         }
-#elif SERVER_IS_9 || SERVER_IS_10 || SERVER_IS_11
+#else
         if (NetworkIdentity != null && CharacterClassManager != null)
         {
-            global::RoleType realClass = CharacterClassManager.CurClass;
-            NetworkHelper.SendFakeSyncVars(
-                NetworkIdentity,
-                CharacterClassManager,
-                () => CharacterClassManager.CurClass = fakeRole.Value,
-                () => CharacterClassManager.CurClass = realClass,
-                receiver);
-        }
-#elif SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
-        if (NetworkIdentity != null && CharacterClassManager != null)
-        {
-            int realClass = CharacterClassManager.curClass;
-            NetworkHelper.SendFakeSyncVars(
-                NetworkIdentity,
-                CharacterClassManager,
-                () => CharacterClassManager.curClass = fakeRole.Value,
-                () => CharacterClassManager.curClass = realClass,
-                receiver);
+            SendFakeStateToReceiver(receiver, CharacterClassManager, resyncIdentity: false);
         }
 #endif
     }
@@ -1709,31 +1971,11 @@ public class Player
         if (NetworkIdentity == null || NicknameSync == null || receiver?.Connection == null)
             return;
 
-        string targetNick = fakeNickname ?? string.Empty;
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8
-        string realNick = NicknameSync.myNick;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            NicknameSync,
-            () => NicknameSync.myNick = targetNick,
-            () => NicknameSync.myNick = realNick,
-            receiver);
-#elif SERVER_IS_9
-        string realNick = NicknameSync.MyNick;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            NicknameSync,
-            () => NicknameSync.Network_myNickSync = targetNick,
-            () => NicknameSync.Network_myNickSync = realNick,
-            receiver);
-#elif SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-        string realDisplay = NicknameSync.Network_displayName;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            NicknameSync,
-            () => NicknameSync.Network_displayName = targetNick,
-            () => NicknameSync.Network_displayName = realDisplay,
-            receiver);
+        _fakeNicknames[receiver.Id] = fakeNickname ?? string.Empty;
+#if SERVER_IS_9
+        SendFakeStateToReceiver(receiver, NicknameSync, resyncIdentity: receiver != this);
+#else
+        SendFakeStateToReceiver(receiver, NicknameSync, resyncIdentity: false);
 #endif
     }
 
@@ -1753,13 +1995,8 @@ public class Player
             return;
 
 #if SERVER_IS_10 || SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-        string realInfo = NicknameSync.Network_customPlayerInfoString;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            NicknameSync,
-            () => NicknameSync.Network_customPlayerInfoString = fakeCustomInfo ?? string.Empty,
-            () => NicknameSync.Network_customPlayerInfoString = realInfo,
-            receiver);
+        _fakeCustomInfos[receiver.Id] = fakeCustomInfo ?? string.Empty;
+        SendFakeStateToReceiver(receiver, NicknameSync, resyncIdentity: false);
 #else
         SendFakeNickname(fakeCustomInfo, receiver);
 #endif
@@ -1772,41 +2009,8 @@ public class Player
 
         string text = fakeText ?? string.Empty;
         string color = string.IsNullOrEmpty(fakeColor) ? "default" : fakeColor;
-#if SERVER_IS_5 || SERVER_IS_6 || SERVER_IS_7 || SERVER_IS_8 || SERVER_IS_9 || SERVER_IS_10
-        string realText = ServerRoles.MyText;
-        string realColor = ServerRoles.MyColor;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            ServerRoles,
-            () =>
-            {
-                ServerRoles.MyText = text;
-                ServerRoles.MyColor = color;
-            },
-            () =>
-            {
-                ServerRoles.MyText = realText;
-                ServerRoles.MyColor = realColor;
-            },
-            receiver);
-#elif SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
-        string realText = ServerRoles.Network_myText;
-        string realColor = ServerRoles.Network_myColor;
-        NetworkHelper.SendFakeSyncVars(
-            NetworkIdentity,
-            ServerRoles,
-            () =>
-            {
-                ServerRoles.Network_myText = text;
-                ServerRoles.Network_myColor = color;
-            },
-            () =>
-            {
-                ServerRoles.Network_myText = realText;
-                ServerRoles.Network_myColor = realColor;
-            },
-            receiver);
-#endif
+        _fakeBadges[receiver.Id] = new KeyValuePair<string, string>(text, color);
+        SendFakeStateToReceiver(receiver, ServerRoles, resyncIdentity: false);
     }
 
     public void SendFakeBadge(string fakeText, string fakeColor = "default", IEnumerable<Player> receivers = null)
@@ -1824,16 +2028,8 @@ public class Player
         if (GameObject == null || NetworkIdentity == null || receiver?.Connection == null)
             return;
 
-        Vector3 realScale = GameObject.transform.localScale;
-        try
-        {
-            GameObject.transform.localScale = fakeScale;
-            NetworkHelper.ResyncNetworkIdentity(NetworkIdentity, receiver);
-        }
-        finally
-        {
-            GameObject.transform.localScale = realScale;
-        }
+        _fakeScales[receiver.Id] = fakeScale;
+        SendFakeStateToReceiver(receiver, null, resyncIdentity: true);
     }
 
     public void SendFakeScale(float x, float y, float z, Player receiver) =>
@@ -1916,6 +2112,12 @@ public class Player
         if (receiver?.Connection == null)
             return;
 
+        _fakeRoles.Remove(receiver.Id);
+        _fakeNicknames.Remove(receiver.Id);
+        _fakeCustomInfos.Remove(receiver.Id);
+        _fakeBadges.Remove(receiver.Id);
+        _fakeScales.Remove(receiver.Id);
+
         if (receiver != this)
         {
             ShowTo(receiver);
@@ -1929,6 +2131,12 @@ public class Player
         SendFakeCustomInfo(CustomInfo, receiver);
 #endif
         SendFakeBadge(BadgeText, BadgeColor, receiver);
+
+        _fakeRoles.Remove(receiver.Id);
+        _fakeNicknames.Remove(receiver.Id);
+        _fakeCustomInfos.Remove(receiver.Id);
+        _fakeBadges.Remove(receiver.Id);
+        _fakeScales.Remove(receiver.Id);
     }
 
     public void Resync(IEnumerable<Player> receivers = null)
@@ -2024,6 +2232,11 @@ public class Player
             _activeVisibilityOverridesCount = Math.Max(0, _activeVisibilityOverridesCount - player._hiddenFromPlayerIds.Count);
         player._isHiddenFromAll = false;
         player._hiddenFromPlayerIds.Clear();
+        player._fakeRoles.Clear();
+        player._fakeNicknames.Clear();
+        player._fakeCustomInfos.Clear();
+        player._fakeBadges.Clear();
+        player._fakeScales.Clear();
 
         Dictionary.Remove(go);
         if (!string.IsNullOrEmpty(player.UserId))

@@ -48,11 +48,21 @@ public class ExampleEvents : EventModule
     public override void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is dropping item: {ev.ItemType} (#{ev.Item?.Serial}).");
+        if (ExamplePlugin.BlockDropping)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked dropping item {ev.ItemType} for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
     }
 
     public override void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is picking up item: {ev.ItemType} (#{ev.Pickup?.Serial}).");
+        if (ExamplePlugin.BlockPickingUp)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked picking up item {ev.ItemType} for {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
     }
 
     public override void OnPlayerChangingItem(PlayerChangingItemEventArgs ev)

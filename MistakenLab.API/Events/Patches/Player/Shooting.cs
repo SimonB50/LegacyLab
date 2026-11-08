@@ -36,6 +36,7 @@ public class ShootingPatch
 
         if (!ev.IsAllowed)
         {
+            ReloadingWeaponPatch.MarkShootBlocked(player.Id);
             var inv = __instance.GetComponent<Inventory>();
             if (inv != null)
             {
@@ -46,6 +47,7 @@ public class ShootingPatch
                 }
             }
 
+            ReloadingWeaponPatch.InterruptClientWeapon(player, __instance);
             return false;
         }
 
@@ -79,6 +81,7 @@ public class ShootingPatch
                 }
             }
 
+            ReloadingWeaponPatch.InterruptClientWeapon(player, __instance);
             return false;
         }
 
@@ -110,6 +113,7 @@ public class ShootingPatch
                 }
             }
 
+            ReloadingWeaponPatch.InterruptClientWeapon(player, __instance);
             return false;
         }
 
@@ -141,6 +145,7 @@ public class ShootingPatch
                 }
             }
 
+            ReloadingWeaponPatch.InterruptClientWeapon(player, __instance);
             return false;
         }
 
