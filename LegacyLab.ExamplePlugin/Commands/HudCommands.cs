@@ -37,7 +37,10 @@ public partial class ExamplePlugin
             "  gamehint <Text>   - Sends a plain Player.ShowHint (merged into the HUD)\n" +
             "  remove <Id>       - Removes an element by id (without the ExamplePlugin. prefix)\n" +
             "  clear             - Removes all elements from the target HUDs\n" +
-            "  status            - Lists the target HUD elements";
+            "  status            - Lists the target HUD elements\n" +
+            "  debug             - Shows the HUD state (update loop, last render, last send, errors)\n" +
+            "  raw               - Sends the rendered HUD text as a normal 10 s hint (is the text displayable?)\n" +
+            "  plain             - Sends a plain text with the HUD's long duration (is the duration accepted?)";
 
         if (!PlayerHud.IsSupported)
         {
@@ -111,6 +114,24 @@ public partial class ExamplePlugin
 
                 case "status":
                     ctx.Reply($"{target.Nickname} [{PlayerHud.Mode} mode]: {hud.Count} element(s): {DescribeElements(hud)}", true);
+                    continue;
+
+                case "debug":
+                    ctx.Reply($"[{target.Nickname}]\n{hud.GetDiagnostics()}", true);
+                    continue;
+
+                case "raw":
+                    string rendered = hud.RenderedText;
+                    bool rawSent = !string.IsNullOrEmpty(rendered) && hud.ShowRaw(rendered, 10f);
+                    string rawReply = rawSent
+                        ? $"Sent the rendered HUD text ({rendered.Length} chars) to {target.Nickname} as a 10 s hint."
+                        : $"Nothing to send for {target.Nickname} (render is empty or sending failed) - see TESTHUD {target.Id} debug.";
+                    ctx.Reply(rawReply, rawSent);
+                    continue;
+
+                case "plain":
+                    bool plainSent = hud.ShowRaw("<color=yellow>Plain HUD send test</color>", 99999f);
+                    ctx.Reply(plainSent ? $"Sent a plain text with a 99999 s duration to {target.Nickname}." : "Sending failed - see debug.", plainSent);
                     continue;
 
                 default:

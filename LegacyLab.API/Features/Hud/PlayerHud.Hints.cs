@@ -108,6 +108,15 @@ public sealed partial class PlayerHud
         return HudRenderer.Render(RenderBuffer);
     }
 
+    /// <summary>
+    /// Sends <paramref name="text"/> to the player as a hint, bypassing the HUD (it is replaced by the next HUD
+    /// update). Intended for diagnostics, e.g. to check whether a given text or duration is displayed by the client.
+    /// </summary>
+    /// <param name="text">The raw hint text (TextMeshPro rich text).</param>
+    /// <param name="duration">The duration in seconds.</param>
+    /// <returns><see langword="true"/> if the hint was sent.</returns>
+    public bool ShowRaw(string text, float duration) => SendHint(text, duration);
+
     private bool SendContent(string content)
     {
         if (Encoding.UTF8.GetByteCount(content) > MaxHintBytes)
@@ -118,13 +127,23 @@ public sealed partial class PlayerHud
                 _oversizeReported = true;
             }
 
+            _lastError = $"content exceeds {MaxHintBytes} bytes";
             return false;
         }
 
         _oversizeReported = false;
 
+        // An empty message would be ignored by the client; a short blank hint clears the screen instead.
+        return content.Length == 0 ? SendHint(" ", 0.1f) : SendHint(content, NativeHintDuration);
+    }
+
+    private bool SendHint(string text, float duration)
+    {
         if (Player.GameObject == null || Player.IsHost)
+        {
+            _lastError = "player has no game object or is the host";
             return false;
+        }
 
 #if SERVER_IS_10
         HintDisplay display = Player.GameObject.GetComponent<HintDisplay>();
@@ -132,20 +151,31 @@ public sealed partial class PlayerHud
         HintDisplay display = Player.ReferenceHub?.hints;
 #endif
         if (display == null)
+        {
+            _lastError = "player has no HintDisplay";
             return false;
-
-        // An empty message would be ignored by the client; a short blank hint clears the screen instead.
-        bool clear = content.Length == 0;
+        }
 
         // The game always sends effects with its hints; a constant full alpha keeps the HUD visible for its whole
         // (very long) duration, unlike the fade presets, whose timings scale with the duration.
         TextHint hint = new(
-            clear ? " " : content,
+            text,
             new HintParameter[] { new StringHintParameter(string.Empty) },
             new HintEffect[] { new AlphaEffect(1f) },
-            clear ? 0.1f : NativeHintDuration);
+            duration);
 
-        SendUnintercepted(() => display.Show(hint));
+        try
+        {
+            SendUnintercepted(() => display.Show(hint));
+        }
+        catch (Exception e)
+        {
+            _lastError = $"HintDisplay.Show threw: {e.Message}";
+            ConsoleLogger.Error($"[Hud] Failed to send the HUD of {Player.Nickname}: {e}");
+            return false;
+        }
+
+        _lastError = null;
         return true;
     }
 }

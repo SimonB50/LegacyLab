@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 using LegacyLab.API.Features.Wrappers;
 
@@ -64,8 +65,12 @@ public sealed partial class PlayerHud : HintContainer
     private static readonly List<PlayerHud> TickBuffer = new();
     private static readonly List<KeyValuePair<HintElement, string>> RenderBuffer = new();
 
+    private static float _lastTickAt = -1f;
+
     private bool _isDirty = true;
     private bool _hasDrawnElements;
+    private string _lastRendered = string.Empty;
+    private string _lastError;
     private float _nextTimedUpdate = float.MaxValue;
     private float _lastSentAt = float.MinValue;
     private string _lastSent;
@@ -178,6 +183,30 @@ public sealed partial class PlayerHud : HintContainer
     }
 
     /// <summary>
+    /// Gets the text produced by the last render (sent or not). Useful for diagnostics.
+    /// </summary>
+    public string RenderedText => _lastRendered;
+
+    /// <summary>
+    /// Describes the state of this HUD and of the HUD update loop, for diagnostics.
+    /// </summary>
+    /// <returns>A multi-line report.</returns>
+    public string GetDiagnostics()
+    {
+        float now = HudClock.Now;
+        StringBuilder report = new();
+        report.Append("Mode: ").Append(Mode)
+            .Append("\nUpdate loop: ").Append(_lastTickAt < 0f ? "NEVER RAN (HudUpdater not running)" : $"last tick {now - _lastTickAt:0.00}s ago")
+            .Append("\nElements: ").Append(Count).Append(" own, ").Append(Global.Count).Append(" global; drawn in last render: ").Append(_hasDrawnElements)
+            .Append("\nPending redraw: ").Append(_isDirty)
+            .Append("\nLast sent: ").Append(_lastSent == null ? "nothing (or refresh pending)" : $"{_lastSent.Length} chars, {now - _lastSentAt:0.0}s ago")
+            .Append("\nLast error: ").Append(_lastError ?? "-")
+            .Append("\nRendered (").Append(_lastRendered.Length).Append(" chars): ")
+            .Append(_lastRendered.Length > 300 ? _lastRendered.Substring(0, 300) + "..." : _lastRendered);
+        return report.ToString();
+    }
+
+    /// <summary>
     /// Schedules a redraw, bypassing the "unchanged text" check.
     /// </summary>
     public void Refresh()
@@ -236,6 +265,7 @@ public sealed partial class PlayerHud : HintContainer
     /// <param name="now">The current <see cref="HudClock.Now"/>.</param>
     internal static void TickAll(float now)
     {
+        _lastTickAt = now;
         Global.RemoveExpired(now);
 
         // Global elements must reach players who never touched their HUD.
@@ -277,6 +307,7 @@ public sealed partial class PlayerHud : HintContainer
         _nextTimedUpdate = minInterval == float.MaxValue ? float.MaxValue : now + Math.Max(minInterval, EffectiveMinInterval);
 
         string content = RenderContent(now, drawn);
+        _lastRendered = content;
 
         if (content == _lastSent && !keepAlive)
             return;
@@ -289,7 +320,10 @@ public sealed partial class PlayerHud : HintContainer
         }
 
         if (!SendContent(content))
+        {
+            _lastError ??= "sending failed";
             return;
+        }
 
         _lastSent = content;
         _lastSentAt = now;
@@ -358,6 +392,14 @@ public sealed partial class PlayerHud
     private string RenderContent(float now, int drawn) => string.Empty;
 
     private bool SendContent(string content) => false;
+
+    /// <summary>
+    /// Does nothing: the game version has no per-player on-screen text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="duration">The duration in seconds.</param>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public bool ShowRaw(string text, float duration) => false;
 }
 #endif
 
@@ -390,7 +432,12 @@ internal sealed class HudUpdater : MonoBehaviour
         GameObject host = new("LegacyLab.HudUpdater");
         DontDestroyOnLoad(host);
         _instance = host.AddComponent<HudUpdater>();
+
+        if (_instance == null)
+            ConsoleLogger.Error("[Hud] Could not add the HUD updater component; the HUD will not be drawn.");
     }
+
+    private void Start() => ConsoleLogger.Info("[Hud] HUD update loop started.");
 
     private void Update()
     {

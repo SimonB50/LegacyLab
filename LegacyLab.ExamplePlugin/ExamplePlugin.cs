@@ -247,8 +247,8 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
         Hooks.Register(
             "TESTHUD",
             OnTestHudCommand,
-            description: "Tests the HUD hint framework (demo, text, timed, dynamic, global, gamehint, remove, clear, status).",
-            usage: new[] { "%player%", "demo/text/timed/dynamic/global/gamehint/remove/clear/status", "[Text]" },
+            description: "Tests the HUD hint framework (demo, text, timed, dynamic, global, gamehint, remove, clear, status, debug, raw, plain).",
+            usage: new[] { "%player%", "demo/text/timed/dynamic/global/gamehint/remove/clear/status/debug/raw/plain", "[Text]" },
             aliases: new[] { "thud" },
             permission: "exampleplugin.hud"); // Example: only groups granted this node (see permissions.yml) may use it.
     }

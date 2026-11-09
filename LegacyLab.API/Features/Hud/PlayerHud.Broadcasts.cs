@@ -87,6 +87,35 @@ public sealed partial class PlayerHud
         return BroadcastRenderer.Render(_gameBroadcasts.CurrentText, RenderBuffer, BroadcastMaxLines, BroadcastSlotSpacing);
     }
 
+    /// <summary>
+    /// Sends <paramref name="text"/> to the player as a broadcast replacing their queue, bypassing the HUD (it is
+    /// replaced by the next HUD update). Intended for diagnostics.
+    /// </summary>
+    /// <param name="text">The broadcast text.</param>
+    /// <param name="duration">The duration in seconds (1-300).</param>
+    /// <returns><see langword="true"/> if the broadcast was sent.</returns>
+    public bool ShowRaw(string text, float duration)
+    {
+        global::Broadcast broadcast = Player.BroadcastComponent;
+        var connection = Player.Connection;
+        if (broadcast == null || connection == null || Player.IsHost || string.IsNullOrEmpty(text))
+            return false;
+
+        uint time = (uint)Math.Max(1, Math.Min(BroadcastDuration, (int)Math.Ceiling(duration)));
+        SendUnintercepted(() =>
+        {
+#if SERVER_IS_8
+            broadcast.CallTargetClearElements(connection);
+            broadcast.CallTargetAddElement(connection, text, time, false);
+#else
+            broadcast.TargetClearElements(connection);
+            broadcast.TargetAddElement(connection, text, time, false);
+#endif
+        });
+
+        return true;
+    }
+
     private bool SendContent(string content)
     {
         if (content.Length > MaxBroadcastLength)
