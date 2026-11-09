@@ -111,6 +111,7 @@ On startup, `LegacyLab.Bootstrap` initializes the following directory structure 
 ```text
 LegacyLab/
 └── global/
+    ├── permissions.yml        # LegacyLab permission groups (see Permissions)
     ├── dependencies/          # Required core & third-party libraries
     │   ├── LegacyLab.API.dll
     │   ├── 0Harmony.dll
@@ -433,6 +434,38 @@ public class AntiCheatEvents : EventModule
 
 ---
 
+## Permissions
+
+SCP:SL has no per-command permissions on **v5** (Remote Admin access is all-or-nothing), and plugin commands are not covered by the game's `PlayerPermissions` on any version. `LegacyLab.API.Features.Permissions` adds one permission system that works the same on `v5` – `v13`, configured in `%AppData%/LegacyLab/global/permissions.yml` (created with comments on first start):
+
+```yaml
+default_group: default
+remote_admin_group: admin        # players logged in to RA (the only option on v5)
+
+members:
+  76561198000000000@steam: owner # bare SteamID64 values also match on old versions
+
+groups:
+  default:
+    permissions: []
+  admin:
+    inherits: [default]
+    permissions:
+      - legacylab.*
+      - -legacylab.permissions   # "-" denies
+  owner:
+    inherits: [admin]
+    permissions: ['*']
+```
+
+- **Group resolution:** `members` → the player's Remote Admin group from `config_remoteadmin` (v6+, when a group with the same name exists) → `remote_admin_group` for players with RA access → `default_group`.
+- **Nodes:** `myplugin.kick`; `myplugin.*` matches the node and everything below it; `*` matches all; a leading `-` denies. Inherited entries come first and the last matching entry wins. The server console has every permission.
+- **API:** `player.HasPermission("myplugin.kick")`, `player.PermissionGroup`, `player.RemoteAdminGroup`, `player.HasRemoteAdminAccess`, `Permissions.Has(player, node)`, `Permissions.Reload()`.
+- **Commands:** pass `permission:` to `Hooks.Register(...)` and senders without it are refused before your handler runs. `PERMS <reload|groups|group [id]|check <id> <node>>` manages the file (requires `legacylab.permissions`).
+- The file is read with LegacyLab's own YAML reader (YamlDotNet does not work on 5.1.1), which supports maps, `- item` / `[a, b]` lists, quotes and `#` comments.
+
+---
+
 ## HUD (Hint Framework)
 
 The game shows only **one hint (or broadcast) at a time**, so plugins overwrite each other. `LegacyLab.API.Features.Hud` gives every player a **HUD** that combines elements from all plugins into that single message. How it is drawn depends on `PlayerHud.Mode`:
@@ -501,5 +534,6 @@ When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin command
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
-| `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. |
+| `PERMS` | `PERMS <reload\|groups\|group [id]\|check <id> <node>>` | *(Built into the API.)* Reloads `permissions.yml` and inspects player groups and permissions. Requires `legacylab.permissions`. |
+| `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. Requires `exampleplugin.hud`. |
 | `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, SCP-914 and ban events for testing. |

@@ -1595,6 +1595,55 @@ public class Player
     public PlayerHud Hud => PlayerHud.Get(this);
 
     /// <summary>
+    /// Gets a value indicating whether the player is logged in to the Remote Admin panel.
+    /// </summary>
+    public bool HasRemoteAdminAccess => ServerRoles != null && ServerRoles.RemoteAdmin;
+
+    /// <summary>
+    /// Gets the name of the player's group in the game's Remote Admin config (config_remoteadmin), or
+    /// <see langword="null"/>. Always <see langword="null"/> on v5, which has no Remote Admin groups.
+    /// </summary>
+    public string RemoteAdminGroup
+    {
+        get
+        {
+#if SERVER_IS_5
+            return null;
+#else
+            PermissionsHandler handler = ServerStatic.PermissionsHandler;
+            if (handler == null)
+                return null;
+
+#if SERVER_GE_10
+            // The assigned group may differ from config members (e.g. set through SETGROUP).
+            UserGroup group = ServerRoles?.Group;
+            if (group != null)
+            {
+                foreach (KeyValuePair<string, UserGroup> entry in handler._groups)
+                {
+                    if (ReferenceEquals(entry.Value, group))
+                        return entry.Key;
+                }
+            }
+#endif
+            return !string.IsNullOrEmpty(UserId) && handler._members.TryGetValue(UserId, out string name) ? name : null;
+#endif
+        }
+    }
+
+    /// <summary>
+    /// Gets the name of the player's LegacyLab permission group (see <see cref="Permissions"/>).
+    /// </summary>
+    public string PermissionGroup => Permissions.GetGroupName(this);
+
+    /// <summary>
+    /// Determines whether the player has a LegacyLab permission (see <see cref="Permissions"/>).
+    /// </summary>
+    /// <param name="permission">The permission node, e.g. <c>myplugin.kick</c>.</param>
+    /// <returns><see langword="true"/> if the player's group grants the permission.</returns>
+    public bool HasPermission(string permission) => Permissions.Has(this, permission);
+
+    /// <summary>
     /// Shows a plain hint (v10+), or a broadcast on v8-v9 and a console message on older versions. While the
     /// player's <see cref="Hud"/> has elements, the message is merged into it instead of replacing it (v8+).
     /// </summary>

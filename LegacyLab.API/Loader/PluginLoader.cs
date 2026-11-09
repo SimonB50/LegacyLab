@@ -22,10 +22,11 @@ public static class PluginLoader
     public static Dictionary<Plugin, Assembly> Plugins { get; } = new();
 
     /// <summary>
-    /// Loads dependencies and plugins, then enables plugins in <see cref="Plugin.Priority"/> order.
+    /// Loads permissions, dependencies and plugins, then enables plugins in <see cref="Plugin.Priority"/> order.
     /// </summary>
     public static void LoadAll()
     {
+        Permissions.Initialize();
         DependencyLoader.LoadFrom(PathManager.GlobalDependencies);
         LoadFrom(PathManager.GlobalPlugins);
 

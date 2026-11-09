@@ -233,16 +233,39 @@ public static class Hooks
     public static bool IsActive(string program)
         => string.Equals(ActiveProgram, program, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Registers a Remote Admin command, or a hook running before a built-in command with the same name.
+    /// </summary>
+    /// <param name="program">The command name.</param>
+    /// <param name="handler">The handler. Call <see cref="RaContext.Reply"/> to handle the command.</param>
+    /// <param name="description">The description shown in Remote Admin (v11+).</param>
+    /// <param name="usage">The usage arguments shown in Remote Admin (v11+).</param>
+    /// <param name="aliases">Alternative command names.</param>
+    /// <param name="permission">A LegacyLab permission (see <see cref="Features.Permissions"/>) the sender must have;
+    /// senders without it are refused before <paramref name="handler"/> runs.</param>
     public static void Register(
         string program,
         Action<RaContext> handler,
         string description = null,
         string[] usage = null,
-        string[] aliases = null)
+        string[] aliases = null,
+        string permission = null)
     {
         if (string.IsNullOrEmpty(program) || handler == null)
         {
             return;
+        }
+
+        if (!string.IsNullOrEmpty(permission))
+        {
+            Action<RaContext> inner = handler;
+            handler = ctx =>
+            {
+                if (Features.Permissions.Has(ctx.Sender, permission))
+                    inner(ctx);
+                else
+                    ctx.Reply($"You don't have permission to use {program} ({permission}).", false);
+            };
         }
 
         Handlers[program] = handler;
