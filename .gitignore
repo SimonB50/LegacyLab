@@ -427,3 +427,12 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+# JetBrains Rider (per-user IDE state)
+.idea/
+
+# Local MCP configuration
+.mcp.json
+
+# JVM crash dumps (Rider)
+hs_err_pid*.log
+replay_pid*.log

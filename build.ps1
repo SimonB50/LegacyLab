@@ -3,8 +3,8 @@
     Builds every supported SCP: Secret Laboratory version.
 
 .DESCRIPTION
-    Discovers the supported MajorVersion values from MistakenLab.props and builds
-    the whole MistakenLab solution for each one: Patcher, API, ExamplePlugin and
+    Reads the supported game versions (<SupportedGameVersions>) from LegacyLab.props and builds
+    the whole LegacyLab solution for each one: Patcher, API, ExamplePlugin and
     Bootstrap. Projects are built in dependency order because Bootstrap injects
     itself through the already-built Patcher after compiling. Failures are
     collected so that one broken version does not stop the remaining builds.
@@ -23,7 +23,7 @@
     Build only Patcher, API and Bootstrap.
 
 .PARAMETER Pack
-    Pack MistakenLab.API (for each built version) and MistakenLab.Template to local NuGet repo.
+    Pack LegacyLab.API (for each built version) and LegacyLab.Template to local NuGet repo.
 
 .PARAMETER PackageOutput
     Output folder for generated NuGet packages. Defaults to ~/.nuget/local-packages.
@@ -39,7 +39,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Debug', 'Release', 'Programs')]
+    [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
 
     [int[]]$Versions,
@@ -58,13 +58,13 @@ $OutputEncoding = [Console]::OutputEncoding
 
 $repoRoot = $PSScriptRoot
 $solutionDirectory = $repoRoot
-$propsPath = Join-Path $repoRoot 'MistakenLab.props'
-$patcherProject = Join-Path $repoRoot 'MistakenLab.Patcher\MistakenLab.Patcher.csproj'
-$apiProject = Join-Path $repoRoot 'MistakenLab.API\MistakenLab.API.csproj'
-$bootstrapProject = Join-Path $repoRoot 'MistakenLab.Bootstrap\MistakenLab.Bootstrap.csproj'
-$exampleProject = Join-Path $repoRoot 'MistakenLab.ExamplePlugin\MistakenLab.ExamplePlugin.csproj'
-$templateProject = Join-Path $repoRoot 'MistakenLab.Template\MistakenLab.Template.csproj'
-$templateNuspec = Join-Path $repoRoot 'MistakenLab.Template\MistakenLab.Template.nuspec'
+$propsPath = Join-Path $repoRoot 'LegacyLab.props'
+$patcherProject = Join-Path $repoRoot 'LegacyLab.Patcher\LegacyLab.Patcher.csproj'
+$apiProject = Join-Path $repoRoot 'LegacyLab.API\LegacyLab.API.csproj'
+$bootstrapProject = Join-Path $repoRoot 'LegacyLab.Bootstrap\LegacyLab.Bootstrap.csproj'
+$exampleProject = Join-Path $repoRoot 'LegacyLab.ExamplePlugin\LegacyLab.ExamplePlugin.csproj'
+$templateProject = Join-Path $repoRoot 'LegacyLab.Template\LegacyLab.Template.csproj'
+$templateNuspec = Join-Path $repoRoot 'LegacyLab.Template\LegacyLab.Template.nuspec'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue))
 {
@@ -83,19 +83,19 @@ function Get-SupportedVersions
     param([string]$Path)
 
     $content = Get-Content -LiteralPath $Path -Raw
-    $versionMatches = [regex]::Matches($content, "MajorVersion\)\s*==\s*'(\d+)'")
+    $match = [regex]::Match($content, '<SupportedGameVersions>([^<]+)</SupportedGameVersions>')
 
-    $found = foreach ($match in $versionMatches)
+    if (-not $match.Success)
     {
-        [int]$match.Groups[1].Value
+        return @()
     }
 
-    return @($found | Sort-Object -Unique)
+    return @($match.Groups[1].Value.Split(';') | Where-Object { $_.Trim() } | ForEach-Object { [int]$_.Trim() } | Sort-Object -Unique)
 }
 
 function Clear-ProjectCache
 {
-    foreach ($projectName in @('MistakenLab.Patcher', 'MistakenLab.API', 'MistakenLab.Bootstrap', 'MistakenLab.ExamplePlugin', 'MistakenLab.Template'))
+    foreach ($projectName in @('LegacyLab.API', 'LegacyLab.Bootstrap', 'LegacyLab.ExamplePlugin', 'LegacyLab.Template'))
     {
         $objDirectory = Join-Path (Join-Path $repoRoot $projectName) 'obj'
 
@@ -202,10 +202,10 @@ function Invoke-TemplatePack
         [string]$OutputPath
     )
 
-    Write-Host "  MistakenLab.Template" -ForegroundColor Cyan
+    Write-Host "  LegacyLab.Template" -ForegroundColor Cyan
 
     $templateDir = Split-Path -Parent $NuspecPath
-    $tempProj = Join-Path ([System.IO.Path]::GetTempPath()) "MistakenLab.Template.Pack.$([System.Guid]::NewGuid().ToString('N')).csproj"
+    $tempProj = Join-Path ([System.IO.Path]::GetTempPath()) "LegacyLab.Template.Pack.$([System.Guid]::NewGuid().ToString('N')).csproj"
 
     $projContent = @"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -266,7 +266,7 @@ if (-not $Versions -or $Versions.Count -eq 0)
 
 if (-not $Versions -or $Versions.Count -eq 0)
 {
-    Write-Host 'No supported versions were found in MistakenLab.props.' -ForegroundColor Red
+    Write-Host 'No supported versions were found in LegacyLab.props.' -ForegroundColor Red
     exit 1
 }
 
@@ -274,7 +274,7 @@ $Versions = @($Versions | Sort-Object -Unique)
 $results = New-Object System.Collections.Generic.List[object]
 
 Write-Host ''
-Write-Host 'MistakenLab multi-version build' -ForegroundColor Yellow
+Write-Host 'LegacyLab multi-version build' -ForegroundColor Yellow
 Write-Host "  Configuration: $Configuration"
 Write-Host "  Versions:      $($Versions -join ', ')"
 if ($Pack)
@@ -289,11 +289,22 @@ if ($Pack)
     $existingSources = & dotnet nuget list source 2>&1
     if ($existingSources -notmatch [regex]::Escape($PackageOutput))
     {
-        Write-Host "  Registering local NuGet source 'MistakenLab-Local' -> $PackageOutput" -ForegroundColor Cyan
-        & dotnet nuget add source $PackageOutput --name 'MistakenLab-Local' | Out-Null
+        Write-Host "  Registering local NuGet source 'LegacyLab-Local' -> $PackageOutput" -ForegroundColor Cyan
+        & dotnet nuget add source $PackageOutput --name 'LegacyLab-Local' | Out-Null
     }
 }
 Write-Host ''
+
+# The Patcher does not depend on the game version, so it is built once for all versions.
+Write-Host '=== LegacyLab.Patcher ===' -ForegroundColor Yellow
+$patcherStatus = if ((Invoke-VersionBuild -Label 'LegacyLab.Patcher' -ProjectPath $patcherProject -Version $Versions[0]) -eq 0) { 'PASS' } else { 'FAIL' }
+Write-Host ''
+
+if ($patcherStatus -ne 'PASS')
+{
+    Write-Host 'LegacyLab.Patcher failed to build - Bootstrap cannot patch Assembly-CSharp.dll.' -ForegroundColor Red
+    exit 1
+}
 
 foreach ($version in $Versions)
 {
@@ -308,7 +319,6 @@ foreach ($version in $Versions)
         Write-Host "  Missing reference assembly: $referenceAssembly" -ForegroundColor Red
         $results.Add([pscustomobject]@{
             Version   = $version
-            Patcher   = 'SKIP'
             API       = 'SKIP'
             Bootstrap = 'SKIP'
             Example   = 'SKIP'
@@ -319,29 +329,12 @@ foreach ($version in $Versions)
         continue
     }
 
-    $patcherExitCode = Invoke-VersionBuild -Label 'MistakenLab.Patcher' -ProjectPath $patcherProject -Version $version
-
-    if ($patcherExitCode -ne 0)
-    {
-        $results.Add([pscustomobject]@{
-            Version   = $version
-            Patcher   = 'FAIL'
-            API       = 'SKIP'
-            Bootstrap = 'SKIP'
-            Example   = 'SKIP'
-            Pack      = 'SKIP'
-        })
-        Write-Host ''
-        continue
-    }
-
-    $apiExitCode = Invoke-VersionBuild -Label 'MistakenLab.API' -ProjectPath $apiProject -Version $version
+    $apiExitCode = Invoke-VersionBuild -Label 'LegacyLab.API' -ProjectPath $apiProject -Version $version
 
     if ($apiExitCode -ne 0)
     {
         $results.Add([pscustomobject]@{
             Version   = $version
-            Patcher   = 'PASS'
             API       = 'FAIL'
             Bootstrap = 'SKIP'
             Example   = 'SKIP'
@@ -354,7 +347,7 @@ foreach ($version in $Versions)
     $packStatus = 'SKIP'
     if ($Pack)
     {
-        $packExitCode = Invoke-VersionPack -Label 'MistakenLab.API' -ProjectPath $apiProject -Version $version -OutputPath $PackageOutput
+        $packExitCode = Invoke-VersionPack -Label 'LegacyLab.API' -ProjectPath $apiProject -Version $version -OutputPath $PackageOutput
         $packStatus = if ($packExitCode -eq 0) { 'PASS' } else { 'FAIL' }
     }
 
@@ -362,16 +355,15 @@ foreach ($version in $Versions)
 
     if (-not $SkipExample)
     {
-        $exampleExitCode = Invoke-VersionBuild -Label 'MistakenLab.ExamplePlugin' -ProjectPath $exampleProject -Version $version
+        $exampleExitCode = Invoke-VersionBuild -Label 'LegacyLab.ExamplePlugin' -ProjectPath $exampleProject -Version $version
         $exampleStatus = if ($exampleExitCode -eq 0) { 'PASS' } else { 'FAIL' }
     }
 
-    $bootstrapExitCode = Invoke-VersionBuild -Label 'MistakenLab.Bootstrap' -ProjectPath $bootstrapProject -Version $version
+    $bootstrapExitCode = Invoke-VersionBuild -Label 'LegacyLab.Bootstrap' -ProjectPath $bootstrapProject -Version $version
     $bootstrapStatus = if ($bootstrapExitCode -eq 0) { 'PASS' } else { 'FAIL' }
 
     $results.Add([pscustomobject]@{
         Version   = $version
-        Patcher   = 'PASS'
         API       = 'PASS'
         Bootstrap = $bootstrapStatus
         Example   = $exampleStatus
@@ -383,11 +375,11 @@ foreach ($version in $Versions)
 
 if ($Pack)
 {
-    Write-Host '=== MistakenLab.Template ===' -ForegroundColor Yellow
+    Write-Host '=== LegacyLab.Template ===' -ForegroundColor Yellow
     $templatePackExitCode = Invoke-TemplatePack -NuspecPath $templateNuspec -OutputPath $PackageOutput
     if ($templatePackExitCode -ne 0)
     {
-        Write-Host 'Packaging MistakenLab.Template failed.' -ForegroundColor Red
+        Write-Host 'Packaging LegacyLab.Template failed.' -ForegroundColor Red
         exit 1
     }
     Write-Host ''
@@ -395,16 +387,15 @@ if ($Pack)
 
 Write-Host '=== Summary ===' -ForegroundColor Yellow
 $summary = if ($Pack) {
-    $results | Select-Object Version, Patcher, API, Bootstrap, Example, Pack
+    $results | Select-Object Version, API, Bootstrap, Example, Pack
 } else {
-    $results | Select-Object Version, Patcher, API, Bootstrap, Example
+    $results | Select-Object Version, API, Bootstrap, Example
 }
 Write-Host (($summary | Format-Table -AutoSize | Out-String).TrimEnd())
 Write-Host ''
 
 $failed = @($results | Where-Object {
     $_.Missing -or
-    $_.Patcher -ne 'PASS' -or
     $_.API -ne 'PASS' -or
     $_.Bootstrap -ne 'PASS' -or
     ($_.Example -ne 'PASS' -and $_.Example -ne 'SKIP') -or

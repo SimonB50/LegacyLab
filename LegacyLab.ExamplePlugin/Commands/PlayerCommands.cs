@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+using LegacyLab.API.Enums;
+using LegacyLab.API.Enums.Plugin;
+using LegacyLab.API.Events;
+using LegacyLab.API.Events.EventArgs.Player;
+using LegacyLab.API.Events.Patches.RemoteAdmin;
+using LegacyLab.API.Features;
+using LegacyLab.API.Features.Wrappers;
+using LegacyLab.API.Loader.Plugin;
+
+using Decontamination = LegacyLab.API.Features.Wrappers.Decontamination;
+using Door = LegacyLab.API.Features.Wrappers.Door;
+using Elevator = LegacyLab.API.Features.Wrappers.Elevator;
+using Intercom = LegacyLab.API.Features.Wrappers.Intercom;
+using Map = LegacyLab.API.Features.Wrappers.Map;
+using Respawn = LegacyLab.API.Features.Wrappers.Respawn;
+using Room = LegacyLab.API.Features.Wrappers.Room;
+using Round = LegacyLab.API.Features.Wrappers.Round;
+using TeslaGate = LegacyLab.API.Features.Wrappers.TeslaGate;
+using Warhead = LegacyLab.API.Features.Wrappers.Warhead;
+
+namespace LegacyLab.ExamplePlugin;
+
+public partial class ExamplePlugin
+{
+    /// <summary>
+    /// Example handler for intercepting the Remote Admin "GOD" command.
+    /// Demonstrates how to use <see cref="RaContext"/> to filter targets or deny commands.
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnGodCommandExecuting(RaContext ctx)
+    {
+        ConsoleLogger.Info($"[{Name}] Remote Admin GOD command executed by {ctx.Sender?.Nickname} on {ctx.Targets.Count} player(s).");
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating <see cref="DamageType"/> and <see cref="Player.Kill"/>.
+    /// <para>
+    /// Usage: KILLWITH &lt;PlayerId&gt; [DamageType|CustomReason]
+    /// </para>
+    /// Examples:
+    /// <list type="bullet">
+    ///   <item><description>KILLWITH 1 falldown</description></item>
+    ///   <item><description>KILLWITH 1 tesla</description></item>
+    ///   <item><description>KILLWITH 1 nuke</description></item>
+    ///   <item><description>KILLWITH 1 scp049</description></item>
+    ///   <item><description>KILLWITH 1 bleeding</description></item>
+    ///   <item><description>KILLWITH 1 Struck by divine lightning (custom death reason)</description></item>
+    /// </list>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnKillWithCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("Usage: KILLWITH <PlayerId> [DamageType|CustomReason]\nExamples:\n  KILLWITH 1 falldown\n  KILLWITH 1 tesla\n  KILLWITH 1 nuke\n  KILLWITH 1 scp049\n  KILLWITH 1 Custom Reason Here", false);
+            return;
+        }
+
+        // Combine XValue and Reason to get full argument string
+        string input = string.IsNullOrEmpty(ctx.Reason)
+            ? ctx.XValue
+            : $"{ctx.XValue} {ctx.Reason}".Trim();
+
+        if (string.IsNullOrEmpty(input))
+        {
+            input = "falldown";
+        }
+
+        DamageType damageType = ParseDamageType(input);
+
+        int count = 0;
+        foreach (var target in ctx.Targets)
+        {
+            if (damageType != null)
+            {
+                // Kill using mapped DamageType (Universal, Warhead, Recontainment, or ScpDamageHandler in v11)
+                target.Kill(damageType);
+            }
+            else
+            {
+                // Kill using custom reason (supported across all versions via CustomReasonDamageHandler in v11)
+                target.Kill(input);
+            }
+
+            count++;
+        }
+
+        string typeDisplay = damageType != null ? damageType.ToString() : $"\"{input}\" (Custom Reason)";
+        ctx.Reply($"Successfully killed {count} player(s) with {typeDisplay}!", true);
+        ConsoleLogger.Info($"[{Name}] Executed KILLWITH on {count} player(s) with {typeDisplay} by {ctx.Sender?.Nickname ?? "Server"}.");
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating <see cref="DamageType"/> and <see cref="Player.Hurt"/>.
+    /// <para>
+    /// Usage: HURTWITH &lt;PlayerId&gt; &lt;Amount&gt; [DamageType|CustomReason]
+    /// </para>
+    /// Examples:
+    /// <list type="bullet">
+    ///   <item><description>HURTWITH 1 25 falldown</description></item>
+    ///   <item><description>HURTWITH 1 50 e11</description></item>
+    ///   <item><description>HURTWITH 1 15 Stung by angry bees</description></item>
+    /// </list>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnHurtWithCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0 || !float.TryParse(ctx.XValue, out float amount) || amount <= 0f)
+        {
+            ctx.Reply("Usage: HURTWITH <PlayerId> <Amount> [DamageType|CustomReason]\nExamples:\n  HURTWITH 1 25 falldown\n  HURTWITH 1 50 e11\n  HURTWITH 1 15 Stung by angry bees", false);
+            return;
+        }
+
+        string input = string.IsNullOrEmpty(ctx.Reason) ? "falldown" : ctx.Reason.Trim();
+        DamageType damageType = ParseDamageType(input);
+
+        int count = 0;
+        foreach (var target in ctx.Targets)
+        {
+            if (damageType != null)
+            {
+                // Hurt using DamageType, attributing attacker to the admin who executed the command
+                target.Hurt(amount, damageType, ctx.Sender);
+            }
+            else
+            {
+                // Hurt using custom reason
+                target.Hurt(amount, input, ctx.Sender);
+            }
+
+            count++;
+        }
+
+        string typeDisplay = damageType != null ? damageType.ToString() : $"\"{input}\" (Custom Reason)";
+        ctx.Reply($"Successfully dealt {amount} damage to {count} player(s) with {typeDisplay}!", true);
+        ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
+    }
+
+    private void OnTestPlayerCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|god|bypass|noclip|role|badge|nick> [Value]", false);
+            return;
+        }
+
+        string action = string.IsNullOrEmpty(ctx.XValue) ? "info" : ctx.XValue.Trim().ToLowerInvariant();
+        string arg = string.IsNullOrEmpty(ctx.Reason) ? string.Empty : ctx.Reason.Trim();
+
+        switch (action)
+        {
+            case "scale":
+            case "size":
+            {
+                string[] parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (!TryParseScale(parts, 0, out float sx, out float sy, out float sz))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> scale <UniformScale | X Y Z>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.SetScale(sx, sy, sz);
+
+                ctx.Reply($"Scaled {ctx.Targets.Count} player(s) to ({sx}, {sy}, {sz})!", true);
+                break;
+            }
+
+            case "hp":
+            case "health":
+            {
+                if (!float.TryParse(arg, out float hp))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> hp <Amount>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.Health = hp;
+
+                ctx.Reply($"Set Health of {ctx.Targets.Count} player(s) to {hp}!", true);
+                break;
+            }
+
+            case "god":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsGodModeEnabled = !target.IsGodModeEnabled;
+
+                ctx.Reply($"Toggled IsGodModeEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsGodModeEnabled})!", true);
+                break;
+            }
+
+            case "bypass":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsBypassModeEnabled = !target.IsBypassModeEnabled;
+
+                ctx.Reply($"Toggled IsBypassModeEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsBypassModeEnabled})!", true);
+                break;
+            }
+
+            case "noclip":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.IsNoclipEnabled = !target.IsNoclipEnabled;
+
+                ctx.Reply($"Toggled IsNoclipEnabled for {ctx.Targets.Count} player(s) (first={ctx.Targets[0].IsNoclipEnabled})!", true);
+                break;
+            }
+
+            case "role":
+            {
+                if (!LegacyLab.API.Enums.RoleType.TryParse(arg, out LegacyLab.API.Enums.RoleType roleType))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> role <RoleNameOrId>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.SetRole(roleType);
+
+                ctx.Reply($"Set RoleType of {ctx.Targets.Count} player(s) to {roleType}!", true);
+                break;
+            }
+
+            case "badge":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.BadgeText = arg;
+
+                ctx.Reply($"Set BadgeText of {ctx.Targets.Count} player(s) to '{arg}'!", true);
+                break;
+            }
+
+            case "nick":
+            {
+                foreach (Player target in ctx.Targets)
+                    target.DisplayNickname = arg;
+
+                ctx.Reply($"Set DisplayNickname of {ctx.Targets.Count} player(s) to '{arg}'!", true);
+                break;
+            }
+
+            default:
+            {
+                Player p = ctx.Targets[0];
+                ctx.Reply(
+                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
+                    true);
+                break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating cross-version player muting/unmuting wrapper API.
+    /// <para>
+    /// Usage: TESTMUTE &lt;PlayerId&gt; &lt;status|mute|unmute|imute|iunmute&gt; [temp|persistent]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin context.</param>
+    private void OnTestMuteCommand(RaContext ctx)
+    {
+        if (ctx.Targets.Count == 0)
+        {
+            ctx.Reply("No valid target players specified!\nUsage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]", false);
+            return;
+        }
+
+        string action = ctx.XValue?.ToLowerInvariant() ?? "status";
+        bool isPersistent = true;
+        if (ctx.Arguments.Length > 2 && (ctx.Arguments[2].Equals("temp", StringComparison.OrdinalIgnoreCase) || ctx.Arguments[2].Equals("temporary", StringComparison.OrdinalIgnoreCase)))
+        {
+            isPersistent = false;
+        }
+
+        var sb = new StringBuilder();
+        foreach (var target in ctx.Targets)
+        {
+            switch (action)
+            {
+                case "status":
+                case "info":
+                    sb.AppendLine($"Player {target.Nickname} (ID: {target.Id}): IsMuted={target.IsMuted}, IsIntercomMuted={target.IsIntercomMuted}");
+                    break;
+
+                case "mute":
+                    target.Mute(isIntercom: false, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Muted {target.Nickname} (ID: {target.Id}) [Voice, Persistent: {isPersistent}]. Current IsMuted: {target.IsMuted}");
+                    break;
+
+                case "unmute":
+                    target.Unmute(isIntercom: false, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Unmuted {target.Nickname} (ID: {target.Id}) [Voice, Persistent: {isPersistent}]. Current IsMuted: {target.IsMuted}");
+                    break;
+
+                case "imute":
+                case "intercommute":
+                    target.Mute(isIntercom: true, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Muted {target.Nickname} (ID: {target.Id}) [Intercom, Persistent: {isPersistent}]. Current IsIntercomMuted: {target.IsIntercomMuted}");
+                    break;
+
+                case "iunmute":
+                case "intercomunmute":
+                    target.Unmute(isIntercom: true, isPersistent: isPersistent, issuer: ctx.Sender);
+                    sb.AppendLine($"Unmuted {target.Nickname} (ID: {target.Id}) [Intercom, Persistent: {isPersistent}]. Current IsIntercomMuted: {target.IsIntercomMuted}");
+                    break;
+
+                default:
+                    ctx.Reply($"Unknown action '{action}'!\nValid actions: status, mute, unmute, imute, iunmute", false);
+                    return;
+            }
+        }
+
+        ctx.Reply(sb.ToString().TrimEnd(), true);
+    }
+}

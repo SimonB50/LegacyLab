@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="LegacyLab.API/LegacyLab.API.csproj" />
+  <Project Path="LegacyLab.Bootstrap/LegacyLab.Bootstrap.csproj" />
+  <Project Path="LegacyLab.Patcher/LegacyLab.Patcher.csproj" />
+  <Project Path="LegacyLab.ExamplePlugin/LegacyLab.ExamplePlugin.csproj" />
+  <Project Path="LegacyLab.Template/LegacyLab.Template.csproj">
+    <Build Project="false" />
+  </Project>
+</Solution>
