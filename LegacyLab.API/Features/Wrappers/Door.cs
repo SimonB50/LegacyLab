@@ -38,7 +38,13 @@ public class Door : IEquatable<Door>
 
     public GameObject GameObject => this.Base != null ? this.Base.gameObject : null;
 
-    public NetworkIdentity NetworkIdentity => this.Base != null ? this.Base.GetComponent<NetworkIdentity>() : null;
+    public NetworkIdentity NetworkIdentity =>
+#if SERVER_GE_9
+        // Mirror resolves the identity in parents too (a door component may sit below its NetworkIdentity).
+        this.Base != null ? this.Base.netIdentity : null;
+#else
+        this.Base != null ? this.Base.GetComponent<NetworkIdentity>() : null;
+#endif
 
     public Transform Transform => this.Base != null ? this.Base.transform : null;
 
@@ -323,7 +329,8 @@ public class Door : IEquatable<Door>
             this.Base,
             () => this.Base.TargetState = isOpen,
             () => this.Base.TargetState = realState,
-            receiver);
+            receiver,
+            1U); // DoorVariant SyncVar bit of TargetState.
 #endif
     }
 
@@ -371,7 +378,8 @@ public class Door : IEquatable<Door>
             this.Base,
             () => this.Base.ActiveLocks = isLocked ? (ushort)1 : (ushort)0,
             () => this.Base.ActiveLocks = realLocks,
-            receiver);
+            receiver,
+            2U); // DoorVariant SyncVar bit of ActiveLocks.
 #endif
     }
 

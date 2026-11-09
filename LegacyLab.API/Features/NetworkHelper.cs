@@ -202,7 +202,24 @@ public static class NetworkHelper
             SetSyncVarDirtyBits(behaviour, savedDirtyBits);
         }
 #else
-        _ = dirtyMask;
+#if SERVER_IS_13
+        // A targeted state update with just the given SyncVars, like a regular Mirror delta. Re-sending the spawn
+        // message instead makes the client re-initialize an object it already has.
+        if (dirtyMask != uint.MaxValue)
+        {
+            try
+            {
+                applyFakeState();
+                SendSyncVarDelta(identity, behaviour, dirtyMask, receiver);
+            }
+            finally
+            {
+                restoreRealState();
+            }
+
+            return;
+        }
+#endif
         try
         {
             applyFakeState();
@@ -214,6 +231,32 @@ public static class NetworkHelper
         }
 #endif
     }
+
+#if SERVER_IS_13
+    /// <summary>
+    /// Sends <paramref name="receiver"/> an <see cref="EntityStateMessage"/> containing only the SyncVars of
+    /// <paramref name="behaviour"/> selected by <paramref name="dirtyMask"/> (bits as in the component's generated
+    /// <c>SerializeSyncVars</c>), using their current values. The component's real dirty bits are preserved.
+    /// </summary>
+    private static void SendSyncVarDelta(NetworkIdentity identity, NetworkBehaviour behaviour, uint dirtyMask, Wrappers.Player receiver)
+    {
+        ulong realDirtyBits = behaviour.syncVarDirtyBits;
+        try
+        {
+            behaviour.syncVarDirtyBits = dirtyMask;
+
+            using NetworkWriterPooled writer = NetworkWriterPool.Get();
+            Compression.CompressVarUInt(writer, 1UL << behaviour.ComponentIndex);
+            behaviour.Serialize(writer, false);
+
+            receiver.Connection.Send(new EntityStateMessage { netId = identity.netId, payload = writer.ToArraySegment() });
+        }
+        finally
+        {
+            behaviour.syncVarDirtyBits = realDirtyBits;
+        }
+    }
+#endif
 
     public static void SendFakeSyncVars(
         NetworkIdentity identity,
