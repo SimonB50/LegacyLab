@@ -17,7 +17,7 @@
   <!-- Prevent LegacyLab.API and its bundled dependencies from being copied into the plugin's output folder -->
   <Target Name="PreventLegacyLabApiCopyLocal" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
-      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(Filename)' == 'LegacyLab.API' Or '%(Filename)' == '0Harmony' Or '%(Filename)' == 'YamlDotNet'" />
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(Filename)' == 'LegacyLab.API' Or '%(Filename)' == '0Harmony'" />
     </ItemGroup>
   </Target>
 

@@ -12,7 +12,6 @@
     <MajorVersion Condition="'$(MajorVersion)' == ''">13</MajorVersion>
 
     <HarmonyVersion>2.2.2</HarmonyVersion>
-    <YamlDotNetVersion>9.1.4</YamlDotNetVersion>
   </PropertyGroup>
 
   <!-- Package metadata -->

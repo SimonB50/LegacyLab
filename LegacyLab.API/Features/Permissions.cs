@@ -150,7 +150,12 @@ public static class Permissions
                 ConsoleLogger.Info($"[Permissions] Created default permissions at {FilePath}");
             }
 
-            Apply(SimpleYaml.Parse(File.ReadAllText(FilePath)));
+            List<string> warnings = new();
+            PermissionsFile file = Yaml.Deserialize<PermissionsFile>(File.ReadAllText(FilePath), warnings);
+            foreach (string warning in warnings)
+                ConsoleLogger.Warn($"[Permissions] {warning}");
+
+            Apply(file);
             ConsoleLogger.Info($"[Permissions] Loaded {Groups.Count} group(s) and {Members.Count} member(s).");
             return true;
         }
@@ -195,18 +200,18 @@ public static class Permissions
         return userId + "@steam";
     }
 
-    private static void Apply(Dictionary<string, object> root)
+    private static void Apply(PermissionsFile file)
     {
         Dictionary<string, PermissionGroup> groups = new(StringComparer.OrdinalIgnoreCase);
-        if (root.TryGetValue("groups", out object groupsValue) && groupsValue is Dictionary<string, object> groupsMap)
+        if (file.Groups != null)
         {
-            foreach (KeyValuePair<string, object> entry in groupsMap)
+            foreach (KeyValuePair<string, GroupDefinition> entry in file.Groups)
             {
-                Dictionary<string, object> definition = entry.Value as Dictionary<string, object>;
+                GroupDefinition definition = entry.Value ?? new GroupDefinition();
                 groups[entry.Key] = new PermissionGroup(
                     entry.Key,
-                    ReadList(definition, "inherits"),
-                    ReadList(definition, "permissions"));
+                    definition.Inherits ?? new List<string>(),
+                    definition.Permissions ?? new List<string>());
             }
         }
 
@@ -214,17 +219,17 @@ public static class Permissions
             group.Resolve(groups);
 
         Dictionary<string, string> members = new(StringComparer.OrdinalIgnoreCase);
-        if (root.TryGetValue("members", out object membersValue) && membersValue is Dictionary<string, object> membersMap)
+        if (file.Members != null)
         {
-            foreach (KeyValuePair<string, object> entry in membersMap)
+            foreach (KeyValuePair<string, string> entry in file.Members)
             {
-                if (entry.Value is not string groupName)
+                if (string.IsNullOrEmpty(entry.Value))
                     continue;
 
-                if (!groups.ContainsKey(groupName))
-                    ConsoleLogger.Warn($"[Permissions] Member '{entry.Key}' is assigned to unknown group '{groupName}'.");
+                if (!groups.ContainsKey(entry.Value))
+                    ConsoleLogger.Warn($"[Permissions] Member '{entry.Key}' is assigned to unknown group '{entry.Value}'.");
 
-                members[NormalizeUserId(entry.Key)] = groupName;
+                members[NormalizeUserId(entry.Key)] = entry.Value;
             }
         }
 
@@ -237,35 +242,8 @@ public static class Permissions
         foreach (KeyValuePair<string, string> entry in members)
             Members[entry.Key] = entry.Value;
 
-        _defaultGroup = ReadString(root, "default_group") ?? "default";
-        _remoteAdminGroup = ReadString(root, "remote_admin_group");
-    }
-
-    private static string ReadString(Dictionary<string, object> map, string key) =>
-        map != null && map.TryGetValue(key, out object value) ? value as string : null;
-
-    private static List<string> ReadList(Dictionary<string, object> map, string key)
-    {
-        List<string> result = new();
-        if (map == null || !map.TryGetValue(key, out object value) || value == null)
-            return result;
-
-        if (value is string single)
-        {
-            result.Add(single);
-            return result;
-        }
-
-        if (value is List<object> list)
-        {
-            foreach (object item in list)
-            {
-                if (item is string text && text.Length > 0)
-                    result.Add(text);
-            }
-        }
-
-        return result;
+        _defaultGroup = string.IsNullOrEmpty(file.DefaultGroup) ? "default" : file.DefaultGroup;
+        _remoteAdminGroup = string.IsNullOrEmpty(file.RemoteAdminGroup) ? null : file.RemoteAdminGroup;
     }
 
     private static void OnPermsCommand(RaContext ctx)
@@ -317,6 +295,30 @@ public static class Permissions
                 return;
         }
     }
+}
+
+/// <summary>
+/// The layout of <c>permissions.yml</c>.
+/// </summary>
+internal sealed class PermissionsFile
+{
+    public string DefaultGroup { get; set; } = "default";
+
+    public string RemoteAdminGroup { get; set; }
+
+    public Dictionary<string, string> Members { get; set; } = new();
+
+    public Dictionary<string, GroupDefinition> Groups { get; set; } = new();
+}
+
+/// <summary>
+/// A group entry of <c>permissions.yml</c>.
+/// </summary>
+internal sealed class GroupDefinition
+{
+    public List<string> Inherits { get; set; } = new();
+
+    public List<string> Permissions { get; set; } = new();
 }
 
 /// <summary>

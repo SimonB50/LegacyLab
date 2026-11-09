@@ -11,7 +11,7 @@
 | Project | Description |
 | :--- | :--- |
 | **`LegacyLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
-| **`LegacyLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/LegacyLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `LegacyLab.API.dll`, and starts the loader. |
+| **`LegacyLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/LegacyLab/global` directory structure, preloads `0Harmony.dll` and `LegacyLab.API.dll`, migrates a pre-rebrand `%AppData%/MistakenLab` directory, and starts the loader. |
 | **`LegacyLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `LegacyLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`LegacyLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
 | **`LegacyLab.Template`** | `dotnet new` plugin template (`llplugin`) supporting multi-version compilation against `LegacyLab.API.v{Version}` NuGet packages. |
@@ -114,8 +114,7 @@ LegacyLab/
     ├── permissions.yml        # LegacyLab permission groups (see Permissions)
     ├── dependencies/          # Required core & third-party libraries
     │   ├── LegacyLab.API.dll
-    │   ├── 0Harmony.dll
-    │   └── YamlDotNet.dll
+    │   └── 0Harmony.dll
     ├── plugins/               # Place plugin .dll files here
     │   └── LegacyLab.ExamplePlugin.dll
     └── configs/               # Auto-generated plugin YAML configurations
@@ -178,6 +177,24 @@ public class MyConfig
     public string WelcomeMessage { get; set; } = "<color=cyan>Welcome to the server!</color>";
 }
 ```
+
+### Configs & YAML
+
+Configs are stored in `global/configs/<ConfigName>` (default `<Name>.yml`) and read with LegacyLab's own `Yaml` serializer (`LegacyLab.API.Loader.Yaml`), which behaves the same on every game version (YamlDotNet does not work on 5.1.1) and reads files written by YamlDotNet unchanged:
+
+- Public properties (and fields) are written in snake_case and declaration order; `[Description]` becomes a `#` comment above the option. Reading also accepts PascalCase keys.
+- Multi-line strings are written as literal blocks, which makes texts such as hints easy to edit:
+  ```yaml
+  # Hint shown when a player joins.
+  welcome_hint: |
+    <size=30><color=yellow>Welcome!</color></size>
+    Read the rules: <b>.rules</b>
+  ```
+  Folded blocks (`>`), `|-` / `|+`, quoted strings with `
+` escapes, `[a, b]` / `{a: 1}` and lists of objects are supported too.
+- Supported values: strings, numbers (invariant culture), booleans, enums, nullables, `DateTime`/`TimeSpan`/`Guid`, arrays, lists, sets, dictionaries, nested classes and structs (e.g. `Vector3`). Missing options keep their defaults, unknown keys are ignored, and invalid values keep their defaults with a warning in the console.
+- After loading, the file is rewritten (adding new options and comments) only if its content changed; a file that cannot be parsed is left untouched and the defaults are used.
+- Plugins can use the same serializer for their own files: `Yaml.Serialize(obj)`, `Yaml.Deserialize<T>(text)`, `Yaml.Populate(text, obj)`.
 
 ### 2. Create the Main Plugin Class
 ```csharp
@@ -462,7 +479,7 @@ groups:
 - **Nodes:** `myplugin.kick`; `myplugin.*` matches the node and everything below it; `*` matches all; a leading `-` denies. Inherited entries come first and the last matching entry wins. The server console has every permission.
 - **API:** `player.HasPermission("myplugin.kick")`, `player.PermissionGroup`, `player.RemoteAdminGroup`, `player.HasRemoteAdminAccess`, `Permissions.Has(player, node)`, `Permissions.Reload()`.
 - **Commands:** pass `permission:` to `Hooks.Register(...)` and senders without it are refused before your handler runs. `PERMS <reload|groups|group [id]|check <id> <node>>` manages the file (requires `legacylab.permissions`).
-- The file is read with LegacyLab's own YAML reader (YamlDotNet does not work on 5.1.1), which supports maps, `- item` / `[a, b]` lists, quotes and `#` comments.
+- The file is read with the same `Yaml` serializer as plugin configs (see [Configs & YAML](#configs--yaml)).
 
 ---
 

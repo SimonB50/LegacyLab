@@ -23,7 +23,7 @@ public static class Bootstrap
     private const string RootDirectoryName = "LegacyLab";
     private const string LegacyRootDirectoryName = "MistakenLab";
 
-    private static readonly string[] CoreDependencies = { "YamlDotNet.dll", "0Harmony.dll", "LegacyLab.API.dll" };
+    private static readonly string[] CoreDependencies = { "0Harmony.dll", "LegacyLab.API.dll" };
 
     /// <summary>
     /// Gets a value indicating whether LegacyLab has already been loaded.
