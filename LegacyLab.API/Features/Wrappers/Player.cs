@@ -1658,12 +1658,12 @@ public class Player
         if (IsHost)
             return;
 
-        GameObject.GetComponent<HintDisplay>()?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, null, duration));
+        GameObject.GetComponent<HintDisplay>()?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, new HintEffect[] { new AlphaEffect(1f) }, duration));
 #elif SERVER_GE_11
         if (ReferenceHub == null || ReferenceHub.isLocalPlayer)
             return;
 
-        ReferenceHub.hints?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, null, duration));
+        ReferenceHub.hints?.Show(new TextHint(message, new HintParameter[] { new StringHintParameter(string.Empty) }, new HintEffect[] { new AlphaEffect(1f) }, duration));
 #elif SERVER_LE_7
         ushort seconds = (ushort)Mathf.Clamp(Mathf.CeilToInt(duration), 1, 300);
         SendConsoleMessage($"[HINT:{seconds}] {message}", "cyan");

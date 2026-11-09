@@ -136,10 +136,13 @@ public sealed partial class PlayerHud
 
         // An empty message would be ignored by the client; a short blank hint clears the screen instead.
         bool clear = content.Length == 0;
+
+        // The game always sends effects with its hints; a constant full alpha keeps the HUD visible for its whole
+        // (very long) duration, unlike the fade presets, whose timings scale with the duration.
         TextHint hint = new(
             clear ? " " : content,
             new HintParameter[] { new StringHintParameter(string.Empty) },
-            null,
+            new HintEffect[] { new AlphaEffect(1f) },
             clear ? 0.1f : NativeHintDuration);
 
         SendUnintercepted(() => display.Show(hint));
