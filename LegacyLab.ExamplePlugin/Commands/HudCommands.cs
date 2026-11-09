@@ -10,6 +10,23 @@ public partial class ExamplePlugin
 {
     private const string HudIdPrefix = "ExamplePlugin.";
 
+    /// <summary>
+    /// Rich-text variants used by "TESTHUD probe" to find out which TextMeshPro tags the client displays in hints.
+    /// </summary>
+    private static readonly string[] ProbeTexts =
+    {
+        "Probe 1: plain text",
+        "<size=40>Probe 2: size 40</size>",
+        "<voffset=150>Probe 3: voffset 150</voffset>",
+        "<line-height=0>Probe 4: line-height 0",
+        "<pos=300>Probe 5: pos 300",
+        "<align=left>Probe 6: align left</align>",
+        "<line-height=0><voffset=150>Probe 7: line-height 0 + voffset 150\n</voffset>",
+        "<line-height=0><voffset=9999>P</voffset>Probe 8: top placeholder (voffset 9999)",
+        "Probe 9: bottom placeholder (voffset -9999)<line-height=0><voffset=-9999>P</voffset>",
+        "<line-height=0><voffset=9999>P</voffset><size=25><line-height=0><voffset=200>Probe 10: full HUD layout\n</voffset></size><line-height=0><voffset=-9999>P</voffset>",
+    };
+
     private static readonly DynamicHintElement GlobalClock = new(_ => $"<color=#9ad>Server time {DateTime.Now:HH:mm:ss}</color>", 1f)
     {
         Id = HudIdPrefix + "Clock",
@@ -40,7 +57,8 @@ public partial class ExamplePlugin
             "  status            - Lists the target HUD elements\n" +
             "  debug             - Shows the HUD state (update loop, last render, last send, errors)\n" +
             "  raw               - Sends the rendered HUD text as a normal 10 s hint (is the text displayable?)\n" +
-            "  plain             - Sends a plain text with the HUD's long duration (is the duration accepted?)";
+            "  plain             - Sends a plain text with the HUD's long duration (is the duration accepted?)\n" +
+            "  probe             - Shows 10 rich-text variants (4 s each) to find which tags the client displays";
 
         if (!PlayerHud.IsSupported)
         {
@@ -127,6 +145,11 @@ public partial class ExamplePlugin
                         ? $"Sent the rendered HUD text ({rendered.Length} chars) to {target.Nickname} as a 10 s hint."
                         : $"Nothing to send for {target.Nickname} (render is empty or sending failed) - see TESTHUD {target.Id} debug.";
                     ctx.Reply(rawReply, rawSent);
+                    continue;
+
+                case "probe":
+                    hud.ShowRawSequence(ProbeTexts, 4f);
+                    ctx.Reply($"Showing {ProbeTexts.Length} probes to {target.Nickname}, 4 s each. Note which numbers appear and where.", true);
                     continue;
 
                 case "plain":

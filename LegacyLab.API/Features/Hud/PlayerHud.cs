@@ -71,6 +71,9 @@ public sealed partial class PlayerHud : HintContainer
     private bool _hasDrawnElements;
     private string _lastRendered = string.Empty;
     private string _lastError;
+    private Queue<string> _rawSequence;
+    private float _rawInterval;
+    private float _rawNextAt;
     private float _nextTimedUpdate = float.MaxValue;
     private float _lastSentAt = float.MinValue;
     private string _lastSent;
@@ -207,6 +210,20 @@ public sealed partial class PlayerHud : HintContainer
     }
 
     /// <summary>
+    /// Shows raw texts one after another (see <see cref="ShowRaw"/>), each for <paramref name="interval"/> seconds,
+    /// pausing the HUD meanwhile. Intended for diagnostics, e.g. to find which rich-text tags a client displays.
+    /// </summary>
+    /// <param name="texts">The texts to show, in order.</param>
+    /// <param name="interval">Seconds each text stays on screen.</param>
+    public void ShowRawSequence(IEnumerable<string> texts, float interval)
+    {
+        _rawSequence = new Queue<string>(texts);
+        _rawInterval = Math.Max(0.5f, interval);
+        _rawNextAt = 0f;
+        HudUpdater.Ensure();
+    }
+
+    /// <summary>
     /// Schedules a redraw, bypassing the "unchanged text" check.
     /// </summary>
     public void Refresh()
@@ -288,6 +305,9 @@ public sealed partial class PlayerHud : HintContainer
     {
         RemoveExpired(now);
 
+        if (TickRawSequence(now))
+            return;
+
         if (!BeforeRender(now))
             return;
 
@@ -327,6 +347,30 @@ public sealed partial class PlayerHud : HintContainer
 
         _lastSent = content;
         _lastSentAt = now;
+    }
+
+    /// <summary>
+    /// Advances a <see cref="ShowRawSequence"/> run.
+    /// </summary>
+    /// <returns><see langword="true"/> while the sequence runs (the HUD must not draw).</returns>
+    private bool TickRawSequence(float now)
+    {
+        if (_rawSequence == null)
+            return false;
+
+        if (now < _rawNextAt)
+            return true;
+
+        if (_rawSequence.Count == 0)
+        {
+            _rawSequence = null;
+            Refresh();
+            return false;
+        }
+
+        ShowRaw(_rawSequence.Dequeue(), _rawInterval + 0.5f);
+        _rawNextAt = now + _rawInterval;
+        return true;
     }
 
     private int Collect(IList<HintElement> elements, ref float minInterval)
