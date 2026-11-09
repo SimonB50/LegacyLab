@@ -15,18 +15,15 @@ public partial class ExamplePlugin
     /// </summary>
     private static readonly string[] ProbeTexts =
     {
-        // Screen-edge round: on the v10/v11 client a negative <margin-left/right> is accepted but has no effect.
-        // Each probe should end up ~20 px from the screen edge on a 16:9 screen (the hint area edge is at 360 px).
-        "<align=left><pos=-340>Probe 1: LEFT pos -340",
-        "<align=left><space=-340>Probe 2: LEFT space -340",
-        "<align=left><indent=-340>Probe 3: LEFT indent -340",
-        "<align=left><margin-left=200>Probe 4: LEFT margin +200 (moves right if margins work at all)</margin>",
-        "<align=right>Probe 5: RIGHT space -340 at the end<space=-340>",
-        "<align=right><margin-right=200>Probe 6: RIGHT margin +200 (moves left if margins work at all)</margin>",
-        "<align=right><pos=-340>Probe 7: RIGHT pos -340",
-        "<align=left><line-height=0.001><voffset=300><space=-340>Probe 8: LEFT space -340 in HUD line format\n</voffset>",
-        "<align=right><line-height=0.001><voffset=300>Probe 9: RIGHT space -340 in HUD line format<space=-340>\n</voffset>",
-        "<align=left><line-height=0.001><voffset=300><pos=-340>Probe 10: LEFT pos -340 in HUD line format\n</voffset>",
+        // Screen-edge round 2 (v10/v11 client): negative margins are ignored; negative <pos>/<space>/<indent> work on the
+        // left; a trailing <space> is ignored for right alignment (trailing whitespace), so it is followed by an
+        // invisible character. Each probe should end ~20 px from the screen edge on a 16:9 screen.
+        "<align=right>Probe 1: RIGHT space + transparent dot (color)<space=-340><color=#00000000>.</color>",
+        "<align=right>Probe 2: RIGHT space + transparent dot (alpha)<space=-340><alpha=#00>.<alpha=#FF>",
+        "<align=right>Probe 3: RIGHT space + zero-width space<space=-340>​",
+        "<align=right><line-height=0.001><voffset=300>Probe 4: RIGHT, HUD line format (as rendered)<space=-340><color=#00000000>.</color>\n</voffset>",
+        "<align=left><line-height=0.001><voffset=300><pos=-340>Probe 5: LEFT, HUD line format (as rendered)\n</voffset>",
+        "<line-height=0.001><voffset=1000>P</voffset><size=25><align=left><line-height=0.001><voffset=465><pos=-340>Probe 6: full layout LEFT\n</voffset></align><align=right><line-height=0.001><voffset=465>Probe 6: full layout RIGHT<space=-340><color=#00000000>.</color>\n</voffset></align></size><line-height=0.001><voffset=-1000>P</voffset>",
     };
 
     private static readonly DynamicHintElement GlobalClock = new(_ => $"<color=#9ad>Server time {DateTime.Now:HH:mm:ss}</color>", 1f)

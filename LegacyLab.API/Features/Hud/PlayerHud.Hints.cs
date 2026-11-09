@@ -220,6 +220,12 @@ internal static class HudRenderer
     /// </summary>
     public const float HintAreaWidth = 1200f;
 
+    /// <summary>
+    /// A fully transparent character that ends right-aligned lines, so a preceding <c>&lt;space&gt;</c> counts towards
+    /// the line width.
+    /// </summary>
+    private const string InvisibleLineEnd = "<color=#00000000>.</color>";
+
     private const string PlaceholderTop = ZeroLineHeight + "<voffset=1000>P</voffset>";
     private const string PlaceholderBottom = ZeroLineHeight + "<voffset=-1000>P</voffset>";
 
@@ -301,20 +307,20 @@ internal static class HudRenderer
 
         Builder.Append("<size=").Append(Format(element.FontSize)).Append('>');
 
-        // Left/right elements are moved from the edge of the centered hint area to the edge of the screen with a
-        // negative margin on their side; X is then the distance from the screen edge. A zero margin is skipped (the
-        // game's TextMeshPro treats zero values as invalid, see ZeroLineHeight).
-        bool center = element.Alignment == HintAlignment.Center;
-        float margin = element.X - _screenEdgeOffset;
-        bool hasMargin = !center && Math.Abs(margin) > 0.001f;
+        // Left/right elements are moved from the edge of the centered hint area to the edge of the screen; X is then the
+        // distance from the screen edge. The game's TextMeshPro ignores negative margins, so:
+        //  - left: a <pos> before each line (negative positions are honored),
+        //  - right: a <space> after each line followed by an invisible character - trailing whitespace (including
+        //    <space>) is excluded from the line width used for right alignment, a visible character is not.
+        // Zero values are skipped (treated as invalid by the game's TextMeshPro, see ZeroLineHeight).
+        HintAlignment alignment = element.Alignment;
+        float shift = alignment == HintAlignment.Center ? element.X : element.X - _screenEdgeOffset;
+        bool hasShift = Math.Abs(shift) > 0.001f;
 
-        if (element.Alignment == HintAlignment.Left)
+        if (alignment == HintAlignment.Left)
             Builder.Append("<align=left>");
-        else if (element.Alignment == HintAlignment.Right)
+        else if (alignment == HintAlignment.Right)
             Builder.Append("<align=right>");
-
-        if (hasMargin)
-            Builder.Append(element.Alignment == HintAlignment.Left ? "<margin-left=" : "<margin-right=").Append(Format(margin)).Append('>');
 
         for (int i = 0; i < item.Lines.Length; i++)
         {
@@ -324,19 +330,20 @@ internal static class HudRenderer
 
             float lineBottom = item.Top + ((i + 1) * item.LineHeight);
 
-            if (center && element.X != 0f)
-                Builder.Append("<pos=").Append(Format(element.X)).Append('>');
+            if (hasShift && alignment != HintAlignment.Right)
+                Builder.Append("<pos=").Append(Format(shift)).Append('>');
 
             Builder.Append(ZeroLineHeight).Append("<voffset=").Append(Format(Baseline - lineBottom)).Append('>')
-                .Append(line)
-                .Append('\n')
+                .Append(line);
+
+            if (hasShift && alignment == HintAlignment.Right)
+                Builder.Append("<space=").Append(Format(shift)).Append('>').Append(InvisibleLineEnd);
+
+            Builder.Append('\n')
                 .Append("</voffset>");
         }
 
-        if (hasMargin)
-            Builder.Append("</margin>");
-
-        if (!center)
+        if (alignment != HintAlignment.Center)
             Builder.Append("</align>");
 
         Builder.Append("</size>");
