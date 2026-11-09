@@ -434,8 +434,23 @@ public static class Hooks
     }
 #endif
 
+    /// <summary>
+    /// Gets a value indicating whether a Remote Admin query asks not to be logged in the panel's console
+    /// (the panel polls REQUEST_DATA with SILENT every few seconds).
+    /// </summary>
+    internal static bool IsSilent(string[] query)
+    {
+        foreach (string part in query)
+        {
+            if (string.Equals(part, "SILENT", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
 #if SERVER_LE_8
-    internal static void ReplyLegacy(global::RemoteAdmin.QueryProcessor qp, string message, bool success)
+    internal static void ReplyLegacy(global::RemoteAdmin.QueryProcessor qp, string message, bool success, bool logToConsole = true)
     {
         if (qp == null)
         {
@@ -443,11 +458,11 @@ public static class Hooks
         }
 
 #if SERVER_LE_6
-        qp.CallTargetReply(qp.connectionToClient, message, success, true);
+        qp.CallTargetReply(qp.connectionToClient, message, success, logToConsole);
 #elif SERVER_IS_7
-        qp.CallTargetReply(qp.connectionToClient, message, success, true, string.Empty);
+        qp.CallTargetReply(qp.connectionToClient, message, success, logToConsole, string.Empty);
 #elif SERVER_IS_8
-        qp.TargetReply(qp.connectionToClient, message, success, true, string.Empty);
+        qp.TargetReply(qp.connectionToClient, message, success, logToConsole, string.Empty);
 #endif
     }
 #endif
@@ -489,7 +504,7 @@ public static class RemoteAdminProcessQueryLegacyPatch
                     listText += $"({p.Id}) {displayNick}\n";
                 }
 
-                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER_LIST#{listText}", true);
+                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER_LIST#{listText}", true, !Hooks.IsSilent(query));
                 return false;
             }
 
@@ -500,7 +515,7 @@ public static class RemoteAdminProcessQueryLegacyPatch
 
                 if (target == null)
                 {
-                    Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false);
+                    Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false, !Hooks.IsSilent(query));
                     return false;
                 }
 
@@ -528,7 +543,7 @@ public static class RemoteAdminProcessQueryLegacyPatch
                 text5 += "\nClass: " + className;
                 text5 += "\nHP: " + (target.PlayerStats != null ? target.PlayerStats.health.ToString() : "0");
 
-                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#{text5}", true);
+                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER#{text5}", true, !Hooks.IsSilent(query));
                 return false;
             }
         }
@@ -779,7 +794,7 @@ public static class RemoteAdminProcessQueryPatch
                     listText += $"{prefix}({p.Id}) {displayNick}{ovr}\n";
                 }
 
-                sender.RaReply($"REQUEST_DATA:PLAYER_LIST#{listText}", true, query.Length < 3 || query[2].ToUpper() != "SILENT", string.Empty);
+                sender.RaReply($"REQUEST_DATA:PLAYER_LIST#{listText}", true, !Hooks.IsSilent(query), string.Empty);
                 return false;
             }
 
@@ -790,7 +805,7 @@ public static class RemoteAdminProcessQueryPatch
 
                 if (target == null)
                 {
-                    sender.RaReply($"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false, true, string.Empty);
+                    sender.RaReply($"REQUEST_DATA:PLAYER#Player with id {(!string.IsNullOrEmpty(targetIdStr) ? targetIdStr : "[null]")} not found!", false, !Hooks.IsSilent(query), string.Empty);
                     return false;
                 }
 
@@ -807,7 +822,7 @@ public static class RemoteAdminProcessQueryPatch
                 text5 += "\nClass: " + className;
                 text5 += "\nHP: " + (target.PlayerStats != null ? target.PlayerStats.health.ToString() : "0");
 
-                sender.RaReply($"REQUEST_DATA:PLAYER#{text5}", true, true, string.Empty);
+                sender.RaReply($"REQUEST_DATA:PLAYER#{text5}", true, !Hooks.IsSilent(query), string.Empty);
                 return false;
             }
         }
