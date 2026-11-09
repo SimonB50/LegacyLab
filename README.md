@@ -279,7 +279,7 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
   - **Inventory**: `Items`, `CurrentItem`, `IsInventoryFull`, `HasItem(ItemType)`, `CountItem(ItemType)`, `AddItem(ItemType)`, `RemoveItem(Item)`, `ClearInventory()`.
   - **Networking & Per-Observer Desync**: `HideFrom(Player)`, `ShowTo(Player)`, `HideFromAll()`, `ShowToAll()`, `IsHiddenFrom(Player)`, `IsHiddenFromAll`, `IsHiddenFromAny`, `ChangeAppearance(RoleType, Player/IEnumerable<Player>)`, `SendFakeNickname(string, Player/IEnumerable<Player>)`, `SendFakeCustomInfo(string, Player)`, `SendFakeBadge(string, string, Player/IEnumerable<Player>)`, `SendFakeScale(Vector3/float, Player/IEnumerable<Player>)`, `SendFakePosition(Vector3/float, Player)`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`.
-  - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
+  - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `Hud` (see [HUD](#hud-hint-framework)), `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
 - **`Server`**:
   - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
   - `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
@@ -433,6 +433,49 @@ public class AntiCheatEvents : EventModule
 
 ---
 
+## HUD (Hint Framework)
+
+The game shows only **one hint (or broadcast) at a time**, so plugins overwrite each other. `LegacyLab.API.Features.Hud` gives every player a **HUD** that combines elements from all plugins into that single message. How it is drawn depends on `PlayerHud.Mode`:
+
+| Mode | Versions | Behaviour |
+| :--- | :--- | :--- |
+| `Hint` | v10 – v13 | Full HUD through the hint system: elements are positioned freely (`X`, `Y`, alignment), full TextMeshPro rich text. |
+| `Broadcast` | v8 – v9 | Drawn in the broadcast area: at most `PlayerHud.BroadcastMaxLines` (3) centered lines, only `<b>`, `<i>`, `<size>`, `<color>` (other tags are stripped). Elements are taken from the top (lowest `Y`); elements with the same `Y` share lines in Left / Center / Right order; `X` and exact positions are ignored. Broadcasts are re-sent only on change (at most every `BroadcastMinUpdateInterval`, 1 s) because the client logs each one to its console. |
+| `None` | v5 – v7 | Nothing is drawn (the game has no per-player on-screen text); elements can still be managed so plugin code stays version-independent. |
+
+```csharp
+using LegacyLab.API.Features.Hud;
+
+// Static element. Elements with the same Id replace each other - prefix ids with your plugin name.
+TextHintElement objective = new("Escape the facility") { Id = "MyPlugin.Objective", Y = 150, Alignment = HintAlignment.Left, X = 20 };
+player.Hud.Add(objective);
+objective.Text = "Find a keycard";        // property changes redraw automatically
+
+// Temporary element: removed after 5 seconds.
+player.Hud.Show(new TextHintElement("<color=red>Warhead armed!</color>") { Y = 300, FontSize = 32 }, 5f);
+
+// Per-player text, refreshed every 0.5 s. Return null to hide it for a player.
+player.Hud.Add(new DynamicHintElement(p => $"HP: {p.Health:0}", 0.5f) { Id = "MyPlugin.Hp", Y = 1000, VerticalAlign = HintVerticalAlign.Bottom });
+
+// Shown on every player's HUD, including players who join later.
+PlayerHud.Global.Add(new TextHintElement("discord.gg/example") { Id = "MyPlugin.Ad", Y = 40, FontSize = 18 });
+
+player.Hud.Remove("MyPlugin.Objective");
+player.Hud.Clear();
+```
+
+| Concept | Details |
+| :--- | :--- |
+| **Coordinates** | `Y` from `0` (top) to about `1000` (bottom); the game's default hint line sits at `700`. `VerticalAlign` chooses whether `Y` is the element's top, middle or bottom. `X` is a horizontal offset (TMP `<pos>`) relative to `Alignment` (`Left`/`Center`/`Right`). |
+| **Elements** | `TextHintElement` (same text for everyone), `DynamicHintElement` (callback per player with `UpdateInterval`), or derive from `HintElement` and override `GetText(Player)`. Rich text is supported; close tags inside the element. |
+| **Containers** | `player.Hud` (one player) and `PlayerHud.Global` (everyone) share the same API: `Add`, `Show(element, seconds)`, `Remove(element/id)`, `Get`, `TryGet<T>`, `Contains`, `Clear`. One element may be on several HUDs. |
+| **Sending** | Changes are batched per frame and only sent when the combined text changes. Hint mode: at most every `PlayerHud.MinUpdateInterval` (0.1 s), re-sent unchanged every `PlayerHud.KeepAliveInterval` (10 s). Broadcast mode: one 300 s broadcast replacing the client's queue, at most every `BroadcastMinUpdateInterval` (1 s), refreshed every 240 s. |
+| **Compatibility** | Messages from the game, other plugins, `Player.ShowHint` and `Player.Broadcast` are merged into the HUD while it has visible elements, and shown natively otherwise. **Hint mode:** text hints are drawn at `PlayerHud.GameHintY`; non-text game hints (e.g. translated item hints) temporarily take over the screen and the HUD is redrawn when they expire. **Broadcast mode:** broadcasts (targeted and global) are queued like on the client and occupy the first lines for their duration; clear requests only clear that queue. Disable with `PlayerHud.InterceptGameMessages = false`. |
+
+**How it works (hint mode):** each line is emitted as `<line-height=0><voffset=V>text</voffset>` with `V = 700 - lineBottom`, so lines are positioned absolutely and do not push each other; zero-height placeholders at `voffset=±9999` keep the text block (and thus every element) in place whatever else is visible. Line height is `1.117 * fontSize + 1.136`. The approach is modelled on [HintServiceMeow](https://github.com/MedveMarci/HintServiceMeow) and [RueI](https://github.com/pawslee/RueI).
+
+---
+
 ## ExamplePlugin Built-In Remote Admin Commands
 
 When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing:
@@ -458,4 +501,5 @@ When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin command
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
+| `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. |
 | `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, SCP-914 and ban events for testing. |

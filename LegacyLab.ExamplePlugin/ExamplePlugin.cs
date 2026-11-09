@@ -243,6 +243,13 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
             description: "Tests SCP-914 Manager API (status, start, knob, mode, lock, unlock, open, close, upgradenow, tpintake, tpoutput, recipe).",
             usage: new[] { "status/start/knob/mode/lock/unlock/open/close/upgradenow/tpintake/tpoutput/recipe", "[Args]" },
             aliases: new[] { "t914", "scp914" });
+
+        Hooks.Register(
+            "TESTHUD",
+            OnTestHudCommand,
+            description: "Tests the HUD hint framework (demo, text, timed, dynamic, global, gamehint, remove, clear, status).",
+            usage: new[] { "%player%", "demo/text/timed/dynamic/global/gamehint/remove/clear/status", "[Text]" },
+            aliases: new[] { "thud" });
     }
 
     /// <inheritdoc />

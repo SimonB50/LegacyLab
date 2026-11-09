@@ -16,6 +16,7 @@ using PlayerStatsSystem;
 
 #endif
 using LegacyLab.API.Enums;
+using LegacyLab.API.Features.Hud;
 
 using RemoteAdmin;
 
@@ -1588,6 +1589,17 @@ public class Player
 #endif
     }
 
+    /// <summary>
+    /// Gets the player's HUD, which combines positioned hint elements from every plugin into one hint.
+    /// </summary>
+    public PlayerHud Hud => PlayerHud.Get(this);
+
+    /// <summary>
+    /// Shows a plain hint (v10+), or a broadcast on v8-v9 and a console message on older versions. While the
+    /// player's <see cref="Hud"/> has elements, the message is merged into it instead of replacing it (v8+).
+    /// </summary>
+    /// <param name="message">The hint text.</param>
+    /// <param name="duration">The duration in seconds.</param>
     public void ShowHint(string message, float duration = 3f)
     {
         if (string.IsNullOrEmpty(message) || duration <= 0f || GameObject == null)
@@ -2265,7 +2277,6 @@ public class Player
         {
             if (string.Equals(p.UserId, userId, System.StringComparison.OrdinalIgnoreCase))
             {
-                ConsoleLogger.AddLog($"{p.UserId} {userId}");
                 UserIdsCache[userId] = p;
                 return p;
             }
@@ -2290,6 +2301,7 @@ public class Player
         player._fakeCustomInfos.Clear();
         player._fakeBadges.Clear();
         player._fakeScales.Clear();
+        PlayerHud.Destroy(player);
 
         Dictionary.Remove(go);
         if (!string.IsNullOrEmpty(player.UserId))
@@ -2300,6 +2312,7 @@ public class Player
 
     public static void Initialize()
     {
+        PlayerHud.Reset();
         Dictionary.Clear();
         UserIdsCache.Clear();
         IdsCache.Clear();

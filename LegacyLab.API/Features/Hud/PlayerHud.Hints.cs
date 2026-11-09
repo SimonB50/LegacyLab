@@ -1,0 +1,346 @@
+#if SERVER_GE_10
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+using HarmonyLib;
+
+using Hints;
+
+using LegacyLab.API.Features.Wrappers;
+
+namespace LegacyLab.API.Features.Hud;
+
+/// <summary>
+/// <see cref="HudMode.Hint"/> backend (v10+): the HUD is one long-lived hint, positioned with TextMeshPro tags.
+/// </summary>
+public sealed partial class PlayerHud
+{
+    private const float NativeHintDuration = 99999f;
+    private const int MaxHintBytes = 32000;
+
+    private readonly TextHintElement _gameHint = new()
+    {
+        Id = "LegacyLab.GameHint",
+        VerticalAlign = HintVerticalAlign.Bottom,
+    };
+
+    private bool _gameHintIntercepted;
+    private float _gameHintExpiresAt;
+    private float _pausedUntil;
+    private bool _oversizeReported;
+
+    /// <summary>
+    /// Gets a value indicating whether a game hint is currently merged into this HUD.
+    /// </summary>
+    public bool HasGameHint => _gameHintExpiresAt > HudClock.Now;
+
+    private float BackendKeepAliveInterval => KeepAliveInterval;
+
+    /// <summary>
+    /// Handles a text hint sent through <c>HintDisplay.Show</c> by the game or another plugin.
+    /// </summary>
+    /// <param name="text">The formatted hint text.</param>
+    /// <param name="duration">The hint duration in seconds.</param>
+    /// <returns><see langword="true"/> if the HUD shows the hint itself and the original must be skipped.</returns>
+    internal bool HandleGameTextHint(string text, float duration)
+    {
+        _gameHint.Text = text;
+        _gameHintExpiresAt = HudClock.Now + duration;
+        _gameHintIntercepted = _hasDrawnElements;
+
+        if (!_gameHintIntercepted)
+        {
+            // Nothing of ours on screen: let the game show it natively. If elements appear before it expires,
+            // the next render redraws it as part of the HUD.
+            _lastSent = null;
+            return false;
+        }
+
+        _isDirty = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Handles a non-text hint (e.g. a translated game hint) that cannot be merged: the HUD stays hidden behind it
+    /// until it expires.
+    /// </summary>
+    /// <param name="duration">The hint duration in seconds.</param>
+    internal void HandleUnmergeableHint(float duration)
+    {
+        _pausedUntil = Math.Max(_pausedUntil, HudClock.Now + duration);
+        _lastSent = null;
+    }
+
+    private bool BeforeRender(float now)
+    {
+        if (_gameHintExpiresAt != 0f && _gameHintExpiresAt <= now)
+        {
+            _gameHintExpiresAt = 0f;
+            _gameHintIntercepted = false;
+            _isDirty = true;
+        }
+
+        if (_pausedUntil != 0f)
+        {
+            if (now < _pausedUntil)
+                return false;
+
+            _pausedUntil = 0f;
+            _isDirty = true;
+        }
+
+        return true;
+    }
+
+    private string RenderContent(float now, int drawn)
+    {
+        // A game hint is redrawn by the HUD next to our own elements (or when it was intercepted); otherwise the
+        // game shows it natively.
+        if ((drawn > 0 || _gameHintIntercepted) && _gameHintExpiresAt > now)
+        {
+            _gameHint.Y = GameHintY;
+            _gameHint.FontSize = GameHintFontSize;
+            RenderBuffer.Add(new KeyValuePair<HintElement, string>(_gameHint, _gameHint.Text));
+        }
+
+        return HudRenderer.Render(RenderBuffer);
+    }
+
+    private bool SendContent(string content)
+    {
+        if (Encoding.UTF8.GetByteCount(content) > MaxHintBytes)
+        {
+            if (!_oversizeReported)
+            {
+                ConsoleLogger.Warn($"[Hud] HUD of {Player.Nickname} exceeds {MaxHintBytes} bytes and was not sent. Reduce the number or size of elements.");
+                _oversizeReported = true;
+            }
+
+            return false;
+        }
+
+        _oversizeReported = false;
+
+        if (Player.GameObject == null || Player.IsHost)
+            return false;
+
+#if SERVER_IS_10
+        HintDisplay display = Player.GameObject.GetComponent<HintDisplay>();
+#else
+        HintDisplay display = Player.ReferenceHub?.hints;
+#endif
+        if (display == null)
+            return false;
+
+        // An empty message would be ignored by the client; a short blank hint clears the screen instead.
+        bool clear = content.Length == 0;
+        TextHint hint = new(
+            clear ? " " : content,
+            new HintParameter[] { new StringHintParameter(string.Empty) },
+            null,
+            clear ? 0.1f : NativeHintDuration);
+
+        SendUnintercepted(() => display.Show(hint));
+        return true;
+    }
+}
+
+/// <summary>
+/// Combines positioned elements into the single rich-text string sent as the player's hint.
+/// </summary>
+/// <remarks>
+/// Every line is placed absolutely: <c>&lt;line-height=0&gt;</c> stops lines from pushing each other, and
+/// <c>&lt;voffset&gt;</c> moves each line to its Y coordinate (<c>voffset = Baseline - lineBottom</c>). The zero-height
+/// placeholders at the start and end pin the extents of the text block, so the block - and therefore every element -
+/// stays in place regardless of which other elements are visible.
+/// </remarks>
+internal static class HudRenderer
+{
+    /// <summary>
+    /// The Y coordinate whose voffset is 0, i.e. where the game draws an unmodified hint line.
+    /// </summary>
+    public const float Baseline = 700f;
+
+    private const string PlaceholderTop = "<line-height=0><voffset=9999>P</voffset>";
+    private const string PlaceholderBottom = "<line-height=0><voffset=-9999>P</voffset>";
+
+    private static readonly StringBuilder Builder = new();
+    private static readonly List<RenderItem> Items = new();
+
+    /// <summary>
+    /// Gets the distance between two lines of the given font size, measured from the game's hint font.
+    /// </summary>
+    /// <param name="fontSize">The font size.</param>
+    /// <returns>The line height in virtual pixels.</returns>
+    public static float GetLineHeight(float fontSize) => (1.117129f * fontSize) + 1.13576f;
+
+    /// <summary>
+    /// Builds the hint text for the given elements.
+    /// </summary>
+    /// <param name="elements">Element and resolved text pairs. Entries with empty text are skipped.</param>
+    /// <returns>The combined hint text, or an empty string if nothing is visible.</returns>
+    public static string Render(IEnumerable<KeyValuePair<HintElement, string>> elements)
+    {
+        Items.Clear();
+        foreach (KeyValuePair<HintElement, string> entry in elements)
+        {
+            if (string.IsNullOrEmpty(entry.Value))
+                continue;
+
+            string[] lines = entry.Value.Replace("\r\n", "\n").Split('\n');
+            float lineHeight = GetLineHeight(entry.Key.FontSize) * entry.Key.LineSpacing;
+            float height = lines.Length * lineHeight;
+            float top = entry.Key.VerticalAlign switch
+            {
+                HintVerticalAlign.Middle => entry.Key.Y - (height / 2f),
+                HintVerticalAlign.Bottom => entry.Key.Y - height,
+                _ => entry.Key.Y,
+            };
+
+            Items.Add(new RenderItem(entry.Key, lines, top, lineHeight));
+        }
+
+        if (Items.Count == 0)
+            return string.Empty;
+
+        // Draw from top to bottom so overlapping elements layer predictably (later = on top).
+        Items.Sort((a, b) => a.Top.CompareTo(b.Top));
+
+        Builder.Length = 0;
+        Builder.Append(PlaceholderTop);
+
+        foreach (RenderItem item in Items)
+            AppendItem(item);
+
+        Builder.Append(PlaceholderBottom);
+
+        // The client runs string.Format on hint text when parameters are present (they always are, see PlayerHud.Send).
+        return Builder.Replace("{", "{{").Replace("}", "}}").ToString();
+    }
+
+    private static void AppendItem(RenderItem item)
+    {
+        HintElement element = item.Element;
+
+        Builder.Append("<size=").Append(Format(element.FontSize)).Append('>');
+
+        if (element.Alignment == HintAlignment.Left)
+            Builder.Append("<align=left>");
+        else if (element.Alignment == HintAlignment.Right)
+            Builder.Append("<align=right>");
+
+        for (int i = 0; i < item.Lines.Length; i++)
+        {
+            string line = item.Lines[i];
+            if (line.Length == 0)
+                continue;
+
+            float lineBottom = item.Top + ((i + 1) * item.LineHeight);
+
+            if (element.X != 0f)
+                Builder.Append("<pos=").Append(Format(element.X)).Append('>');
+
+            Builder.Append("<line-height=0><voffset=").Append(Format(Baseline - lineBottom)).Append('>')
+                .Append(line)
+                .Append('\n')
+                .Append("</voffset>");
+        }
+
+        if (element.Alignment != HintAlignment.Center)
+            Builder.Append("</align>");
+
+        Builder.Append("</size>");
+    }
+
+    private static string Format(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private readonly struct RenderItem
+    {
+        public RenderItem(HintElement element, string[] lines, float top, float lineHeight)
+        {
+            Element = element;
+            Lines = lines;
+            Top = top;
+            LineHeight = lineHeight;
+        }
+
+        public HintElement Element { get; }
+
+        public string[] Lines { get; }
+
+        public float Top { get; }
+
+        public float LineHeight { get; }
+    }
+}
+
+#pragma warning disable SA1313 // Harmony injects arguments by name (__instance).
+/// <summary>
+/// Routes hints sent through <see cref="HintDisplay.Show"/> (by the game, other plugins or <see cref="Player.ShowHint"/>)
+/// into the player's <see cref="PlayerHud"/>, so they do not erase the HUD and the HUD does not erase them.
+/// </summary>
+[HarmonyPatch(typeof(HintDisplay), nameof(HintDisplay.Show))]
+internal static class GameHintPatch
+{
+    private static bool Prefix(HintDisplay __instance, Hint hint)
+    {
+        if (PlayerHud.IsSending || !PlayerHud.InterceptGameMessages || hint == null || __instance == null)
+            return true;
+
+        Player player = Player.Get(__instance.gameObject);
+        if (player == null || player.IsHost)
+            return true;
+
+        try
+        {
+            PlayerHud hud = PlayerHud.Get(player);
+
+            if (hint is TextHint textHint && TryFormat(textHint, out string text))
+                return !hud.HandleGameTextHint(text, hint.DurationScalar);
+
+            hud.HandleUnmergeableHint(hint.DurationScalar);
+        }
+        catch (Exception e)
+        {
+            ConsoleLogger.Error($"[Hud] Failed to process a game hint: {e}");
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Produces the text the client would display: the client formats the text with its parameters, which can only be
+    /// reproduced here for string parameters.
+    /// </summary>
+    private static bool TryFormat(TextHint hint, out string text)
+    {
+        text = hint.Text ?? string.Empty;
+        HintParameter[] parameters = hint.Parameters;
+
+        if (parameters == null || parameters.Length == 0)
+            return true;
+
+        object[] values = new object[parameters.Length];
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i] is not StringHintParameter stringParameter)
+                return false;
+
+            values[i] = stringParameter.Value;
+        }
+
+        try
+        {
+            text = string.Format(CultureInfo.InvariantCulture, text, values);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+}
+#pragma warning restore SA1313
+#endif

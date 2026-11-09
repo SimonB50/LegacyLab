@@ -1,0 +1,137 @@
+using System;
+
+using LegacyLab.API.Events.Patches.RemoteAdmin;
+using LegacyLab.API.Features.Hud;
+using LegacyLab.API.Features.Wrappers;
+
+namespace LegacyLab.ExamplePlugin;
+
+public partial class ExamplePlugin
+{
+    private const string HudIdPrefix = "ExamplePlugin.";
+
+    private static readonly DynamicHintElement GlobalClock = new(_ => $"<color=#9ad>Server time {DateTime.Now:HH:mm:ss}</color>", 1f)
+    {
+        Id = HudIdPrefix + "Clock",
+        Y = 40,
+        FontSize = 22,
+    };
+
+    /// <summary>
+    /// Custom Remote Admin command demonstrating the HUD (hint framework): positioned, timed, dynamic and global
+    /// elements, and merging of plain hints.
+    /// <para>
+    /// Usage: TESTHUD &lt;PlayerId&gt; &lt;demo|text|timed|dynamic|global|gamehint|remove|clear|status&gt; [Text]
+    /// </para>
+    /// </summary>
+    /// <param name="ctx">The Remote Admin context.</param>
+    private void OnTestHudCommand(RaContext ctx)
+    {
+        const string usage =
+            "Usage: TESTHUD <PlayerId> <Subcommand> [Text]\n" +
+            "  demo              - Adds sample elements in three screen corners\n" +
+            "  text <Text>       - Adds/replaces a static element (id ExamplePlugin.Text)\n" +
+            "  timed <Text>      - Shows an element for 5 seconds\n" +
+            "  dynamic           - Adds a live HP/role element refreshed every 0.5s\n" +
+            "  global            - Toggles a clock shown on every player's HUD\n" +
+            "  gamehint <Text>   - Sends a plain Player.ShowHint (merged into the HUD)\n" +
+            "  remove <Id>       - Removes an element by id (without the ExamplePlugin. prefix)\n" +
+            "  clear             - Removes all elements from the target HUDs\n" +
+            "  status            - Lists the target HUD elements";
+
+        if (!PlayerHud.IsSupported)
+        {
+            ctx.Reply("The HUD is not available on this game version (requires v8+).", false);
+            return;
+        }
+
+        string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
+        string text = !string.IsNullOrEmpty(ctx.Reason) ? ctx.Reason.Trim() : "Hello from <color=yellow>LegacyLab</color> HUD!";
+
+        if (action == "global")
+        {
+            bool shown = PlayerHud.Global.Contains(GlobalClock);
+            if (shown)
+                PlayerHud.Global.Remove(GlobalClock);
+            else
+                PlayerHud.Global.Add(GlobalClock);
+
+            ctx.Reply($"Global clock {(shown ? "removed" : "added")}.", true);
+            return;
+        }
+
+        if (ctx.Targets == null || ctx.Targets.Count == 0)
+        {
+            ctx.Reply(usage, false);
+            return;
+        }
+
+        foreach (Player target in ctx.Targets)
+        {
+            PlayerHud hud = target.Hud;
+
+            switch (action)
+            {
+                case "demo":
+                    hud.Add(new TextHintElement("<b>Top left</b>\nsecond line") { Id = HudIdPrefix + "TopLeft", Y = 120, Alignment = HintAlignment.Left });
+                    hud.Add(new TextHintElement("<color=red>Top right</color>") { Id = HudIdPrefix + "TopRight", Y = 120, Alignment = HintAlignment.Right });
+                    hud.Add(new TextHintElement("Bottom center, larger") { Id = HudIdPrefix + "Bottom", Y = 980, FontSize = 30, VerticalAlign = HintVerticalAlign.Bottom });
+                    break;
+
+                case "text":
+                    hud.Add(new TextHintElement(text) { Id = HudIdPrefix + "Text", Y = 300, FontSize = 28 });
+                    break;
+
+                case "timed":
+                    hud.Show(new TextHintElement(text) { Id = HudIdPrefix + "Timed", Y = 400 }, 5f);
+                    break;
+
+                case "dynamic":
+                    hud.Add(new DynamicHintElement(p => $"HP: <color=green>{p.Health:0}</color> | Role: {p.RoleType}", 0.5f)
+                    {
+                        Id = HudIdPrefix + "Stats",
+                        Y = 1000,
+                        X = 20,
+                        Alignment = HintAlignment.Left,
+                        VerticalAlign = HintVerticalAlign.Bottom,
+                    });
+                    break;
+
+                case "gamehint":
+                    target.ShowHint(text, 5f);
+                    break;
+
+                case "remove":
+                    hud.Remove(HudIdPrefix + text);
+                    break;
+
+                case "clear":
+                    hud.Clear();
+                    break;
+
+                case "status":
+                    ctx.Reply($"{target.Nickname} [{PlayerHud.Mode} mode]: {hud.Count} element(s): {DescribeElements(hud)}", true);
+                    continue;
+
+                default:
+                    ctx.Reply(usage, false);
+                    return;
+            }
+        }
+
+        if (action != "status")
+            ctx.Reply($"TESTHUD {action} applied to {ctx.Targets.Count} player(s).", true);
+    }
+
+    private static string DescribeElements(PlayerHud hud)
+    {
+        if (hud.Count == 0)
+            return "-";
+
+        string[] ids = new string[hud.Count];
+        for (int i = 0; i < hud.Count; i++)
+            ids[i] = hud.Elements[i].Id ?? hud.Elements[i].GetType().Name;
+
+        return string.Join(", ", ids);
+    }
+}
