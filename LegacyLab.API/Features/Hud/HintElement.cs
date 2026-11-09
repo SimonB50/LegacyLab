@@ -53,7 +53,7 @@ public enum HintVerticalAlign
 /// </summary>
 /// <remarks>
 /// <para>
-/// Coordinates use a virtual screen: <see cref="Y"/> goes from <c>0</c> (top) to roughly <c>1000</c> (bottom); the
+/// Coordinates use a virtual screen: <see cref="Y"/> goes from <c>0</c> (top) to <c>1080</c> (bottom), roughly pixels on a 1080p screen; the
 /// game's default hint position is around <c>700</c>. <see cref="Alignment"/> <see cref="HintAlignment.Left"/> and
 /// <see cref="HintAlignment.Right"/> put the element at that screen edge (following each player's aspect ratio) and
 /// <see cref="X"/> is the distance from that edge; for <see cref="HintAlignment.Center"/>, <see cref="X"/> shifts the
@@ -103,7 +103,7 @@ public abstract class HintElement
     }
 
     /// <summary>
-    /// Gets or sets the vertical position in virtual pixels (0 = top, ~1000 = bottom).
+    /// Gets or sets the vertical position in virtual pixels (0 = top, 1080 = bottom).
     /// </summary>
     public float Y
     {

@@ -516,7 +516,7 @@ player.Hud.Clear();
 
 | Concept | Details |
 | :--- | :--- |
-| **Coordinates** | `Y` from `0` (top) to about `1000` (bottom), roughly pixels on a 1080p screen; the game's default hint line sits at `700`. `VerticalAlign` chooses whether `Y` is the element's top, middle or bottom. `Alignment = Left/Right` puts the element at that **screen edge** (using each player's aspect ratio, `Player.AspectRatio`) and `X` is the distance from the edge; for `Center`, `X` shifts the element horizontally. |
+| **Coordinates** | `Y` from `0` (top) to `1080` (bottom), roughly pixels on a 1080p screen; the game's default hint line sits at `700`. `VerticalAlign` chooses whether `Y` is the element's top, middle or bottom. `Alignment = Left/Right` puts the element at that **screen edge** (using each player's aspect ratio, `Player.AspectRatio`) and `X` is the distance from the edge; for `Center`, `X` shifts the element horizontally. |
 | **Elements** | `TextHintElement` (same text for everyone), `DynamicHintElement` (callback per player with `UpdateInterval`), or derive from `HintElement` and override `GetText(Player)`. Rich text is supported; close tags inside the element. |
 | **Containers** | `player.Hud` (one player) and `PlayerHud.Global` (everyone) share the same API: `Add`, `Show(element, seconds)`, `Remove(element/id)`, `Get`, `TryGet<T>`, `Contains`, `Clear`. One element may be on several HUDs. |
 | **Sending** | Changes are batched per frame and only sent when the combined text changes. Hint mode: at most every `PlayerHud.MinUpdateInterval` (0.1 s), re-sent unchanged every `PlayerHud.KeepAliveInterval` (10 s). Broadcast mode: one 300 s broadcast replacing the client's queue, at most every `BroadcastMinUpdateInterval` (1 s), refreshed every 240 s. |

@@ -93,9 +93,9 @@ public partial class ExamplePlugin
             switch (action)
             {
                 case "demo":
-                    hud.Add(new TextHintElement("<b>Top left</b>\nsecond line") { Id = HudIdPrefix + "TopLeft", X = 20, Y = 120, Alignment = HintAlignment.Left });
-                    hud.Add(new TextHintElement("<color=red>Top right</color>") { Id = HudIdPrefix + "TopRight", X = 20, Y = 120, Alignment = HintAlignment.Right });
-                    hud.Add(new TextHintElement("Bottom center, larger") { Id = HudIdPrefix + "Bottom", Y = 980, FontSize = 30, VerticalAlign = HintVerticalAlign.Bottom });
+                    hud.Add(new TextHintElement("<b>Top left</b>\nsecond line") { Id = HudIdPrefix + "TopLeft", X = 20, Y = 20, Alignment = HintAlignment.Left });
+                    hud.Add(new TextHintElement("<color=red>Top right</color>") { Id = HudIdPrefix + "TopRight", X = 20, Y = 20, Alignment = HintAlignment.Right });
+                    hud.Add(new TextHintElement("Bottom center, larger") { Id = HudIdPrefix + "Bottom", Y = 1060, FontSize = 30, VerticalAlign = HintVerticalAlign.Bottom });
                     break;
 
                 case "text":
