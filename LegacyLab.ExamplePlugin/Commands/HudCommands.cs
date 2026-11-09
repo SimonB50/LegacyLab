@@ -15,16 +15,17 @@ public partial class ExamplePlugin
     /// </summary>
     private static readonly string[] ProbeTexts =
     {
-        "Probe 1: plain text",
-        "<size=40>Probe 2: size 40</size>",
-        "<voffset=150>Probe 3: voffset 150</voffset>",
-        "<line-height=0>Probe 4: line-height 0",
-        "<pos=300>Probe 5: pos 300",
-        "<align=left>Probe 6: align left</align>",
-        "<line-height=0><voffset=150>Probe 7: line-height 0 + voffset 150\n</voffset>",
-        "<line-height=0><voffset=9999>P</voffset>Probe 8: top placeholder (voffset 9999)",
-        "Probe 9: bottom placeholder (voffset -9999)<line-height=0><voffset=-9999>P</voffset>",
-        "<line-height=0><voffset=9999>P</voffset><size=25><line-height=0><voffset=200>Probe 10: full HUD layout\n</voffset></size><line-height=0><voffset=-9999>P</voffset>",
+        // Round 2: the game's TextMeshPro rejects line-height=0 and -9999 and drops hints with voffset 9999.
+        "<line-height=0.001>Probe 1: line A\nProbe 1: line B (should overlap line A)",
+        "<voffset=-300>Probe 2: voffset -300 (below normal)</voffset>",
+        "<voffset=600>Probe 3: voffset 600 (high)</voffset>",
+        "<line-height=0.001><voffset=1000>P</voffset>Probe 4: pin +1000 (is a P visible?)",
+        "Probe 5: pin -1000 (is a P visible?)<line-height=0.001><voffset=-1000>P</voffset>",
+        "<line-height=0.001><voffset=3000>P</voffset>Probe 6: pin +3000",
+        "<size=30><line-height=0.001><voffset=465>Probe 7: TOP (2 elements, no pins)\n</voffset><voffset=-235>Probe 7: BOTTOM\n</voffset></size>",
+        "<size=30><line-height=0.001><voffset=465>Probe 8: TOP only (no pins) - same place as 7?\n</voffset></size>",
+        "<line-height=0.001><voffset=1000>P</voffset><size=30><line-height=0.001><voffset=465>Probe 9: TOP (2 elements, pins)\n</voffset><voffset=-235>Probe 9: BOTTOM\n</voffset></size><line-height=0.001><voffset=-1000>P</voffset>",
+        "<line-height=0.001><voffset=1000>P</voffset><size=30><line-height=0.001><voffset=465>Probe 10: TOP only (pins) - same place as 9?\n</voffset></size><line-height=0.001><voffset=-1000>P</voffset>",
     };
 
     private static readonly DynamicHintElement GlobalClock = new(_ => $"<color=#9ad>Server time {DateTime.Now:HH:mm:ss}</color>", 1f)

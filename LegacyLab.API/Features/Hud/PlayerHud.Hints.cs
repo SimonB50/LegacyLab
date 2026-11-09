@@ -184,10 +184,15 @@ public sealed partial class PlayerHud
 /// Combines positioned elements into the single rich-text string sent as the player's hint.
 /// </summary>
 /// <remarks>
-/// Every line is placed absolutely: <c>&lt;line-height=0&gt;</c> stops lines from pushing each other, and
-/// <c>&lt;voffset&gt;</c> moves each line to its Y coordinate (<c>voffset = Baseline - lineBottom</c>). The zero-height
-/// placeholders at the start and end pin the extents of the text block, so the block - and therefore every element -
-/// stays in place regardless of which other elements are visible.
+/// Every line is placed absolutely: a near-zero <c>&lt;line-height&gt;</c> stops lines from pushing each other, and
+/// <c>&lt;voffset&gt;</c> moves each line to its Y coordinate (<c>voffset = Baseline - lineBottom</c>). The placeholders
+/// at the start and end pin the extents of the text block, so the block - and therefore every element - stays in place
+/// regardless of which other elements are visible.
+/// <para>
+/// The game's TextMeshPro (v10-v13) rejects <c>line-height=0</c> (a zero value is treated as invalid and the tag is
+/// printed literally), rejects <c>-9999</c> (its parse-error sentinel) and drops the whole hint for huge offsets such
+/// as 9999, so the values below stay clear of those.
+/// </para>
 /// </remarks>
 internal static class HudRenderer
 {
@@ -196,8 +201,13 @@ internal static class HudRenderer
     /// </summary>
     public const float Baseline = 700f;
 
-    private const string PlaceholderTop = "<line-height=0><voffset=9999>P</voffset>";
-    private const string PlaceholderBottom = "<line-height=0><voffset=-9999>P</voffset>";
+    /// <summary>
+    /// A line height small enough to act as zero while still being accepted by the game's TextMeshPro.
+    /// </summary>
+    private const string ZeroLineHeight = "<line-height=0.001>";
+
+    private const string PlaceholderTop = ZeroLineHeight + "<voffset=1000>P</voffset>";
+    private const string PlaceholderBottom = ZeroLineHeight + "<voffset=-1000>P</voffset>";
 
     private static readonly StringBuilder Builder = new();
     private static readonly List<RenderItem> Items = new();
@@ -275,7 +285,7 @@ internal static class HudRenderer
             if (element.X != 0f)
                 Builder.Append("<pos=").Append(Format(element.X)).Append('>');
 
-            Builder.Append("<line-height=0><voffset=").Append(Format(Baseline - lineBottom)).Append('>')
+            Builder.Append(ZeroLineHeight).Append("<voffset=").Append(Format(Baseline - lineBottom)).Append('>')
                 .Append(line)
                 .Append('\n')
                 .Append("</voffset>");
