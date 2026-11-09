@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>LegacyLab.Template</id>
+    <version>1.0.0</version>
+    <title>LegacyLab Plugin Template</title>
+    <authors>Mistaken Development</authors>
+    <description>dotnet new template for LegacyLab plugins</description>
+    <packageTypes>
+      <packageType name="Template" />
+    </packageTypes>
+    <tags>dotnet-new templates scpsl legacylab</tags>
+    <license type="expression">CC-BY-SA-3.0</license>
+    <projectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</projectUrl>
+    <repository type="git" url="https://git.tajemniczy.xyz/SimonB50/MistakenLab" />
+  </metadata>
+  <files>
+    <file src="**\*" target="content\" exclude="bin\**;obj\**;*.nuspec" />
+  </files>
+</package>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!-- Packed into build\ and buildTransitive\ of LegacyLab.API.v{N}; game assemblies live in deps\. -->
+  <Import Project="$(MSBuildThisFileDirectory)LegacyLab.GameVersion.props" />
+
+  <PropertyGroup>
+    <AssemblySearchPaths>$(MSBuildThisFileDirectory)..\deps;$(AssemblySearchPaths)</AssemblySearchPaths>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(MSBuildThisFileDirectory)..\deps\*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Prevent LegacyLab.API and its bundled dependencies from being copied into the plugin's output folder -->
+  <Target Name="PreventLegacyLabApiCopyLocal" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(Filename)' == 'LegacyLab.API' Or '%(Filename)' == '0Harmony' Or '%(Filename)' == 'YamlDotNet'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

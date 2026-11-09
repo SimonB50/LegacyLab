@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+
+  <!--
+    Preprocessor symbols for the selected game version (MajorVersion).
+
+      SERVER_IS_N  - exactly version N.
+      SERVER_GE_N  - version N or newer.  e.g. #if SERVER_GE_11
+      SERVER_LE_N  - version N or older.  e.g. #if SERVER_LE_8
+
+    Combine them for ranges: #if SERVER_GE_9 && SERVER_LE_11
+    Shipped inside the LegacyLab.API.v{N} NuGet package so plugins get the same symbols.
+  -->
+  <PropertyGroup Condition="'$(MajorVersion)' != ''">
+    <DefineConstants>$(DefineConstants);SERVER_IS_$(MajorVersion)</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 5">$(DefineConstants);SERVER_GE_5</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 6">$(DefineConstants);SERVER_GE_6</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 7">$(DefineConstants);SERVER_GE_7</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 8">$(DefineConstants);SERVER_GE_8</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 9">$(DefineConstants);SERVER_GE_9</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 10">$(DefineConstants);SERVER_GE_10</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 11">$(DefineConstants);SERVER_GE_11</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 12">$(DefineConstants);SERVER_GE_12</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 13">$(DefineConstants);SERVER_GE_13</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 5">$(DefineConstants);SERVER_LE_5</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 6">$(DefineConstants);SERVER_LE_6</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 7">$(DefineConstants);SERVER_LE_7</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 8">$(DefineConstants);SERVER_LE_8</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 9">$(DefineConstants);SERVER_LE_9</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 10">$(DefineConstants);SERVER_LE_10</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 11">$(DefineConstants);SERVER_LE_11</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 12">$(DefineConstants);SERVER_LE_12</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 13">$(DefineConstants);SERVER_LE_13</DefineConstants>
+  </PropertyGroup>
+
+</Project>

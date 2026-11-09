@@ -1,11 +1,15 @@
 <Project>
+
+  <!--
+    Game reference assemblies are resolved from deps\v{MajorVersion}.
+    To use assemblies from elsewhere (e.g. a local server install), create ReferencePath.props.user
+    next to this file and set <ReferencePath> in it. That file is git-ignored.
+  -->
   <Import Project="$(MSBuildThisFileDirectory)ReferencePath.props.user" Condition="Exists('$(MSBuildThisFileDirectory)ReferencePath.props.user')" />
+
   <PropertyGroup>
-    <ReferencePath Condition="'$(ReferencePath)' == ''">$(MSBuildThisFileDirectory)deps/v$(MajorVersion)</ReferencePath>
+    <ReferencePath Condition="'$(ReferencePath)' == ''">$(MSBuildThisFileDirectory)deps\v$(MajorVersion)</ReferencePath>
     <AssemblySearchPaths>$(ReferencePath);$(AssemblySearchPaths)</AssemblySearchPaths>
   </PropertyGroup>
-  <Target Name="ValidateGameTarget" BeforeTargets="PrepareForBuild" Condition="'$(UsesGameReferences)' == 'true'">
-    <Error Condition="'$(MajorVersion)' != '5' And '$(MajorVersion)' != '6' And '$(MajorVersion)' != '7' And '$(MajorVersion)' != '13'" Text="Unsupported MajorVersion=$(MajorVersion). Supported game targets: 5, 6 and 13. Version 14 needs its own adapter and references." />
-    <Error Condition="!Exists('$(ReferencePath)/Assembly-CSharp.dll')" Text="Missing $(ReferencePath)/Assembly-CSharp.dll. Supply matching game reference assemblies or set ReferencePath." />
-  </Target>
+
 </Project>

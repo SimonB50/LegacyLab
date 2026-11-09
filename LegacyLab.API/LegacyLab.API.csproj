@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>LegacyLab.API</AssemblyName>
+    <Platforms>AnyCPU</Platforms>
+    <PackageId>LegacyLab.API.v$(MajorVersion)</PackageId>
+    <Title>LegacyLab.API.v$(MajorVersion)</Title>
+    <Description>LegacyLab API for SCP: Secret Laboratory v$(MajorVersion)</Description>
+    <PackageTags>scpsl;legacylab;plugin-api</PackageTags>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="../LegacyLab.props" />
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\*.dll" Pack="true" PackagePath="deps\" />
+    <None Include="$(MSBuildThisFileDirectory)build\LegacyLab.API.targets" Pack="true" PackagePath="build\LegacyLab.API.v$(MajorVersion).targets;buildTransitive\LegacyLab.API.v$(MajorVersion).targets" />
+    <None Include="$(MSBuildThisFileDirectory)build\LegacyLab.GameVersion.props" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="$(HarmonyVersion)" />
+    <PackageReference Include="StyleCop.Analyzers" Version="$(StyleCopVersion)" IncludeAssets="All" PrivateAssets="All" />
+    <PackageReference Include="YamlDotNet" Version="$(YamlDotNetVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" Publicize="true" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Assembly-CSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Assembly-CSharp-firstpass.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '5' Or $(MajorVersion) == '6' Or $(MajorVersion) == '7' Or $(MajorVersion) == '8'" Include="UnityEngine.Networking" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\UnityEngine.Networking.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '9' Or $(MajorVersion) == '10' Or $(MajorVersion) == '11' Or $(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="Mirror" Publicize="true" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Mirror.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '11' Or $(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="CommandSystem.Core" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\CommandSystem.Core.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '12' Or $(MajorVersion) == '13'" Include="PluginAPI" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\PluginAPI.dll</HintPath>
+    </Reference>
+    <Reference Condition="$(MajorVersion) == '13'" Include="Pooling" Private="false">
+      <HintPath>$(MSBuildThisFileDirectory)..\deps\v$(MajorVersion)\Pooling.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ComponentModel.DataAnnotations" Private="false" />
+  </ItemGroup>
+
+</Project>

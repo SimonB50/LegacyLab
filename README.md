@@ -1,6 +1,8 @@
-# MistakenLab
+# LegacyLab
 
-**MistakenLab** is a unified, multi-version plugin framework and API for **SCP: Secret Laboratory** dedicated servers. It targets **9 major game versions (`v5` through `v13`)** from a single codebase using MSBuild conditional properties, automatic assembly publicizing, and C# preprocessor directives (`SERVER_IS_X`).
+**LegacyLab** is a unified, multi-version plugin framework and API for **SCP: Secret Laboratory** dedicated servers. It targets **9 major game versions (`v5` through `v13`)** from a single codebase using MSBuild conditional properties, automatic assembly publicizing, and C# preprocessor symbols (`SERVER_IS_N`, `SERVER_GE_N`, `SERVER_LE_N`).
+
+> LegacyLab was previously named **MistakenLab**. See [Migrating from MistakenLab](#3-migrating-from-mistakenlab).
 
 ---
 
@@ -8,17 +10,17 @@
 
 | Project | Description |
 | :--- | :--- |
-| **`MistakenLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
-| **`MistakenLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/MistakenLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `MistakenLab.API.dll`, and starts the loader. |
-| **`MistakenLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `MistakenLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
-| **`MistakenLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
-| **`MistakenLab.Template`** | `dotnet new` plugin template (`mlplugin`) supporting multi-version compilation against `MistakenLab.API.v{Version}` NuGet packages. |
+| **`LegacyLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
+| **`LegacyLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/LegacyLab/global` directory structure, preloads `0Harmony.dll`, `YamlDotNet.dll`, and `LegacyLab.API.dll`, and starts the loader. |
+| **`LegacyLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `LegacyLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
+| **`LegacyLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
+| **`LegacyLab.Template`** | `dotnet new` plugin template (`llplugin`) supporting multi-version compilation against `LegacyLab.API.v{Version}` NuGet packages. |
 
 ---
 
 ## Supported Game Versions (`v5` – `v13`)
 
-MistakenLab compiles against version-specific reference assemblies in `deps\v{MajorVersion}\` and outputs isolated build artifacts to `bin\{Configuration}\v{MajorVersion}\`.
+LegacyLab compiles against version-specific reference assemblies in `deps\v{MajorVersion}\` and outputs isolated build artifacts to `bin\{Configuration}\v{MajorVersion}\`.
 
 | Version | Target Framework | Networking | Define Constant | Build Status | Key Version Notes |
 | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -49,28 +51,48 @@ Use the included PowerShell build script to build `Patcher`, `API`, `ExamplePlug
 # Build in Release mode without ExamplePlugin
 .\build.ps1 -Configuration Release -SkipExample
 
-# Build and pack MistakenLab.API packages and MistakenLab.Template to local NuGet repo
+# Build and pack LegacyLab.API packages and LegacyLab.Template to local NuGet repo
 .\build.ps1 -Pack
 ```
 
 > **Note:** `build.ps1` automatically clears `obj/` directories between versions to prevent MSBuild cache collisions when switching between `net35`, `net472`, and `net48`.
 
 ### 2. In Rider / Visual Studio (IDE)
-In [`MistakenLab.props`](./MistakenLab.props), set `<MajorVersion>` to the version you want active in the IDE:
+In [`LegacyLab.props`](./LegacyLab.props), set `<MajorVersion>` to the version you want active in the IDE:
 
 ```xml
 <MajorVersion Condition="$(MajorVersion) == ''">13</MajorVersion>
 ```
 
-Reload the project in your IDE to switch target frameworks, reference assemblies, and active `#if SERVER_IS_X` preprocessor blocks.
+Reload the project in your IDE to switch target frameworks, reference assemblies, and active `#if` preprocessor blocks.
 
 ### 3. Single-Version CLI Build
 Pass `-p:MajorVersion=<Version>` to `dotnet build`:
 
 ```powershell
-dotnet build MistakenLab.API/MistakenLab.API.csproj -p:MajorVersion=13
-dotnet build MistakenLab.ExamplePlugin/MistakenLab.ExamplePlugin.csproj -p:MajorVersion=13
+dotnet build LegacyLab.API/LegacyLab.API.csproj -p:MajorVersion=13
+dotnet build LegacyLab.ExamplePlugin/LegacyLab.ExamplePlugin.csproj -p:MajorVersion=13
 ```
+
+### 4. Writing Version-Specific Code
+Every build defines three families of symbols for the selected `MajorVersion` (see [`LegacyLab.GameVersion.props`](./LegacyLab.API/build/LegacyLab.GameVersion.props)); the same symbols are available to plugins through the `LegacyLab.API.v{N}` package:
+
+| Symbol | Meaning | Example |
+| :--- | :--- | :--- |
+| `SERVER_IS_N` | exactly version `N` | `#if SERVER_IS_6` |
+| `SERVER_GE_N` | version `N` or newer | `#if SERVER_GE_9` (Mirror) |
+| `SERVER_LE_N` | version `N` or older | `#if SERVER_LE_8` (UNet) |
+
+Combine them for ranges, e.g. `#if SERVER_GE_10 && SERVER_LE_11`. Prefer range symbols over long `SERVER_IS_a || SERVER_IS_b || ...` chains.
+
+### 5. Running the Patcher Manually
+The Bootstrap build patches `deps/v{N}/Assembly-CSharp.dll` automatically. To patch another assembly (e.g. a server install):
+
+```powershell
+dotnet LegacyLab.Patcher/bin/Debug/LegacyLab.Patcher.dll <Assembly-CSharp.dll> [LegacyLab.Bootstrap.dll] [output.dll]
+```
+
+Without arguments the patcher asks for the input path interactively.
 
 ---
 
@@ -84,20 +106,26 @@ bin/<Configuration>/v<MajorVersion>/Assembly-CSharp.dll
 into your server's `SCPSL_Data/Managed/Assembly-CSharp.dll` (backing up the original file first).
 
 ### 2. Runtime Directory Layout
-On startup, `MistakenLab.Bootstrap` initializes the following directory structure under `%AppData%\MistakenLab` (Windows) or `~/.config/MistakenLab` (Linux):
+On startup, `LegacyLab.Bootstrap` initializes the following directory structure under `%AppData%\LegacyLab` (Windows) or `~/.config/LegacyLab` (Linux):
 
 ```text
-MistakenLab/
+LegacyLab/
 └── global/
     ├── dependencies/          # Required core & third-party libraries
-    │   ├── MistakenLab.API.dll
+    │   ├── LegacyLab.API.dll
     │   ├── 0Harmony.dll
     │   └── YamlDotNet.dll
     ├── plugins/               # Place plugin .dll files here
-    │   └── MistakenLab.ExamplePlugin.dll
+    │   └── LegacyLab.ExamplePlugin.dll
     └── configs/               # Auto-generated plugin YAML configurations
         └── ExamplePlugin.yml
 ```
+
+### 3. Migrating from MistakenLab
+On first start, if `%AppData%/MistakenLab` exists and `%AppData%/LegacyLab` does not, the Bootstrap moves the old directory to the new location, keeping configs and plugins. After that:
+
+1. Replace `MistakenLab.API.dll` in `global/dependencies/` with `LegacyLab.API.dll` (the Bootstrap logs which core files are missing).
+2. Rebuild plugins against `LegacyLab.API` - namespaces changed from `MistakenLab.*` to `LegacyLab.*`, and the NuGet packages are now `LegacyLab.API.v{N}` / `LegacyLab.Template` (`dotnet new llplugin`).
 
 ---
 
@@ -105,21 +133,21 @@ MistakenLab/
 
 ### Using the `dotnet new` Template (Recommended)
 
-1. **Build and pack local packages** (creates `MistakenLab.API.v*` and `MistakenLab.Template` packages in your local repository and registers the `MistakenLab-Local` source):
+1. **Build and pack local packages** (creates `LegacyLab.API.v*` and `LegacyLab.Template` packages in your local repository and registers the `LegacyLab-Local` source):
 ```powershell
 .\build.ps1 -Pack
 ```
 
 2. **Install the template**:
 ```powershell
-dotnet new install MistakenLab.Template
+dotnet new install LegacyLab.Template
 # Or install directly from the local source directory without packing:
-# dotnet new install ./MistakenLab.Template
+# dotnet new install ./LegacyLab.Template
 ```
 
 3. **Create a new plugin project**:
 ```powershell
-dotnet new mlplugin -n MyPlugin --Author "YourName" --GameVersion 13
+dotnet new llplugin -n MyPlugin --Author "YourName" --GameVersion 13
 ```
 
 4. **Build the plugin**:
@@ -132,7 +160,7 @@ dotnet build MyPlugin
 
 ### Manual Setup
 
-Plugins reference `MistakenLab.API.dll` (or `MistakenLab.API.v{Version}` NuGet package) and inherit from `Plugin<TConfig>` (or `Plugin` if no configuration file is needed).
+Plugins reference `LegacyLab.API.dll` (or `LegacyLab.API.v{Version}` NuGet package) and inherit from `Plugin<TConfig>` (or `Plugin` if no configuration file is needed).
 
 ### 1. Define a Configuration Class
 ```csharp
@@ -153,9 +181,9 @@ public class MyConfig
 ### 2. Create the Main Plugin Class
 ```csharp
 using System;
-using MistakenLab.API.Features;
-using MistakenLab.API.Features.Wrappers;
-using MistakenLab.API.Loader.Plugin;
+using LegacyLab.API.Features;
+using LegacyLab.API.Features.Wrappers;
+using LegacyLab.API.Loader.Plugin;
 
 namespace MyPlugin;
 
@@ -163,7 +191,7 @@ public class MyPlugin : Plugin<MyConfig>
 {
     public override string Author => "YourName";
     public override string Name => "MyPlugin";
-    public override string Description => "Example MistakenLab plugin";
+    public override string Description => "Example LegacyLab plugin";
     public override Version Version => new Version(1, 0, 0);
     public override bool IsEnabled => Config.IsEnabled;
 
@@ -201,9 +229,9 @@ You can subscribe to events in two ways:
 Any class in your plugin assembly inheriting from `EventModule` is automatically instantiated and registered when `AutoRegisterModules` is `true` (default):
 
 ```csharp
-using MistakenLab.API.Events;
-using MistakenLab.API.Events.EventArgs.Player;
-using MistakenLab.API.Events.EventArgs.Round;
+using LegacyLab.API.Events;
+using LegacyLab.API.Events.EventArgs.Player;
+using LegacyLab.API.Events.EventArgs.Round;
 
 namespace MyPlugin;
 
@@ -241,11 +269,11 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
 
 ## API Features & Wrappers Overview
 
-### Wrappers (`MistakenLab.API.Features.Wrappers`)
+### Wrappers (`LegacyLab.API.Features.Wrappers`)
 
 - **`Player`**:
   - **Identity & Info**: `Id`, `UserId`, `Nickname`, `DisplayNickname`, `CustomInfo` (`v9+`), `IpAddress`, `GameObject`, `Connection`, `IsHost`.
-  - **Roles & State**: `RoleType`, `Team` (`MistakenLab.API.Enums.Team`), `IsAlive`, `IsDead`, `IsScp`, `IsFoundationForces` (`IsMtf`), `IsChaos`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
+  - **Roles & State**: `RoleType`, `Team` (`LegacyLab.API.Enums.Team`), `IsAlive`, `IsDead`, `IsScp`, `IsFoundationForces` (`IsMtf`), `IsChaos`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
   - **Health & Combat**: `Health`, `HP`, `MaxHP`, `Heal()`, `Heal(float)`, `SetHP(int)`, `Hurt(float, DamageType, string)`, `Kill(DamageType)`.
   - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Room` (`Room`), `Zone` (`ZoneType`), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `Teleport(Room)`, `Teleport(RelativePosition)`, `TeleportTo(Room)`, `TeleportTo(RelativePosition)`, `TeleportTo(Door)`, `TeleportTo(Player)`, `TeleportTo(float, float, float)`, `SetRotation(...)`, `SetScale(...)`.
   - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
@@ -291,17 +319,17 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - `ClearPickups()` (clears all item pickups), `ClearPickups(ItemType)`, `ClearRagdolls()` (server-wide despawn and cleanup of player ragdolls across all versions).
 - **`Room`**:
   - `Room.List`, `Room.Get(...)`, `Type` (`RoomType`), `Zone` (`ZoneType`), `Name`, `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `TransformPoint(Vector3)`, `InverseTransformPoint(Vector3)`, `Players`, `Doors`, `Pickups`.
-- **`RelativePosition` (`MistakenLab.API.Features`)**:
+- **`RelativePosition` (`LegacyLab.API.Features`)**:
   - Represents spatial coordinates relative to a facility room or room type (`RelativePosition(Room, offset)`, `RelativePosition(RoomType, offset)`, `RelativePosition(Vector3)`).
   - Automatically translates to world `Vector3` coordinates across any procedural seed and layout. Valid across round restarts and plugin static initializers.
-- **`NetworkHelper` (`MistakenLab.API.Features`)**:
+- **`NetworkHelper` (`LegacyLab.API.Features`)**:
   - Cross-version low-level networking utilities supporting both **UNet (`v5`–`v8`)** and **Mirror (`v9`–`v13`)**:
   - `SendDestroyMessage(NetworkIdentity, Player/IEnumerable<Player>)` — destroys a networked object on specific client(s) while keeping it spawned on the server.
   - `SendSpawnMessage(NetworkIdentity, Player/IEnumerable<Player>)` / `ResyncNetworkIdentity(NetworkIdentity, Player)` — spawns or refreshes a networked object (including `transform.localScale` and initial `SyncVar` state) for specific client(s).
   - `SendFakeSyncVars(NetworkIdentity, NetworkBehaviour, Action applyFakeState, Action restoreRealState, Player/IEnumerable<Player>)` — sends spoofed `SyncVar` values to targeted client(s) and immediately restores server state and clears dirty bits (`ClearAllDirtyBits()`).
 
-### Version-Agnostic Smart Enums (`MistakenLab.API.Enums`)
-Because underlying game enums change numeric values or do not exist across all versions (`v5`–`v13`), MistakenLab provides version-independent smart enum classes with value equality (`==`, `!=`, `.Equals`) and parsing helpers:
+### Version-Agnostic Smart Enums (`LegacyLab.API.Enums`)
+Because underlying game enums change numeric values or do not exist across all versions (`v5`–`v13`), LegacyLab provides version-independent smart enum classes with value equality (`==`, `!=`, `.Equals`) and parsing helpers:
 - **`RoomType`** (`RoomType.LczClassD`, `RoomType.Lcz914`, `RoomType.LczArmory`, `RoomType.Hcz049`, `RoomType.HczTesla`, `RoomType.EzGateA`, `RoomType.Surface`, `RoomType.Pocket`, `RoomType.TryParse(...)`, etc.)
 - **`ZoneType`** (`ZoneType.LightContainment`, `ZoneType.HeavyContainment`, `ZoneType.Entrance`, `ZoneType.Surface`, `ZoneType.PocketDimension`, `ZoneType.Unknown`)
 - **`RoleType`** (`RoleType.ClassD`, `RoleType.Scp173`, `RoleType.NtfCaptain`, `RoleType.None`, `RoleType.Team`, `RoleType.TryParse(...)`, etc.)
@@ -407,7 +435,7 @@ public class AntiCheatEvents : EventModule
 
 ## ExamplePlugin Built-In Remote Admin Commands
 
-When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing:
+When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing:
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
@@ -430,4 +458,4 @@ When `MistakenLab.ExamplePlugin.dll` is loaded, the following Remote Admin comma
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
-| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, and SCP-914 events for testing. |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, SCP-914 and ban events for testing. |

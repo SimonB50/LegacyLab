@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+
+  <!--
+    Shared build settings for every LegacyLab project.
+
+    MajorVersion selects the SCP: Secret Laboratory version to compile against (deps\v{MajorVersion}).
+    Override it per build with -p:MajorVersion=<N>, or change the default below for the IDE.
+  -->
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <MajorVersion Condition="'$(MajorVersion)' == ''">13</MajorVersion>
+
+    <HarmonyVersion>2.2.2</HarmonyVersion>
+    <YamlDotNetVersion>9.1.4</YamlDotNetVersion>
+  </PropertyGroup>
+
+  <!-- Package metadata -->
+  <PropertyGroup Condition="'$(BaseProperties)' == '' Or '$(BaseProperties)' == 'true'">
+    <Authors>Mistaken Development</Authors>
+    <Copyright>Copyright © $(Authors) 2026</Copyright>
+    <RepositoryType>Git</RepositoryType>
+    <RepositoryUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</RepositoryUrl>
+    <PackageProjectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</PackageProjectUrl>
+    <PackageLicenseExpression>CC-BY-SA-3.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <!-- Game version -> target framework -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(MajorVersion)' == '5' Or '$(MajorVersion)' == '7'">net35</TargetFramework>
+    <TargetFramework Condition="'$(MajorVersion)' == '6' Or ('$(MajorVersion)' &gt;= '8' And '$(MajorVersion)' &lt;= '11')">net472</TargetFramework>
+    <TargetFramework Condition="'$(MajorVersion)' == '12' Or '$(MajorVersion)' == '13'">net48</TargetFramework>
+  </PropertyGroup>
+
+  <!-- Supported versions, used by build.ps1 for version discovery. Keep in sync with deps\v*. -->
+  <PropertyGroup>
+    <SupportedGameVersions>5;6;7;8;9;10;11;12;13</SupportedGameVersions>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)LegacyLab.API\build\LegacyLab.GameVersion.props" />
+
+  <!-- Compiler settings (disabled for standalone tools such as the Patcher) -->
+  <PropertyGroup Condition="'$(BuildProperties)' == '' Or '$(BuildProperties)' == 'true'">
+    <LangVersion>12.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)bin\$(Configuration)\v$(MajorVersion)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\v$(MajorVersion)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>Portable</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" IncludeAssets="All" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>
