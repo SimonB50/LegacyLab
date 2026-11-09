@@ -152,7 +152,7 @@ public static class SyncingRotationPatch
     }
 }
 #elif SERVER_IS_10
-[HarmonyPatch(typeof(PlayerMovementSync), "ReceivePosition")]
+[HarmonyPatch(typeof(PlayerMovementSync), "ReceivePosition", typeof(Vector3))]
 public static class SyncingPositionPatch
 {
     public static bool Prefix(PlayerMovementSync __instance, ref Vector3 position)
@@ -189,7 +189,7 @@ public static class SyncingPositionPatch
     }
 }
 
-[HarmonyPatch(typeof(PlayerMovementSync), "ReceiveRotation")]
+[HarmonyPatch(typeof(PlayerMovementSync), "ReceiveRotation", typeof(Vector2))]
 public static class SyncingRotationPatch
 {
     public static bool Prefix(PlayerMovementSync __instance, ref Vector2 rotation)
@@ -223,7 +223,7 @@ public static class SyncingRotationPatch
     }
 }
 #elif SERVER_IS_11
-[HarmonyPatch(typeof(PlayerMovementSync), "ReceivePosition")]
+[HarmonyPatch(typeof(PlayerMovementSync), "ReceivePosition", typeof(Vector3), typeof(bool))]
 public static class SyncingPositionPatch
 {
     public static bool Prefix(PlayerMovementSync __instance, ref Vector3 position)
@@ -260,7 +260,7 @@ public static class SyncingPositionPatch
     }
 }
 
-[HarmonyPatch(typeof(PlayerMovementSync), "ReceiveRotation")]
+[HarmonyPatch(typeof(PlayerMovementSync), "ReceiveRotation", typeof(Vector2))]
 public static class SyncingRotationPatch
 {
     public static bool Prefix(PlayerMovementSync __instance, ref Vector2 rotation)
