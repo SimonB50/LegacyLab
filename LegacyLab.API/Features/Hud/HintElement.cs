@@ -54,8 +54,10 @@ public enum HintVerticalAlign
 /// <remarks>
 /// <para>
 /// Coordinates use a virtual screen: <see cref="Y"/> goes from <c>0</c> (top) to roughly <c>1000</c> (bottom); the
-/// game's default hint position is around <c>700</c>. <see cref="X"/> is a horizontal offset applied with TMP's
-/// <c>&lt;pos&gt;</c> tag relative to <see cref="Alignment"/>.
+/// game's default hint position is around <c>700</c>. <see cref="Alignment"/> <see cref="HintAlignment.Left"/> and
+/// <see cref="HintAlignment.Right"/> put the element at that screen edge (following each player's aspect ratio) and
+/// <see cref="X"/> is the distance from that edge; for <see cref="HintAlignment.Center"/>, <see cref="X"/> shifts the
+/// element horizontally.
 /// </para>
 /// <para>
 /// Changing any property schedules a redraw of every HUD showing the element. One element instance may be shown on
@@ -91,7 +93,8 @@ public abstract class HintElement
     }
 
     /// <summary>
-    /// Gets or sets the horizontal offset in virtual pixels, relative to <see cref="Alignment"/>.
+    /// Gets or sets the horizontal offset in virtual pixels: the distance from the screen edge for left/right aligned
+    /// elements, or a shift from the center for centered ones.
     /// </summary>
     public float X
     {

@@ -27,6 +27,7 @@ public sealed partial class PlayerHud
     };
 
     private bool _gameHintIntercepted;
+    private float _aspectRatio = 16f / 9f;
     private float _gameHintExpiresAt;
     private float _pausedUntil;
     private bool _oversizeReported;
@@ -75,6 +76,14 @@ public sealed partial class PlayerHud
 
     private bool BeforeRender(float now)
     {
+        // Left/right elements follow the screen edges, which depend on the player's aspect ratio.
+        float aspectRatio = Player.AspectRatio;
+        if (Math.Abs(aspectRatio - _aspectRatio) > 0.001f)
+        {
+            _aspectRatio = aspectRatio;
+            _isDirty = true;
+        }
+
         if (_gameHintExpiresAt != 0f && _gameHintExpiresAt <= now)
         {
             _gameHintExpiresAt = 0f;
@@ -105,7 +114,7 @@ public sealed partial class PlayerHud
             RenderBuffer.Add(new KeyValuePair<HintElement, string>(_gameHint, _gameHint.Text));
         }
 
-        return HudRenderer.Render(RenderBuffer);
+        return HudRenderer.Render(RenderBuffer, HudRenderer.GetScreenEdgeOffset(_aspectRatio));
     }
 
     /// <summary>
@@ -206,11 +215,18 @@ internal static class HudRenderer
     /// </summary>
     private const string ZeroLineHeight = "<line-height=0.001>";
 
+    /// <summary>
+    /// The width of the game's hint area in virtual pixels (measured on a 1080p screen).
+    /// </summary>
+    public const float HintAreaWidth = 1200f;
+
     private const string PlaceholderTop = ZeroLineHeight + "<voffset=1000>P</voffset>";
     private const string PlaceholderBottom = ZeroLineHeight + "<voffset=-1000>P</voffset>";
 
     private static readonly StringBuilder Builder = new();
     private static readonly List<RenderItem> Items = new();
+
+    private static float _screenEdgeOffset;
 
     /// <summary>
     /// Gets the distance between two lines of the given font size, measured from the game's hint font.
@@ -220,12 +236,28 @@ internal static class HudRenderer
     public static float GetLineHeight(float fontSize) => (1.117129f * fontSize) + 1.13576f;
 
     /// <summary>
+    /// Gets the distance between the edge of the hint area and the edge of the screen, in virtual pixels. The hint
+    /// area is <see cref="HintAreaWidth"/> wide and centered, and the screen is <c>aspectRatio * 1080</c> wide.
+    /// </summary>
+    /// <param name="aspectRatio">The player's screen aspect ratio (width / height).</param>
+    /// <returns>The distance (0 when the screen is not wider than the hint area).</returns>
+    public static float GetScreenEdgeOffset(float aspectRatio)
+    {
+        float offset = ((aspectRatio * 1080f) - HintAreaWidth) / 2f;
+        return offset < 0f ? 0f : Math.Min(offset, HintAreaWidth);
+    }
+
+    /// <summary>
     /// Builds the hint text for the given elements.
     /// </summary>
     /// <param name="elements">Element and resolved text pairs. Entries with empty text are skipped.</param>
+    /// <param name="screenEdgeOffset">The player's <see cref="GetScreenEdgeOffset"/>, used to put left/right aligned
+    /// elements at the screen edges.</param>
     /// <returns>The combined hint text, or an empty string if nothing is visible.</returns>
-    public static string Render(IEnumerable<KeyValuePair<HintElement, string>> elements)
+    public static string Render(IEnumerable<KeyValuePair<HintElement, string>> elements, float screenEdgeOffset)
     {
+        _screenEdgeOffset = screenEdgeOffset;
+
         Items.Clear();
         foreach (KeyValuePair<HintElement, string> entry in elements)
         {
@@ -269,10 +301,20 @@ internal static class HudRenderer
 
         Builder.Append("<size=").Append(Format(element.FontSize)).Append('>');
 
+        // Left/right elements are moved from the edge of the centered hint area to the edge of the screen with a
+        // negative margin on their side; X is then the distance from the screen edge. A zero margin is skipped (the
+        // game's TextMeshPro treats zero values as invalid, see ZeroLineHeight).
+        bool center = element.Alignment == HintAlignment.Center;
+        float margin = element.X - _screenEdgeOffset;
+        bool hasMargin = !center && Math.Abs(margin) > 0.001f;
+
         if (element.Alignment == HintAlignment.Left)
             Builder.Append("<align=left>");
         else if (element.Alignment == HintAlignment.Right)
             Builder.Append("<align=right>");
+
+        if (hasMargin)
+            Builder.Append(element.Alignment == HintAlignment.Left ? "<margin-left=" : "<margin-right=").Append(Format(margin)).Append('>');
 
         for (int i = 0; i < item.Lines.Length; i++)
         {
@@ -282,7 +324,7 @@ internal static class HudRenderer
 
             float lineBottom = item.Top + ((i + 1) * item.LineHeight);
 
-            if (element.X != 0f)
+            if (center && element.X != 0f)
                 Builder.Append("<pos=").Append(Format(element.X)).Append('>');
 
             Builder.Append(ZeroLineHeight).Append("<voffset=").Append(Format(Baseline - lineBottom)).Append('>')
@@ -291,7 +333,10 @@ internal static class HudRenderer
                 .Append("</voffset>");
         }
 
-        if (element.Alignment != HintAlignment.Center)
+        if (hasMargin)
+            Builder.Append("</margin>");
+
+        if (!center)
             Builder.Append("</align>");
 
         Builder.Append("</size>");

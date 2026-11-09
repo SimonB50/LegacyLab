@@ -1594,6 +1594,41 @@ public class Player
     /// </summary>
     public PlayerHud Hud => PlayerHud.Get(this);
 
+#if SERVER_GE_10
+    private AspectRatioSync _aspectRatioSync;
+#endif
+
+    /// <summary>
+    /// Gets the aspect ratio (width / height) of the player's screen, as reported by their client, or 16:9 if it is
+    /// unknown (not reported yet, or not available on game versions older than 10).
+    /// </summary>
+    public float AspectRatio
+    {
+        get
+        {
+            const float Default = 16f / 9f;
+#if SERVER_GE_10
+            if (_aspectRatioSync == null && GameObject != null)
+                _aspectRatioSync = GameObject.GetComponent<AspectRatioSync>();
+
+            if (_aspectRatioSync == null)
+                return Default;
+
+#if SERVER_GE_13
+            float aspectRatio = _aspectRatioSync.AspectRatio;
+#else
+            // Older versions only sync the horizontal half field of view: XScreenEdge = atan(tan(YScreenEdge) * aspect).
+            float aspectRatio = Mathf.Tan(_aspectRatioSync.XScreenEdge * Mathf.Deg2Rad) / Mathf.Tan(AspectRatioSync.YScreenEdge * Mathf.Deg2Rad);
+#endif
+
+            // The defaults (before the client reports anything) correspond to an aspect ratio of 1.
+            return float.IsNaN(aspectRatio) || aspectRatio <= 1.01f || aspectRatio > 10f ? Default : aspectRatio;
+#else
+            return Default;
+#endif
+        }
+    }
+
     /// <summary>
     /// Gets a value indicating whether the player is logged in to the Remote Admin panel.
     /// </summary>
