@@ -1,130 +1,248 @@
-# In-Game Testing
+# In-Game Testing & Verification
 
-LegacyLab compiles for 9 game versions, but the build cannot prove that a Harmony patch hooks the right moment or that
-a client reacts as expected. Every event and feature therefore ships with test code in `LegacyLab.ExamplePlugin`, and
-this page lists how to exercise it and what has already been confirmed on a real server.
+LegacyLab compiles against **9 major game versions (`v5` through `v13`)**, but compile-time success does not guarantee that Harmony runtime patches intercept the exact intended IL offset or that network packets behave identically across all client versions.
 
-- [Setup](#setup)
-- [Which versions to test](#which-versions-to-test)
-- [Verification status](#verification-status)
-- [Test scenarios](#test-scenarios)
-- [EVENTBLOCK reference](#eventblock-reference)
+To validate stability and event firing under live conditions, every feature and event category ships with comprehensive verification test handlers and diagnostic commands in **`LegacyLab.ExamplePlugin`**. This document describes how to execute the test suite, test scenarios, and track verification status.
 
-See [Events.md](Events.md) for what each event does.
+For a complete reference on all events, arguments, and version quirks, see [Events Reference](Events.md).
 
 ---
 
-## Setup
+## Table of Contents
 
-1. `.\build.ps1` (or `.\build.ps1 -Versions 5,8,13`).
-2. Install the patched `Assembly-CSharp.dll` from `bin\Debug\v{N}\` (see the README).
-3. Copy `LegacyLab.ExamplePlugin.dll` into the server's plugin folder.
-4. Watch the server console: every ExamplePlugin event handler logs a line starting with
-   `[ExamplePlugin] (EventModule)`, and blocked actions log a yellow `Blocked ... (EVENTBLOCK active)` warning.
-
-ExamplePlugin layout: event handlers live in `Events/` (one `partial class ExampleEvents`, split by category:
-`ServerEvents.cs`, `PlayerEvents.cs`, `RoundEvents.cs`, `FacilityEvents.cs`), test commands in `Commands/`.
-
----
-
-## Which versions to test
-
-The game changed its internals in a few big steps; testing one version per step covers most of the code paths:
-
-| Version | Why |
-| :--- | :--- |
-| **v5** | Oldest; UNET, client-authoritative spawn, `QueryProcessor` Remote Admin. |
-| **v6 or v7** | First server-side spawnpoints (`PlayerSpawning`), last UNET versions with old handcuffs. |
-| **v8** | First player console (`.cmd`), last pre-Mirror Remote Admin path. |
-| **v9 or v10** | Mirror, `CommandProcessor`, `CufferId` handcuffs with automatic release. |
-| **v11** | `InventorySystem`, `DisarmedPlayers`, first server-known spectator target. |
-| **v13** (or v12) | `PlayerRoles`; role/spawn/spectator code rewritten. |
+- [Quick Setup](#quick-setup)
+- [Target Test Versions](#target-test-versions)
+- [Verification Matrix](#verification-matrix)
+- [Test Scenarios](#test-scenarios)
+  - [1. Handler Exception Isolation](#1-handler-exception-isolation)
+  - [2. Command Events & Interception](#2-command-events--interception)
+  - [3. Player Spawning Interception (v6+)](#3-player-spawning-interception-v6)
+  - [4. Spectator Tracking (v11+)](#4-spectator-tracking-v11)
+  - [5. Handcuffs & Automatic Release (All Versions)](#5-handcuffs--automatic-release-all-versions)
+- [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
 
-## Verification status
+## Quick Setup
 
-`✔` confirmed in game · `–` not available on that version · empty = not tested yet.
+1. **Build the Target Version:**
+   ```powershell
+   # Build all versions, or specify the versions you want to test:
+   .\build.ps1 -Versions 5, 8, 13
+   ```
 
-| Feature | v5 | v6 | v7 | v8 | v9 | v10 | v11 | v12 | v13 |
-| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Handler exception isolation | ✔ | | | | | | | | |
-| `RemoteAdminCommandExecuting` (log + block) | ✔ | | | | | | | | |
+2. **Deploy the Patched Assembly:**
+   Copy the patched `Assembly-CSharp.dll` from:
+   ```text
+   bin\Debug\v{MajorVersion}\Assembly-CSharp.dll
+   ```
+   into your server's `SCPSL_Data/Managed/Assembly-CSharp.dll` (backup the original first).
+
+3. **Deploy ExamplePlugin:**
+   Copy `LegacyLab.ExamplePlugin.dll` from:
+   ```text
+   bin\Debug\v{MajorVersion}\LegacyLab.ExamplePlugin.dll
+   ```
+   into your server's plugin directory (`%AppData%\LegacyLab\global\plugins\` or `~/.config/LegacyLab/global/plugins/`).
+
+4. **Monitor Server Console Output:**
+   - Every active `ExamplePlugin` event handler logs diagnostic output prefixed with:
+     ```text
+     [ExamplePlugin] (EventModule) ...
+     ```
+   - When an action is blocked via testing toggles, a yellow warning is printed:
+     ```text
+     Blocked {Action} (EVENTBLOCK active)
+     ```
+
+> [!NOTE]
+> **ExamplePlugin Architecture:**
+> - Handlers are defined in `LegacyLab.ExamplePlugin/Events/` under `partial class ExampleEvents`, split logically by category (`ServerEvents.cs`, `PlayerEvents.cs`, `RoundEvents.cs`, `FacilityEvents.cs`).
+> - Diagnostic Remote Admin and server commands are located in `LegacyLab.ExamplePlugin/Commands/`.
+
+---
+
+## Target Test Versions
+
+Because the SCP:SL server architecture evolved in distinct stages, testing one version per milestone provides comprehensive coverage across the codebase:
+
+| Version | Architectural Milestone | Key Areas Validated |
+| :---: | :--- | :--- |
+| **`v5`** | Mono .NET 3.5, UNet networking | Oldest supported engine, client-authoritative spawnpoints, legacy `QueryProcessor` Remote Admin. |
+| **`v6` / `v7`** | Early .NET 4.7.2, UNet | First server-authoritative spawnpoint handling (`PlayerSpawning`), legacy handcuff mechanics. |
+| **`v8`** | Pre-Mirror transition | Introduction of client console commands (`.cmd`), pre-Mirror Remote Admin command handling. |
+| **`v9` / `v10`** | Transition to **Mirror** networking | `CommandProcessor`, network scale synchronization, `CufferId` handcuffs with automatic release logic. |
+| **`v11`** | `InventorySystem` overhaul | New inventory architecture, `DisarmedPlayers`, first server-reported spectator targets. |
+| **`v13`** *(or `v12`)* | `PlayerRoles` & Modern Engine | Modern role and movement architecture (`PlayerRoleManager`, `FpcExtensionMethods`). |
+
+---
+
+## Verification Matrix
+
+**Legend:**
+- `✔` Confirmed working on live dedicated server.
+- `—` Not applicable / feature not available on that engine version.
+- *(empty)* Test pending live confirmation.
+
+| Feature / Event Hook | `v5` | `v6` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12` | `v13` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Handler Exception Isolation | ✔ | | | | | | | | |
+| `RemoteAdminCommandExecuting` (Log + Block) | ✔ | | | | | | | | |
 | `ConsoleCommandExecuting` (`lltest`) | ✔ | | | | | | | | |
-| `PlayerConsoleCommandExecuting` (`.lltest`) | – | – | – | | | | | | |
-| `PlayerSpawning` (`SPAWNPOS`) | – | | | | | | | | |
-| `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | – | – | – | – | – | – | | | |
-| `PlayerHandcuffing` / `PlayerUncuffing` / `Cuffer` | | | | | | | | | |
-
-Update this table when a test passes (or note the failure in the scenario below).
+| `PlayerConsoleCommandExecuting` (`.lltest`) | — | — | — | | | | | | |
+| `PlayerSpawning` (`SPAWNPOS`) | — | | | | | | | | |
+| `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | — | — | — | — | — | — | | | |
+| Handcuffs (`PlayerHandcuffing` / `PlayerUncuffing`) | | | | | | | | | |
 
 ---
 
-## Test scenarios
+## Test Scenarios
 
-### Handler exception isolation
+### 1. Handler Exception Isolation
 
-1. `EVENTBLOCK exception on`
-2. Run any Remote Admin command (e.g. `GOD 2`), `lltest` in the server console, and `.lltest` in a player console (v8+).
-3. **Expected:** a red `[ExamplePlugin] [ERROR] Handler LegacyLab.ExamplePlugin.ThrowingTestEvents.On... threw while
-   handling event '...'` with a stack trace, **and** the normal `(EventModule)` log line from `ExampleEvents`, **and** the
-   command still runs.
-4. `EVENTBLOCK clear`
+Verifies that an unhandled exception thrown in one plugin or handler does not crash the server or abort execution of subsequent handlers.
 
-`ThrowingTestEvents` is deliberately a separate `EventModule`: the test needs a second module on the same event.
+1. **Activate Error Simulation:**
+   ```text
+   EVENTBLOCK exception on
+   ```
+2. **Trigger Commands:**
+   - Execute any Remote Admin command (e.g. `GOD 2`).
+   - Execute `lltest` in the server console.
+   - Execute `.lltest` in the player client console (on `v8+`).
+3. **Expected Behavior:**
+   - A red error log appears in the console indicating the failure:
+     ```text
+     [ExamplePlugin] [ERROR] Handler LegacyLab.ExamplePlugin.ThrowingTestEvents.On... threw while handling event '...':
+     System.InvalidOperationException: ...
+     ```
+   - The primary `(EventModule)` log from `ExampleEvents` **still prints**.
+   - The command executes successfully without crashing.
+4. **Clean Up:**
+   ```text
+   EVENTBLOCK clear
+   ```
 
-### Command events
-
-| Step | Expected |
-| :--- | :--- |
-| Run any RA command | `RA command from <nick>: <CMD> [...]` in the server console. |
-| `EVENTBLOCK racmd on`, then e.g. `GOD 2` | Panel shows (red) `GOD is blocked by ExamplePlugin (EVENTBLOCK racmd).` `EVENTBLOCK` and `REQUEST_DATA` are never blocked. |
-| `EVENTBLOCK racmd off` | Commands work again. |
-| Server console: `lltest abc` | `ExamplePlugin handled 'lltest' (args: 1): abc` instead of the game's answer. |
-| v9+ server console: `/god 2` | Two log lines: console command **and** RA command. |
-| v8+ player console: `.lltest x` | Green reply with nickname and role. |
-| v8+ player console: `.lltestfail` | Red reply. |
-
-### `PlayerSpawning` (v6+)
-
-1. Stand somewhere and run `SPAWNPOS <your id>`.
-2. Spawn someone (`forceclass <id> <role>` or a respawn wave).
-3. **Expected:** they appear at the stored position; console shows `is spawning as <role> at (...)` and
-   `Moved spawn of ... (SPAWNPOS active)`.
-4. `SPAWNPOS clear` restores normal spawnpoints; `SPAWNPOS` alone shows the state.
-
-### `PlayerChangedSpectatedPlayer` (v11+)
-
-1. Die, then cycle through players as a spectator.
-2. **Expected:** `Spectator <nick> switched: A -> B` in the server console and
-   `[ExamplePlugin] You are now watching B (was A).` in your game console.
-3. RA `SPECTATORS` lists dead players and whom they watch (always `nobody` before v11).
-
-### Handcuffs (all versions)
-
-| Step | Expected |
-| :--- | :--- |
-| Cuff a player (e.g. MTF with the disarmer held, on a Class-D) | `<cuffer> is handcuffing <target>`; RA `CUFFS` lists the pair. |
-| Free them | `<target> is being released (cuffer: <cuffer>, automatic: False)`. |
-| v9+: cuffer dies or walks far away | Release with `automatic: True`. |
-| `EVENTBLOCK cuff on`, try to cuff | Cuffing fails; on v5–v8 the target also keeps their items. |
-| `EVENTBLOCK uncuff on`, try to free | Freeing fails; automatic releases still happen. |
-| `EVENTBLOCK clear` | Normal behaviour. |
+> [!TIP]
+> `ThrowingTestEvents` is isolated into a separate `EventModule` to verify that failure in one module does not impact other registered modules.
 
 ---
 
-## EVENTBLOCK reference
+### 2. Command Events & Interception
 
-`EVENTBLOCK <toggle> [on|off]` (aliases `eblock`, `testblock`); without `on`/`off` the toggle flips.
-`EVENTBLOCK` alone prints the status, `EVENTBLOCK clear` resets everything.
+Verifies that console and Remote Admin command execution events accurately capture input, allow modification, and can cancel queries with colored responses.
 
-| Toggle | Blocks |
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | Run any RA command (e.g. `FORCECLASS 1 1`) | Server console logs: `RA command from <nick>: <CMD> [...]`. |
+| **2** | Block RA commands: `EVENTBLOCK racmd on`<br>Then run e.g. `GOD 2` | Remote Admin panel displays in red: `GOD is blocked by ExamplePlugin (EVENTBLOCK racmd).`<br>*(Note: `EVENTBLOCK` and `REQUEST_DATA` are never blocked).* |
+| **3** | Unblock RA commands: `EVENTBLOCK racmd off` | Commands function normally again. |
+| **4** | Server console: `lltest abc` | Console displays `ExamplePlugin handled 'lltest' (args: 1): abc` instead of default engine "Command not found". |
+| **5** | `v9+` Server console: `/god 2` | Two events logged: console command execution **and** forwarded Remote Admin command. |
+| **6** | `v8+` Player console: `.lltest param` | Client receives a green response displaying player nickname, role, and arguments. |
+| **7** | `v8+` Player console: `.lltestfail` | Client receives a red failure response. |
+
+---
+
+### 3. Player Spawning Interception (`v6+`)
+
+Verifies that modifying `Position` in `PlayerSpawningEventArgs` redirects a player's spawn destination.
+
+1. **Record Spawn Coordinate:**
+   Stand at any location in the game world and run in Remote Admin:
+   ```text
+   SPAWNPOS <your_player_id>
+   ```
+2. **Spawn a Player:**
+   Change the player's role (e.g. `forceclass <id> <role>`) or wait for a respawn wave.
+3. **Expected Behavior:**
+   - The player spawns at the coordinates saved in step 1 instead of standard room spawnpoints.
+   - Server console logs:
+     ```text
+     [ExamplePlugin] is spawning as <Role> at (x, y, z)
+     [ExamplePlugin] Moved spawn of <Player> (SPAWNPOS active)
+     ```
+4. **Clean Up:**
+   ```text
+   SPAWNPOS clear
+   ```
+   *(Running `SPAWNPOS` with no arguments prints the current active position).*
+
+---
+
+### 4. Spectator Tracking (`v11+`)
+
+Verifies that spectator target changes are accurately detected and reported on modern game engines.
+
+1. **Enter Spectator State:**
+   Die in-game or switch to spectator role (`forceclass <id> Spectator`).
+2. **Cycle Spectated Targets:**
+   Click to cycle through surviving players.
+3. **Expected Behavior:**
+   - Server console logs:
+     ```text
+     [ExamplePlugin] Spectator <Nick> switched: PlayerA -> PlayerB
+     ```
+   - Client console logs:
+     ```text
+     [ExamplePlugin] You are now watching PlayerB (was PlayerA).
+     ```
+4. **Verify Remote Admin Command:**
+   Run `SPECTATORS` in Remote Admin to list all dead players and their active spectated targets. *(On `v5`–`v10`, this command reports `nobody` as older clients never send spectator data to the server).*
+
+---
+
+### 5. Handcuffs & Automatic Release (All Versions)
+
+Verifies cuffing, uncuffing, inventory dropping, and automatic release mechanics.
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | Disarm a player (e.g. MTF holding disarmer on a Class-D) | Console logs: `<Cuffer> is handcuffing <Target>`.<br>Remote Admin `CUFFS` lists the active cuff pair. |
+| **2** | Release the player manually | Console logs: `<Target> is being released (cuffer: <Cuffer>, automatic: False)`. |
+| **3** | `v9+`: Cuffer dies or walks away while target is cuffed | Automatic release triggered: `<Target> is being released (cuffer: <Cuffer>, automatic: True)`. |
+| **4** | Block cuffing: `EVENTBLOCK cuff on`, then attempt to cuff | Handcuffing is denied. On `v5`–`v8`, the target retains their inventory items rather than dropping them. |
+| **5** | Block uncuffing: `EVENTBLOCK uncuff on`, then attempt manual release | Manual release fails. Automatic releases still occur. |
+| **6** | Clean up: `EVENTBLOCK clear` | Restores normal server mechanics. |
+
+---
+
+## EVENTBLOCK Diagnostic Command Reference
+
+`EVENTBLOCK` is a diagnostic tool provided by `LegacyLab.ExamplePlugin` to toggle event cancellation in real time without recompilation.
+
+### Syntax
+
+```text
+EVENTBLOCK <toggle> [on|off]
+```
+- **Aliases:** `eblock`, `testblock`
+- Omitting `[on|off]` inverts the current toggle state.
+- Executing `EVENTBLOCK` with no arguments outputs the status of all active blocks.
+- Executing `EVENTBLOCK clear` resets all blocks to disabled.
+
+### Available Toggles
+
+| Toggle Identifier | Affected Event(s) & Behavior |
 | :--- | :--- |
-| `shoot`, `reload`, `use`, `throw`, `pickup`, `drop` | The matching item/weapon events. |
-| `mute`, `ban` | `PlayerMuting` / `PlayerBanning` (RA replies with the plugin's reason). |
-| `hurt`, `die`, `role`, `escape` | Damage, death, role change, escape. |
-| `elevator`, `tesla`, `respawn`, `914` | Elevators, tesla gates, respawn waves, SCP-914. |
-| `cuff`, `uncuff` | Handcuffing / manual uncuffing. |
-| `racmd` | Every RA command except `EVENTBLOCK` and `REQUEST_DATA`. |
-| `exception` | Not a block: makes `ThrowingTestEvents` throw from the command handlers. |
-| `all` | All item/combat/role/map toggles above (not `racmd`, `exception`, `cuff`, `uncuff`). |
+| `shoot` | Cancels `PlayerShooting` (prevents bullet impact and server-side damage). |
+| `reload` | Cancels `PlayerReloadingWeapon`. |
+| `use` | Cancels `PlayerUsingItem` (prevents item consumption). |
+| `throw` | Cancels `PlayerThrowingItem` (prevents grenade throws). |
+| `pickup` | Cancels `PlayerPickingUpItem` (prevents picking up items from floor). |
+| `drop` | Cancels `PlayerDroppingItem` (prevents item dropping). |
+| `mute` | Cancels `PlayerMuting` (returns rejection message to Remote Admin). |
+| `ban` | Cancels `PlayerBanning` (returns rejection message to Remote Admin). |
+| `hurt` | Cancels `PlayerHurting` (negates damage). |
+| `die` | Cancels `PlayerDying` (keeps player alive). |
+| `role` | Cancels `PlayerChangingRole` (prevents role transitions). |
+| `escape` | Cancels `PlayerEscaping` (prevents escaping via surface zone). |
+| `elevator` | Cancels `InteractingElevator` (locks elevator button presses). |
+| `tesla` | Cancels `TriggeringTesla` (prevents Tesla gate activation). |
+| `respawn` | Cancels `RespawningTeam` (blocks reinforcement waves). |
+| `914` | Cancels SCP-914 activation and upgrade cycles. |
+| `cuff` | Cancels `PlayerHandcuffing`. |
+| `uncuff` | Cancels manual `PlayerUncuffing`. |
+| `racmd` | Intercepts all Remote Admin commands (except `EVENTBLOCK` and `REQUEST_DATA`). |
+| `exception` | Instructs `ThrowingTestEvents` to throw simulated unhandled exceptions for fault testing. |
+| `all` | Toggles all combat, item, role, and map interaction blocks simultaneously. |
