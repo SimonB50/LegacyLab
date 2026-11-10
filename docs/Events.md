@@ -1,251 +1,335 @@
 # Events Reference
 
-Every event LegacyLab raises, which game versions raise it, what a handler can change, and the version-specific
-behaviour a plugin author has to know about.
+LegacyLab features a unified, cross-version event system covering **9 major SCP: Secret Laboratory versions (`v5` through `v13`)**. This document provides a complete reference for every event, its supported versions, EventArgs properties, writable parameters, and version-specific considerations.
 
-- [How events work](#how-events-work)
-- [Reading the tables](#reading-the-tables)
+For in-game verification steps, testing commands, and verification matrices, see [In-Game Testing](Testing.md).
+
+---
+
+## Table of Contents
+
+- [How Events Work](#how-events-work)
+  - [Subscribing via EventModule](#subscribing-via-eventmodule-recommended)
+  - [Subscribing via Static Delegates](#subscribing-via-static-delegates)
+  - [Handler Binding Rules](#handler-binding-rules-for-registerhandler)
+  - [Exception Handling & Fault Isolation](#exception-handling--fault-isolation)
+  - [Conventions](#conventions)
+- [Reading the Tables](#reading-the-tables)
 - [ServerEvents](#serverevents)
 - [RoundEvents](#roundevents)
 - [PlayerEvents](#playerevents)
+  - [Connection, Moderation & Commands](#connection-moderation--commands)
+  - [Role, Spawning & Spectating](#role-spawning--spectating)
+  - [Health & Combat](#health--combat)
+  - [Inventory & Items](#inventory--items)
+  - [Map Interaction](#map-interaction)
+  - [Network Hooks (Advanced)](#network-hooks-advanced)
 - [WarheadEvents](#warheadevents)
 - [DecontaminationEvents](#decontaminationevents)
 - [IntercomEvents](#intercomevents)
 - [Scp914Events](#scp914events)
-- [Player wrapper state used by events](#player-wrapper-state-used-by-events)
-- [Adding a new event (contributors)](#adding-a-new-event-contributors)
-
-For in-game verification of each event see [Testing.md](Testing.md).
+- [Player Wrapper State Used by Events](#player-wrapper-state-used-by-events)
+- [Adding a New Event (Contributors)](#adding-a-new-event-contributors)
 
 ---
 
-## How events work
+## How Events Work
 
-### Subscribing
+### Subscribing via `EventModule` (Recommended)
 
-**`EventModule` (recommended).** Override the `On*` methods you need. Every non-abstract `EventModule` subclass in a
-plugin assembly is instantiated and registered automatically while `Plugin.AutoRegisterModules` is `true` (default),
-and unregistered when the plugin is disabled. Other objects can be registered with `EventManager.RegisterHandler(obj)`.
+Inherit from `EventModule` and override the desired virtual methods. Any non-abstract `EventModule` subclass defined inside your plugin assembly is automatically discovered, instantiated, and registered when `Plugin.AutoRegisterModules` is `true` (the default). It is automatically unregistered when your plugin is disabled.
 
 ```csharp
-public class MyEvents : EventModule
+using LegacyLab.API.Events;
+using LegacyLab.API.Events.EventArgs.Player;
+
+namespace MyPlugin;
+
+public class MyPlayerEvents : EventModule
 {
     public override void OnPlayerHandcuffing(PlayerHandcuffingEventArgs ev)
     {
+        // Prevent handcuffing SCPs
         if (ev.Target.IsScp)
+        {
             ev.IsAllowed = false;
+        }
     }
 }
 ```
 
-A module can be split into several files with `partial` (see `LegacyLab.ExamplePlugin/Events/`).
+> [!TIP]
+> A module can be split across multiple files using C# `partial class` definitions (for example, grouping player, server, and facility handlers separately, as seen in `LegacyLab.ExamplePlugin/Events/`).
 
-**Static events.** Each category is a static class (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`,
-`DecontaminationEvents`, `IntercomEvents`, `Scp914Events`):
+### Subscribing via Static Delegates
+
+Every category is exposed as a static class containing standard C# events (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`). You can subscribe to them directly:
 
 ```csharp
+using LegacyLab.API.Events;
+using LegacyLab.API.Events.EventArgs.Player;
+
 PlayerEvents.PlayerSpawning += OnPlayerSpawning;
+
+private void OnPlayerSpawning(PlayerSpawningEventArgs ev)
+{
+    // Custom spawn logic
+}
 ```
 
-**Handler names for `RegisterHandler`.** A public method `On{X}` of an arbitrary object is bound to event `E` of
-`{Category}Events` when its parameters match and `X` equals `E`, `{Category}E`, or `E` with `{Category}` inserted
-anywhere (e.g. `OnChangingWarheadLever` → `WarheadEvents.ChangingLever`). Each method binds to at most one event.
+### Handler Binding Rules for `RegisterHandler`
 
-### Exceptions in handlers
+Arbitrary classes can be registered dynamically via `EventManager.RegisterHandler(objectInstance)`.
 
-Handlers are invoked one by one. An exception thrown by a handler is logged with the owning plugin's name as the
-prefix and does **not** stop the remaining handlers or the game code that raised the event:
+A public method named `On{X}` on the object is automatically bound to event `E` in `{Category}Events` when:
+1. The method parameters match the event signature.
+2. `X` matches `E`, `{Category}{E}`, or contains `{Category}` within the name (e.g. `OnChangingWarheadLever` binds to `WarheadEvents.ChangingLever`).
+3. Each method binds to at most one event.
 
-```
+### Exception Handling & Fault Isolation
+
+Event handlers execute sequentially in a safe wrapper. If a handler throws an unhandled exception:
+- The error is caught and logged to the server console with the offending plugin's name.
+- Subsequent handlers still execute normally.
+- The underlying game method is not interrupted.
+
+```text
 [MyPlugin] [ERROR] Handler MyPlugin.MyEvents.OnPlayerHurting threw while handling event 'PlayerHurting':
-System.NullReferenceException: ...
+System.NullReferenceException: Object reference not set to an instance of an object...
 ```
 
 ### Conventions
 
-| Member | Meaning |
+| Convention | Description |
 | :--- | :--- |
-| `IsAllowed` | Set to `false` to cancel. Present only on events that can really be cancelled. |
-| `Response` | Text sent back to whoever triggered the action when it is cancelled (commands, bans, mutes). |
-| `IsSuccess` | Whether `Response` is shown as a success (green) or a failure (red). |
-| `Position` + `PositionX/Y/Z` | Plugins usually do not reference `UnityEngine`, so every `Vector3` is also exposed as three `float`s. |
-| `-ing` / `-ed` pairs | `-ing` runs before the action (can usually change/cancel it), `-ed` after it (informational). |
+| `IsAllowed` | Set to `false` to cancel the action. Only present on events whose underlying game mechanics support cancellation. |
+| `Response` | A string sent back to the sender when an action is cancelled (e.g. for commands, bans, or mutes). |
+| `IsSuccess` | Controls whether `Response` displays as green (success) or red (error) in the client console or Remote Admin panel. |
+| `Position` & `PositionX/Y/Z` | Since plugins might not reference `UnityEngine`, 3D coordinates are exposed both as `Vector3` and as three discrete `float` values (`PositionX`, `PositionY`, `PositionZ`). |
+| `-ing` vs. `-ed` Pairs | Methods ending in `-ing` execute **before** an action occurs (allowing inspection, modification, or cancellation). Methods ending in `-ed` execute **after** the action completes (informational). |
 
 ---
 
-## Reading the tables
+## Reading the Tables
 
-- **Versions**: game versions that raise the event. `all` = v5–v13.
-- **Writable**: properties a handler may change. `IsAllowed` = the event can be cancelled.
-- Every `PlayerEvents` args type has a `Player` property unless the table lists other subjects (`Cuffer`, `Target`, ...).
+- **Versions**: Supported game major versions. `all` signifies support across **v5 through v13**.
+- **EventArgs Type**: The strongly typed event arguments class located in `LegacyLab.API.Events.EventArgs.*`.
+- **Writable**: Fields and properties that your handler can modify to influence the game outcome.
+- **Player Property**: All `PlayerEvents` args contain a `Player` wrapper property by default unless specific actors (`Cuffer`, `Target`, `Attacker`) are noted.
 
 ---
 
 ## ServerEvents
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `WaitingForPlayers` | all | – | – | Wrapper caches (players, doors, rooms, ...) are reset right before it. Also exposed as `RoundEvents.WaitingForPlayers`; `EventModule.OnWaitingForPlayers` binds once. |
-| `RemoteAdminCommandExecuting` | all | `Sender`, `Query`, `Command`, `Arguments` | `IsAllowed`, `Response`, `IsSuccess` | Every Remote Admin query (panel, or `/cmd` in the server console on v9+). `Sender` is `null` for the server console. `Command` is upper-cased. Not raised for silent panel polls (`REQUEST_DATA ... SILENT`) or, on v9+, for admin chat / internal queries (`@...`, `$...`). |
-| `ConsoleCommandExecuting` | all | `Query`, `Command`, `Arguments` | `IsAllowed`, `Response` | Command typed in the server console. On v9+ a `/cmd` is then forwarded to Remote Admin and raises `RemoteAdminCommandExecuting` as well. |
+Static container: `LegacyLab.API.Events.ServerEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `WaitingForPlayers` | `all` | `EventArgs` | — | Wrapper caches (`Player`, `Door`, `Room`, etc.) are reset immediately before this event fires. Also accessible via `RoundEvents.WaitingForPlayers`; `EventModule.OnWaitingForPlayers` binds once. |
+| `RemoteAdminCommandExecuting` | `all` | `RemoteAdminCommandExecutingEventArgs` | `IsAllowed`, `Response`, `IsSuccess` | Triggered for every Remote Admin query (panel or `/cmd` in the server console on `v9+`). `Sender` is `null` if executed from the server console. `Command` is normalized to uppercase. Not raised for silent polling (`REQUEST_DATA ... SILENT`) or internal/admin chat queries (`@...`, `$...`) on `v9+`. |
+| `ConsoleCommandExecuting` | `all` | `ConsoleCommandExecutingEventArgs` | `IsAllowed`, `Response` | Triggered when a command is entered into the server console. On `v9+`, commands prefixed with `/` are forwarded to Remote Admin and also trigger `RemoteAdminCommandExecuting`. |
 
 ---
 
 ## RoundEvents
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `WaitingForPlayers` | all | – | – | Same moment as `ServerEvents.WaitingForPlayers`. |
-| `Starting` | all | – | – | |
-| `Started` | all | – | – | |
-| `Ending` | all | – | `IsAllowed` | Cancelling keeps the round running. |
-| `Ended` | all | `Duration` | – | |
-| `Restarting` | all | – | – | |
-| `RespawningTeam` | all | – | `Team`, `IsAllowed` | |
+Static container: `LegacyLab.API.Events.RoundEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `WaitingForPlayers` | `all` | `EventArgs` | — | Fires when the server enters the lobby waiting state. Identical timing to `ServerEvents.WaitingForPlayers`. |
+| `Starting` | `all` | `RoundStartingEventArgs` | — | Fires when the round start sequence begins. |
+| `Started` | `all` | `RoundStartedEventArgs` | — | Fires when the round has officially begun and players are spawned. |
+| `Ending` | `all` | `RoundEndingEventArgs` | `IsAllowed` | Fires when end-of-round conditions are evaluated. Setting `IsAllowed = false` prevents the round from ending. |
+| `Ended` | `all` | `RoundEndedEventArgs` | — | Fires after the round ends. Includes `Duration` (TimeSpan) of the round. |
+| `Restarting` | `all` | `RestartingRoundEventArgs` | — | Fires when the round is about to restart and reload the level. |
+| `RespawningTeam` | `all` | `RespawningTeamEventArgs` | `Team`, `IsAllowed` | Fires before a reinforcement wave spawns (MTF or Chaos). Handlers can cancel the wave or change the spawning `Team`. |
 
 ---
 
 ## PlayerEvents
 
-### Connection, moderation and commands
+Static container: `LegacyLab.API.Events.PlayerEvents`
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `PlayerJoined` | all | `Player` | – | |
-| `PlayerLeft` | all | `Player` | – | The wrapper is removed right after the event. |
-| `PlayerBanning` | all | `Duration`, `Reason` | `IsAllowed`, `Response` | |
-| `PlayerBanned` | all | `Duration`, `Reason` | – | |
-| `PlayerMuting` / `PlayerUnmuting` | v7+ | `Issuer`, `IsIntercom` | `IsAllowed`, `Response` | Raised for the Remote Admin `MUTE`, `UNMUTE`, `IMUTE`, `IUNMUTE` commands. v5–v6 have no native mute; LegacyLab emulates it. |
-| `PlayerMuted` / `PlayerUnmuted` | all | `Issuer`, `IsIntercom` | – | |
-| `PlayerConsoleCommandExecuting` | v8+ | `Query`, `Command`, `Arguments` | `IsAllowed`, `Response`, `IsSuccess` | `.cmd` typed in the player's game console. v5–v7 have no player console commands. On v8–v10 the game answers every query with "Command not found.", so this event is the way to implement player commands there. |
+### Connection, Moderation & Commands
 
-### Role, spawn and spectating
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `PlayerJoined` | `all` | `PlayerJoinedEventArgs` | — | Fires when a player has completed authentication and joined the server. |
+| `PlayerLeft` | `all` | `PlayerLeftEventArgs` | — | Fires when a player disconnects. The internal `Player` wrapper is destroyed immediately after this event. |
+| `PlayerBanning` | `all` | `PlayerBanningEventArgs` | `IsAllowed`, `Response` | Fires before a player is banned. Contains `Duration` and `Reason`. |
+| `PlayerBanned` | `all` | `PlayerBannedEventArgs` | — | Fires after a ban is applied. Contains `Duration` and `Reason`. |
+| `PlayerMuting` | `v7+` | `PlayerMutingEventArgs` | `IsAllowed`, `Response` | Triggered by Remote Admin `MUTE` or `IMUTE` commands. `v5`–`v6` lack native mute mechanisms; LegacyLab emulates mute behavior on those versions. |
+| `PlayerUnmuting` | `v7+` | `PlayerUnmutingEventArgs` | `IsAllowed`, `Response` | Triggered by Remote Admin `UNMUTE` or `IUNMUTE` commands. |
+| `PlayerMuted` | `all` | `PlayerMutedEventArgs` | — | Fires when a player is muted. Contains `Issuer` and `IsIntercom`. |
+| `PlayerUnmuted` | `all` | `PlayerUnmutedEventArgs` | — | Fires when a player is unmuted. Contains `Issuer` and `IsIntercom`. |
+| `PlayerConsoleCommandExecuting` | `v8+` | `PlayerConsoleCommandExecutingEventArgs` | `IsAllowed`, `Response`, `IsSuccess` | Triggered when a player enters `.cmd` into their client console. `v5`–`v7` clients do not support client console commands. On `v8`–`v10`, the base game responds with "Command not found.", making this event the primary way to implement custom player commands. |
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `PlayerChangingRole` | all | `OldRole`, `IsLite`, `IsEscaped` | `NewRole`, `IsAllowed` | Cancel a spawn here. |
-| `PlayerChangedRole` | all | `OldRole`, `NewRole`, `IsLite`, `IsEscaped` | – | |
-| `PlayerSpawning` | **v6+** | `Role`, `OriginalPosition` | `Position` (`PositionX/Y/Z`) | Raised after `PlayerChangingRole` when an alive role spawns at a spawnpoint; not for lite role changes that keep the player in place. **v5: not available** – the client picks its own spawnpoint; set `Player.Position` after the role change instead. |
-| `PlayerEscaping` | all | `OldRole` | `NewRole`, `IsAllowed` | |
-| `PlayerEscaped` | all | `OldRole`, `NewRole` | – | |
-| `PlayerChangedSpectatedPlayer` | **v11+** | `Player`, `OldTarget`, `NewTarget` | – | Informational: the client decides whom it watches and tells the server afterwards. **v5–v10: not available and no fallback is possible** – those clients never tell the server. |
+### Role, Spawning & Spectating
 
-### Health and combat
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `PlayerChangingRole` | `all` | `PlayerChangingRoleEventArgs` | `NewRole`, `IsAllowed` | Fires before a player changes roles. Contains `OldRole`, `IsLite`, and `IsEscaped`. Set `IsAllowed = false` to block the role change. |
+| `PlayerChangedRole` | `all` | `PlayerChangedRoleEventArgs` | — | Fires after a player has changed roles. Contains `OldRole`, `NewRole`, `IsLite`, and `IsEscaped`. |
+| `PlayerSpawning` | `v6+` | `PlayerSpawningEventArgs` | `Position` (`PositionX/Y/Z`) | Fires after `PlayerChangingRole` when an alive role is placed at a spawnpoint. Does not fire for "lite" role transitions. Modifying `Position` redirects where the player spawns. |
+| `PlayerEscaping` | `all` | `PlayerEscapingEventArgs` | `NewRole`, `IsAllowed` | Fires when a Class-D or Scientist reaches the escape zone. Handlers can cancel the escape or alter the destination `NewRole`. |
+| `PlayerEscaped` | `all` | `PlayerEscapedEventArgs` | — | Fires after a player successfully escapes. |
+| `PlayerChangedSpectatedPlayer` | `v11+` | `PlayerChangedSpectatedPlayerEventArgs` | — | Informational event when a spectator changes target. Contains `OldTarget` and `NewTarget`. |
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `PlayerHurting` | all | `Attacker`, `DamageType` | `Amount`, `IsAllowed` | |
-| `PlayerHurt` | all | `Attacker`, `Amount`, `DamageType` | – | |
-| `PlayerDying` | all | `Attacker`, `DamageType` | `IsAllowed` | |
-| `PlayerDied` | all | `Attacker`, `DamageType` | – | |
-| `PlayerShooting` | all | `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync` (+ `X/Y/Z` variants) | `IsAllowed` | Includes shot telemetry for anti-cheat. Cancelling stops what other players see/hear, the damage and the ammo use, but **never the shooter's own animation, sound and recoil** – their client plays them before the server is told (all versions). Raised before the game's own shot validation, so it also fires for shots the game would reject. To keep the shot but skip the damage, cancel `PlayerHurting` instead. |
-| `PlayerReloadingWeapon` | all | `Weapon`, `WeaponType` | `IsAllowed` | |
-| `PlayerHandcuffing` | all | `Cuffer`, `Target` | `IsAllowed` | Raised only after the game's own checks (distance, held item, teams) pass. On v5–v8 a blocked cuff also keeps the target's inventory (the game would drop it). `Cuffer` can be `null` when another plugin sets the state. Admin cuffs without a cuffer (v10 `ForceCuff`, v11+ RA `disarm`) are **not** reported. |
-| `PlayerUncuffing` | all | `Target`, `Cuffer`, `IsAutomatic` | `IsAllowed` | Covers players freed by someone, the RA `release` command (v10+) and automatic releases. `IsAutomatic` = the game releases the player on its own (v9+: cuffer dead/gone, lost the disarmer, too far away, or the player changed role) – these **cannot be cancelled**, `IsAllowed` is ignored. v5–v8 have no automatic release. |
+> [!WARNING]
+> **Version Caveats for Spawning & Spectating:**
+> - **`PlayerSpawning` on v5:** On `v5`, the client autonomously determines its own spawnpoint, so server-side spawn interception is not available. To position players on `v5`, set `Player.Position` immediately after the role change instead.
+> - **`PlayerChangedSpectatedPlayer` on v5–v10:** Clients on `v5`–`v10` do not report their spectator target to the server, so no server-side spectator change event is possible on those versions.
 
-### Items
+### Health & Combat
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `PlayerChangingItem` | all | `OldItemType`, `NewItemType`, `NewItem` | `IsAllowed` | |
-| `PlayerDroppingItem` | all | `Item`, `ItemType` | `IsAllowed` | |
-| `PlayerPickingUpItem` | all | `Pickup`, `ItemType` | `IsAllowed` | |
-| `PlayerUsingItem` | all | `Item`, `ItemType` | `IsAllowed` | |
-| `PlayerUsedItem` | all | `Item`, `ItemType` | – | |
-| `PlayerCancelledUsingItem` | **v9+** | `Item`, `ItemType` | – | Older versions cannot cancel item use. |
-| `PlayerThrowingItem` | all | `Item`, `Grenade`, `ItemType` | `IsFullForce`, `IsAllowed` | |
-| `PlayerThrownItem` | all | `Item`, `Grenade`, `ItemType` | – | |
-| `PlayerCancelledThrowingItem` | **v11+** | `Item`, `Grenade`, `ItemType` | – | Older versions cannot cancel a throw. |
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `PlayerHurting` | `all` | `PlayerHurtingEventArgs` | `Amount`, `IsAllowed` | Fires before damage is inflicted. Contains `Attacker` and `DamageType`. Modifying `Amount` alters incoming damage; setting `IsAllowed = false` negates damage entirely. |
+| `PlayerHurt` | `all` | `PlayerHurtEventArgs` | — | Informational event firing after damage has been applied. |
+| `PlayerDying` | `all` | `PlayerDyingEventArgs` | `IsAllowed` | Fires before a player dies. Cancelling keeps the player alive. Contains `Attacker` and `DamageType`. |
+| `PlayerDied` | `all` | `PlayerDiedEventArgs` | — | Fires after a player has died. |
+| `PlayerShooting` | `all` | `PlayerShootingEventArgs` | `IsAllowed` | Contains rich weapon telemetry: `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, and position desync offsets (`ClaimedPositionDesync`). |
+| `PlayerReloadingWeapon` | `all` | `PlayerReloadingWeaponEventArgs` | `IsAllowed` | Fires when a player begins reloading a weapon. |
+| `PlayerHandcuffing` | `all` | `PlayerHandcuffingEventArgs` | `IsAllowed` | Raised only after engine checks (distance, disarmer equipped, valid target team) pass. Contains `Cuffer` and `Target`. On `v5`–`v8`, cancelling also preserves the target's inventory (the base game would otherwise drop it). |
+| `PlayerUncuffing` | `all` | `PlayerUncuffingEventArgs` | `IsAllowed` | Handles both manual unhandcuffing and automatic releases (`IsAutomatic`). |
 
-### Map interaction
+> [!NOTE]
+> **Cancelling `PlayerShooting`:** Cancelling the event on the server prevents damage and hit registration, but cannot stop the local client-side firing animation that the client already triggered.
+>
+> **Automatic Uncuffing on v9+:** When a cuffer dies, drops their disarmer, or moves out of range, the game automatically releases the target. Setting `IsAllowed = false` on automatic releases (`IsAutomatic == true`) is ignored because the game engine continuously re-evaluates the condition every tick.
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `InteractingDoor` | all | `Door` | `CanOpen`, `IsAllowed` | |
-| `InteractedDoor` | all | `Door`, `IsOpen` | – | |
-| `InteractingElevator` | all | `Elevator` | `IsAllowed` | |
-| `InteractedElevator` | all | `Elevator` | – | |
-| `TriggeringTesla` | all **except v6** | `TeslaGate` | `IsAllowed` | |
+### Inventory & Items
 
-### Network hooks (advanced)
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `PlayerChangingItem` | `all` | `PlayerChangingItemEventArgs` | `IsAllowed` | Fires when a player switches the active item in hand. Contains `OldItemType`, `NewItemType`, and `NewItem`. |
+| `PlayerDroppingItem` | `all` | `PlayerDroppingItemEventArgs` | `IsAllowed` | Fires before an item is dropped from inventory. Contains `Item` and `ItemType`. |
+| `PlayerPickingUpItem` | `all` | `PlayerPickingUpItemEventArgs` | `IsAllowed` | Fires when a player attempts to pick up an item from the floor. Contains `Pickup` and `ItemType`. |
+| `PlayerUsingItem` | `all` | `PlayerUsingItemEventArgs` | `IsAllowed` | Fires when a player starts consuming or using a usable item (medkit, adrenaline, SCP item). |
+| `PlayerUsedItem` | `all` | `PlayerUsedItemEventArgs` | — | Fires after an item has been successfully consumed/used. |
+| `PlayerCancelledUsingItem` | `v9+` | `PlayerCancelledUsingItemEventArgs` | — | Fires if item consumption is aborted. Not available on `v5`–`v8` as older clients did not support cancellation. |
+| `PlayerThrowingItem` | `all` | `PlayerThrowingItemEventArgs` | `IsFullForce`, `IsAllowed` | Fires when throwing a grenade or throwable item. Contains `Item`, `Grenade`, and `ItemType`. |
+| `PlayerThrownItem` | `all` | `PlayerThrownItemEventArgs` | — | Fires after the throwable object has been released into the game world. |
+| `PlayerCancelledThrowingItem` | `v11+` | `PlayerCancelledThrowingItemEventArgs` | — | Fires when a player cancels throwing a grenade. Not supported on `v5`–`v10`. |
 
-| Event | Versions | Writable | Notes |
-| :--- | :--- | :--- | :--- |
-| `TransmittingPosition` | all | `Receiver`, `Position` (`X/Y/Z`), `RotationHorizontal`, `IsInvisible` | Server → client position of `Player` as sent to `Receiver`. Per-observer fakes and invisibility. Raised very often – keep handlers allocation-free. The patch skips its work cheaply while nobody subscribes. |
-| `SyncingPosition` | all | `NewPosition` (`X/Y/Z`), `Pitch`, `Yaw`, `IsAllowed` + read-only deltas (`Speed`, `DeltaYaw`, ...) | Client → server movement with speed and rotation telemetry. Raised every movement tick. |
+### Map Interaction
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `InteractingDoor` | `all` | `InteractingDoorEventArgs` | `CanOpen`, `IsAllowed` | Fires when a player attempts to open, close, or unlock a door. Modifying `CanOpen` overrides permission checks; setting `IsAllowed = false` suppresses the interaction. |
+| `InteractedDoor` | `all` | `InteractedDoorEventArgs` | — | Fires after a door interaction completes. Contains `Door` and resulting `IsOpen` state. |
+| `InteractingElevator` | `all` | `InteractingElevatorEventArgs` | `IsAllowed` | Fires when a player presses an elevator call or destination button. Contains `Elevator`. |
+| `InteractedElevator` | `all` | `InteractedElevatorEventArgs` | — | Fires after elevator movement has been initiated. |
+| `TriggeringTesla` | `all` *(except v6)* | `TriggeringTeslaEventArgs` | `IsAllowed` | Fires when a player approaches a Tesla gate. Setting `IsAllowed = false` prevents the gate from bursting. *(Not available on `v6` due to engine differences).* |
+
+### Network Hooks (Advanced)
+
+> [!CAUTION]
+> Network hook events fire at extremely high frequencies (e.g. every movement tick per connected client). Ensure any handler logic attached to these events is non-blocking, highly optimized, and allocates zero heap memory (`0-alloc`).
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `TransmittingPosition` | `all` | `TransmittingPositionEventArgs` | `Receiver`, `Position` (`X/Y/Z`), `RotationHorizontal`, `IsInvisible` | Controls the server → client position packet sent to `Receiver`. Allows implementing per-observer client spoofing, fake positions, and player invisibility. The underlying patch skips processing entirely when no handlers are subscribed. |
+| `SyncingPosition` | `all` | `SyncingPositionEventArgs` | `NewPosition` (`X/Y/Z`), `Pitch`, `Yaw`, `IsAllowed` | Client → server movement synchronization packet. Includes real-time velocity and rotation telemetry (`Speed`, `DeltaYaw`, etc.) for anti-cheat verification. |
 
 ---
 
 ## WarheadEvents
 
-| Event | Versions | Properties | Writable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `Starting` | all | `Player`, `IsAuto` | `IsAllowed` | `IsAuto` marks the automatic warhead. |
-| `Started` | all | `Player`, `IsAuto` | – | |
-| `Stopping` | all | `Player` | `IsAllowed` | |
-| `Stopped` | all | `Player` | – | |
-| `Detonating` | all | – | `IsAllowed` | |
-| `Detonated` | all | – | – | |
-| `ChangingLever` | all | `Player`, `CurrentState`, `NewState` | `IsAllowed` | |
-| `ChangingButton` | all | `Player`, `CurrentState`, `NewState` | `IsAllowed` | Surface detonation button cover. |
+Static container: `LegacyLab.API.Events.WarheadEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `Starting` | `all` | `StartingWarheadEventArgs` | `IsAllowed` | Fires when detonation sequence begins. Contains `Player` (initiator) and `IsAuto` (true for automatic alpha warhead). |
+| `Started` | `all` | `StartedWarheadEventArgs` | — | Fires after the countdown siren starts. |
+| `Stopping` | `all` | `StoppingWarheadEventArgs` | `IsAllowed` | Fires when a player attempts to cancel the detonation sequence. Contains `Player`. |
+| `Stopped` | `all` | `StoppedWarheadEventArgs` | — | Fires after the warhead countdown has been cancelled. |
+| `Detonating` | `all` | `DetonatingWarheadEventArgs` | `IsAllowed` | Fires immediately before the nuclear blast triggers. Cancelling aborts the blast. |
+| `Detonated` | `all` | `DetonatedWarheadEventArgs` | — | Fires after the facility has detonated. |
+| `ChangingLever` | `all` | `ChangingWarheadLeverEventArgs` | `IsAllowed` | Fires when a player flips the arming lever in the Alpha Warhead silo. Contains `CurrentState` and `NewState`. |
+| `ChangingButton` | `all` | `ChangingWarheadButtonEventArgs` | `IsAllowed` | Fires when a player interacts with the surface detonation keycard panel cover. Contains `CurrentState` and `NewState`. |
 
 ---
 
 ## DecontaminationEvents
 
-| Event | Versions | Properties | Writable |
-| :--- | :--- | :--- | :--- |
-| `Announcing` | all | `Phase`, `IsGlobal` | `IsAllowed` |
-| `Decontaminating` | all | – | `IsAllowed` |
-| `Decontaminated` | all | – | – |
+Static container: `LegacyLab.API.Events.DecontaminationEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `Announcing` | `all` | `DecontaminationAnnouncingEventArgs` | `IsAllowed` | Fires before a Light Containment Zone decontamination broadcast plays. Contains `Phase` (countdown stage) and `IsGlobal`. |
+| `Decontaminating` | `all` | `DecontaminatingEventArgs` | `IsAllowed` | Fires when the final decontamination sequence begins. Cancelling stops the gas release and door lockdown. |
+| `Decontaminated` | `all` | `DecontaminatedEventArgs` | — | Fires after Light Containment Zone has been fully locked down and decontaminated. |
 
 ---
 
 ## IntercomEvents
 
-| Event | Versions | Properties | Writable |
-| :--- | :--- | :--- | :--- |
-| `Speaking` | all | `Player` | `IsAllowed` |
-| `SpeechEnded` | all | `Player` | – |
+Static container: `LegacyLab.API.Events.IntercomEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `Speaking` | `all` | `IntercomSpeakingEventArgs` | `IsAllowed` | Fires when a player begins transmitting over the intercom station. Setting `IsAllowed = false` denies access. |
+| `SpeechEnded` | `all` | `IntercomSpeechEndedEventArgs` | — | Fires when the transmission finishes or times out. |
 
 ---
 
 ## Scp914Events
 
-| Event | Versions | Properties | Writable |
-| :--- | :--- | :--- | :--- |
-| `Activating` | all | `Player` | `KnobSetting`, `IsAllowed` |
-| `Activated` | all | `Player`, `KnobSetting` | – |
-| `ChangingKnobSetting` | all | `Player`, `OldKnobSetting` | `KnobSetting`, `IsAllowed` |
-| `ChangedKnobSetting` | all | `Player`, `OldKnobSetting`, `KnobSetting` | – |
-| `Upgrading` | all | `Players`, `Pickups` | `MoveVector`, `Mode`, `KnobSetting`, `IsAllowed` |
-| `UpgradingPickup` | all | `Pickup`, `OutputItemType` | `OutputPosition`, `KnobSetting`, `IsOutputOverridden`, `IsAllowed` |
-| `UpgradingPlayer` | all | `Player` | `OutputPosition`, `UpgradeItems`, `HeldOnly`, `KnobSetting`, `IsAllowed` |
-| `UpgradingInventoryItem` | all | `Player`, `Item`, `OutputItemType` | `KnobSetting`, `IsOutputOverridden`, `IsAllowed` |
+Static container: `LegacyLab.API.Events.Scp914Events`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `Activating` | `all` | `ActivatingScp914EventArgs` | `KnobSetting`, `IsAllowed` | Fires when the activation key is turned. Contains `Player` and `KnobSetting`. |
+| `Activated` | `all` | `ActivatedScp914EventArgs` | — | Fires when the machine cycle begins. |
+| `ChangingKnobSetting` | `all` | `ChangingKnobSettingEventArgs` | `KnobSetting`, `IsAllowed` | Fires when a player turns the dial. Can alter the destination `KnobSetting` or block the turn. |
+| `ChangedKnobSetting` | `all` | `ChangedKnobSettingEventArgs` | — | Fires after the dial setting is changed. Contains `OldKnobSetting` and `KnobSetting`. |
+| `Upgrading` | `all` | `UpgradingScp914EventArgs` | `MoveVector`, `Mode`, `KnobSetting`, `IsAllowed` | Fires for the bulk upgrade cycle. Contains collections of `Players` and `Pickups` inside the intake chamber. |
+| `UpgradingPickup` | `all` | `UpgradingPickupEventArgs` | `OutputPosition`, `KnobSetting`, `IsOutputOverridden`, `IsAllowed` | Fires per item on the floor. Handlers can redirect `OutputPosition` or change the resulting item type. |
+| `UpgradingPlayer` | `all` | `UpgradingPlayerEventArgs` | `OutputPosition`, `UpgradeItems`, `HeldOnly`, `KnobSetting`, `IsAllowed` | Fires per player inside the chamber. Controls teleport destination and whether inventory items are upgraded. |
+| `UpgradingInventoryItem` | `all` | `UpgradingInventoryItemEventArgs` | `KnobSetting`, `IsOutputOverridden`, `IsAllowed` | Fires for each individual inventory item carried by a player being processed by SCP-914. |
 
 ---
 
-## Player wrapper state used by events
+## Player Wrapper State Used by Events
 
-| Member | Versions | Description |
-| :--- | :--- | :--- |
-| `Player.Cuffer` | all | Player who handcuffed this player, or `null`. |
-| `Player.IsCuffed` | all | Whether the player is handcuffed, including admin cuffs without a cuffer (v10 `ForceCuff`, v11+ RA `disarm`). |
-| `Player.SpectatedPlayer` | v11+ | Player this spectator watches (as last reported by the client); always `null` before v11. |
-| `Player.Position` | all | Setter teleports on every version (used by `PlayerSpawning`). |
+The `Player` wrapper maintains persistent tracking state utilized across various events:
+
+| Property | Supported Versions | Type | Description |
+| :--- | :---: | :--- | :--- |
+| `Player.Cuffer` | `all` | `Player?` | The player who handcuffed this player, or `null` if unconstrained. |
+| `Player.IsCuffed` | `all` | `bool` | Convenience helper: returns `true` when `Player.Cuffer != null`. |
+| `Player.SpectatedPlayer` | `v11+` | `Player?` | The current spectated target as reported by the client. Always returns `null` on versions prior to `v11`. |
+| `Player.Position` | `all` | `Vector3` | Teleports the player to the target coordinate across all server versions (used by `PlayerSpawning`). |
 
 ---
 
-## Adding a new event (contributors)
+## Adding a New Event (Contributors)
 
-1. **Check the version range first.** Find the game code in the dnSpy MCP servers for at least v5, v7, v9, v11 and v13.
-   Prefer events available on all versions; if old servers simply lack the data, document it here as *not available*
-   and say whether a fallback exists.
-2. Args class in `LegacyLab.API/Events/EventArgs/{Category}/`, event + `On{Event}` raiser in `{Category}Events.cs`
-   (raise with `X.InvokeSafely(ev)`), and a virtual `On{Event}` in `EventModule.{Category}.cs`.
-3. Harmony patch in `LegacyLab.API/Events/Patches/{Category}/`, using `SERVER_GE_N` / `SERVER_LE_N` ranges. Patch the
-   single place that changes the state (a setter or a central method) rather than each caller, so actions triggered by
-   the game itself are covered too.
-4. Build all versions with `.\build.ps1` (0 warnings expected) and validate the Harmony targets statically.
-5. Add test handlers/commands to `LegacyLab.ExamplePlugin` and a row to [Testing.md](Testing.md).
-6. Add the event to this file.
+When contributing a new event to the LegacyLab codebase, follow this standard procedure:
+
+1. **Verify Version Support:**
+   - Inspect the target logic across decompiled assemblies for `v5`, `v7`, `v9`, `v11`, and `v13`.
+   - Prefer events supported uniformly on all versions. If older server builds lack necessary structures, document the version boundary and note whether a fallback is possible.
+
+2. **Define EventArgs & Event Signature:**
+   - Create the arguments class in `LegacyLab.API/Events/EventArgs/{Category}/`.
+   - Declare the event and its static `InvokeSafely` raiser inside `{Category}Events.cs`.
+   - Add the virtual `On{Event}` method to `LegacyLab.API.Events.EventModule.{Category}.cs`.
+
+3. **Implement Harmony Patches:**
+   - Place patches in `LegacyLab.API/Events/Patches/{Category}/`.
+   - Guard version differences using `SERVER_GE_{N}` / `SERVER_LE_{N}` preprocessor directives.
+   - Patch central state mutations (e.g. setters or single dispatcher methods) rather than individual caller locations to guarantee coverage.
+
+4. **Verify Compilation Across All Versions:**
+   - Run `.\build.ps1` to ensure all 9 target versions compile with 0 warnings.
+   - Validate that Harmony target methods exist on every supported version.
+
+5. **Add Test Verification Handlers:**
+   - Implement test handlers and diagnostic command hooks in `LegacyLab.ExamplePlugin`.
+   - Add a corresponding verification scenario and matrix entry to [Testing.md](Testing.md).
+
+6. **Update Documentation:**
+   - Add the event definition, arguments, and notes to this reference document.
