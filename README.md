@@ -277,7 +277,7 @@ public class MyEvents : EventModule
 ```
 
 #### Option B: Static Event Subscriptions
-Subscribe directly to `ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, or `Scp914Events`:
+Subscribe directly to `ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`, or `MapEvents`:
 
 ```csharp
 PlayerEvents.PlayerJoined += OnPlayerJoined;
@@ -371,17 +371,19 @@ An exception in one handler is logged with the plugin's name and does not stop o
 
 Events not available on every version: `PlayerSpawning` (v6+), `PlayerMuting`/`PlayerUnmuting` (v7+),
 `PlayerConsoleCommandExecuting` (v8+), `PlayerCancelledUsingItem` (v9+), `PlayerCancelledThrowingItem` and
-`PlayerChangedSpectatedPlayer` (v11+), `TriggeringTesla` (not v6).
+`PlayerChangedSpectatedPlayer` and `PlayerFlashed` (v11+), `TriggeringTesla` (not v6).
+What cancelling `ExplodingGrenade` stops differs per version (see the reference).
 
 | Category | Events |
 | :--- | :--- |
 | **`ServerEvents`** | `WaitingForPlayers`, `RemoteAdminCommandExecuting` *(cancellable, custom reply)*, `ConsoleCommandExecuting` *(cancellable, custom reply)* |
 | **`RoundEvents`** | `WaitingForPlayers`, `Starting`, `Started`, `Ending` *(cancellable)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
-| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerSpawning` *(modifiable `Position`)*, `PlayerChangedSpectatedPlayer`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerHandcuffing` *(cancellable)*, `PlayerUncuffing` *(cancellable unless automatic)*, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerConsoleCommandExecuting` *(cancellable, custom reply)*, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem`, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem`, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
+| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerSpawning` *(modifiable `Position`)*, `PlayerChangedSpectatedPlayer`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerHandcuffing` *(cancellable)*, `PlayerUncuffing` *(cancellable unless automatic)*, `PlayerSpawningRagdoll` *(cancellable)*, `PlayerFlashed` *(cancellable per player)*, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerConsoleCommandExecuting` *(cancellable, custom reply)*, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem`, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem`, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
 | **`Scp914Events`** | `Activating` *(cancellable, modifiable `KnobSetting`)*, `Activated`, `ChangingKnobSetting` *(cancellable, modifiable `KnobSetting`)*, `ChangedKnobSetting`, `Upgrading` *(cancellable, modifiable `KnobSetting`, `Mode`, `MoveVector`)*, `UpgradingPickup` *(cancellable, modifiable `OutputPosition`, `KnobSetting`, `IsOutputOverridden`)*, `UpgradingPlayer` *(cancellable, modifiable `OutputPosition`, `UpgradeItems`, `HeldOnly`, `KnobSetting`)*, `UpgradingInventoryItem` *(cancellable, modifiable `KnobSetting`, `IsOutputOverridden`)* |
+| **`MapEvents`** | `ExplodingGrenade` *(cancellable; effect differs per version)* |
 
 ---
 
@@ -522,7 +524,7 @@ It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in 
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|resync> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`) and resync. |
 | `PERMS` | `PERMS <reload\|groups\|group [id]\|check <id> <node>>` | *(Built into the API.)* Reloads `permissions.yml` and inspects player groups and permissions. Requires `legacylab.permissions`. |
 | `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. Requires `exampleplugin.hud`. |
-| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|cuff\|uncuff\|racmd\|exception\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, handcuff, elevator, tesla, respawn, SCP-914, ban and Remote Admin command events; `exception` makes a test handler throw. See [docs/Testing.md](docs/Testing.md#eventblock-reference). |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|cuff\|uncuff\|ragdoll\|grenade\|flash\|racmd\|exception\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, handcuff, elevator, tesla, respawn, SCP-914, ban and Remote Admin command events; `exception` makes a test handler throw. See [docs/Testing.md](docs/Testing.md#eventblock-reference). |
 | `SPAWNPOS` | `SPAWNPOS <id\|clear>` | Moves every spawn to the player's current position (`PlayerSpawning`, v6+). |
 | `SPECTATORS` | `SPECTATORS` | Lists dead players and whom they spectate (`Player.SpectatedPlayer`, v11+). |
 | `CUFFS` | `CUFFS` | Lists handcuffed players and their cuffers (`Player.Cuffer`). |

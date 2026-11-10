@@ -20,6 +20,8 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [4. Spectator Tracking (v11+)](#4-spectator-tracking-v11)
   - [5. Handcuffs & Automatic Release (All Versions)](#5-handcuffs--automatic-release-all-versions)
   - [6. Network Hot Paths (Performance Regression Checks)](#6-network-hot-paths-performance-regression-checks)
+  - [7. Ragdolls (All Versions)](#7-ragdolls-all-versions)
+  - [8. Grenades & Flashbangs](#8-grenades--flashbangs)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -95,6 +97,9 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | — | — | — | — | — | — | | | |
 | Handcuffs (`PlayerHandcuffing` / `PlayerUncuffing`) | | | | | | | | | |
 | Network hot paths (`TESTNET hide`/`fake*`, optimised) | | | | | | | | | |
+| `PlayerSpawningRagdoll` (`EVENTBLOCK ragdoll`) | | | | | | | | | |
+| `ExplodingGrenade` (`EVENTBLOCK grenade`) | | | | | | | | | |
+| `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | |
 
 ---
 
@@ -229,6 +234,31 @@ These paths were rewritten without reflection or per-call allocations; their beh
 
 ---
 
+### 7. Ragdolls (All Versions)
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | Kill a player (e.g. `KILLWITH <id> tesla`) | Console logs: `Ragdoll of <nick> (<role>, cause: <type>) at (x, y, z)` and the body appears. |
+| **2** | `EVENTBLOCK ragdoll on`, kill a player | No body; console logs `Blocked ragdoll of <nick> (EVENTBLOCK active)`. |
+| **3** | `v5`–`v9`: with the block on, let an SCP kill a player, then end the round | The round summary still counts the SCP kill. |
+| **4** | `EVENTBLOCK clear` | Bodies spawn again. |
+
+---
+
+### 8. Grenades & Flashbangs
+
+Give yourself grenades with `INV <id> give <item>` (frag / flash).
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | Throw a frag grenade | Console logs: `Frag grenade of <thrower> exploding at (x, y, z)` (`unknown player (<role>)` on `v5`). |
+| **2** | `v7+`: throw a flashbang | Same log with `Flash`. |
+| **3** | `EVENTBLOCK grenade on`, throw a frag next to another player and a door | No damage; `v7+` doors/windows stay intact. Visuals: still shown on `v5`–`v12` (client-side), none on `v13`. `v9`–`v10`: the grenade object disappears. |
+| **4** | `v11+`: `EVENTBLOCK flash on`, throw a flashbang at another player | Console logs `<nick> is being flashed by <thrower>` and `Blocked flash`; the player is not blinded. |
+| **5** | `EVENTBLOCK clear` | Grenades work normally. |
+
+---
+
 ## EVENTBLOCK Diagnostic Command Reference
 
 `EVENTBLOCK` is a diagnostic tool provided by `LegacyLab.ExamplePlugin` to toggle event cancellation in real time without recompilation.
@@ -265,6 +295,9 @@ EVENTBLOCK <toggle> [on|off]
 | `914` | Cancels SCP-914 activation and upgrade cycles. |
 | `cuff` | Cancels `PlayerHandcuffing`. |
 | `uncuff` | Cancels manual `PlayerUncuffing`. |
+| `ragdoll` | Cancels `PlayerSpawningRagdoll` (no body after death). |
+| `grenade` | Cancels `MapEvents.ExplodingGrenade` (what that stops depends on the version, see the Events reference). |
+| `flash` | Cancels `PlayerFlashed` for every player (`v11+`). |
 | `racmd` | Intercepts all Remote Admin commands (except `EVENTBLOCK` and `REQUEST_DATA`). |
 | `exception` | Instructs `ThrowingTestEvents` to throw simulated unhandled exceptions for fault testing. |
 | `all` | Toggles all combat, item, role, and map interaction blocks simultaneously. |

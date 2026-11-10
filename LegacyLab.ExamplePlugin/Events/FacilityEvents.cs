@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Decontamination;
 using LegacyLab.API.Events.EventArgs.Intercom;
+using LegacyLab.API.Events.EventArgs.Map;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.EventArgs.Round;
 using LegacyLab.API.Events.EventArgs.Scp914;
@@ -189,5 +190,17 @@ public partial class ExampleEvents
         ConsoleLogger.Info(
             $"[ExamplePlugin] (EventModule) SCP-914 upgrading inventory item of {ev.Player?.Nickname}: " +
             $"{ev.Item?.Type} -> {ev.OutputItemType} (Knob: {ev.KnobSetting}).");
+    }
+
+    // ExplodingGrenade (all versions). EVENTBLOCK grenade cancels it (see docs/Events.md for what that stops per version).
+    public override void OnExplodingGrenade(ExplodingGrenadeEventArgs ev)
+    {
+        string thrower = ev.Thrower != null ? $"{ev.Thrower.Nickname} (ID: {ev.Thrower.Id})" : $"unknown player ({ev.ThrowerRole})";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Type} grenade of {thrower} exploding at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}).");
+        if (ExamplePlugin.BlockGrenades)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn("[ExamplePlugin] Blocked grenade explosion (EVENTBLOCK active).");
+        }
     }
 }

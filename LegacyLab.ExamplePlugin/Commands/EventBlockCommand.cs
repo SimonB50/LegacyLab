@@ -159,6 +159,23 @@ public partial class ExamplePlugin
                 ctx.Reply($"[EVENTBLOCK] Block Handcuffing: {(BlockCuffing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "grenade":
+            case "grenades":
+                BlockGrenades = ParseToggle(toggle, BlockGrenades);
+                ctx.Reply($"[EVENTBLOCK] Block Grenade Explosions: {(BlockGrenades ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "flash":
+                BlockFlash = ParseToggle(toggle, BlockFlash);
+                ctx.Reply($"[EVENTBLOCK] Block Flashbang Blinding (v11+): {(BlockFlash ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "ragdoll":
+            case "body":
+                BlockRagdolls = ParseToggle(toggle, BlockRagdolls);
+                ctx.Reply($"[EVENTBLOCK] Block Ragdolls: {(BlockRagdolls ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "uncuff":
                 BlockUncuffing = ParseToggle(toggle, BlockUncuffing);
                 ctx.Reply($"[EVENTBLOCK] Block Uncuffing (manual only): {(BlockUncuffing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
@@ -207,6 +224,9 @@ public partial class ExamplePlugin
                 ThrowInHandlers = false;
                 BlockCuffing = false;
                 BlockUncuffing = false;
+                BlockRagdolls = false;
+                BlockGrenades = false;
+                BlockFlash = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -232,8 +252,11 @@ public partial class ExamplePlugin
                     $"  RA commands: {(BlockRaCommands ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}\n" +
                     $"  Handcuffing: {(BlockCuffing ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Uncuffing (manual): {(BlockUncuffing ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|cuff|uncuff|all|clear> [on|off]",
+                    $"  Uncuffing (manual): {(BlockUncuffing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Ragdolls: {(BlockRagdolls ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Grenade explosions: {(BlockGrenades ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Flashbang blinding (v11+): {(BlockFlash ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|cuff|uncuff|ragdoll|grenade|flash|all|clear> [on|off]",
                     true);
                 break;
         }

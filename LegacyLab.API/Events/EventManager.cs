@@ -25,6 +25,7 @@ public static class EventManager
         typeof(IntercomEvents),
         typeof(DecontaminationEvents),
         typeof(Scp914Events),
+        typeof(MapEvents),
     };
 
     private static readonly EventDescriptor[] AllEvents = EventClasses

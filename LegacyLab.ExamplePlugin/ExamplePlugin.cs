@@ -324,4 +324,10 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockCuffing { get; set; }
 
     public static bool BlockUncuffing { get; set; }
+
+    public static bool BlockRagdolls { get; set; }
+
+    public static bool BlockGrenades { get; set; }
+
+    public static bool BlockFlash { get; set; }
 }

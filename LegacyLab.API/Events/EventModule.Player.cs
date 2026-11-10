@@ -159,4 +159,12 @@ public partial class EventModule
     public virtual void OnPlayerUncuffing(PlayerUncuffingEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerSpawningRagdoll(PlayerSpawningRagdollEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerFlashed(PlayerFlashedEventArgs ev)
+    {
+    }
 }

@@ -28,6 +28,7 @@ For in-game verification steps, testing commands, and verification matrices, see
 - [DecontaminationEvents](#decontaminationevents)
 - [IntercomEvents](#intercomevents)
 - [Scp914Events](#scp914events)
+- [MapEvents](#mapevents)
 - [Player Wrapper State Used by Events](#player-wrapper-state-used-by-events)
 - [Adding a New Event (Contributors)](#adding-a-new-event-contributors)
 
@@ -63,7 +64,7 @@ public class MyPlayerEvents : EventModule
 
 ### Subscribing via Static Delegates
 
-Every category is exposed as a static class containing standard C# events (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`). You can subscribe to them directly:
+Every category is exposed as a static class containing standard C# events (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`, `MapEvents`). You can subscribe to them directly:
 
 ```csharp
 using LegacyLab.API.Events;
@@ -189,6 +190,8 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `PlayerHurt` | `all` | `PlayerHurtEventArgs` | — | Informational event firing after damage has been applied. |
 | `PlayerDying` | `all` | `PlayerDyingEventArgs` | `IsAllowed` | Fires before a player dies. Cancelling keeps the player alive. Contains `Attacker` and `DamageType`. |
 | `PlayerDied` | `all` | `PlayerDiedEventArgs` | — | Fires after a player has died. |
+| `PlayerFlashed` | `v11+` | `PlayerFlashedEventArgs` | `IsAllowed` | Fires for every player a flashbang is about to blind/deafen. Contains `Player` and `Thrower`. Cancelling protects that player only. Not available before `v11`: `v7`–`v9` blind on the client, `v10` in one server loop without a per-player hook (cancel the whole flash with `MapEvents.ExplodingGrenade` there). |
+| `PlayerSpawningRagdoll` | `all` | `PlayerSpawningRagdollEventArgs` | `IsAllowed` | Fires before the body of a player who died is spawned. Contains `Player` (`null` if they already left), `Role`, `Position` (`PositionX/Y/Z`, read-only) and `DamageType`. Cancelling leaves no body; round statistics (SCP kills, `v5`–`v9`) are still counted. Without a body SCP-049 cannot revive the player. Only death ragdolls are reported (not e.g. SCP-3114 decoy bodies on `v13`). |
 | `PlayerShooting` | `all` | `PlayerShootingEventArgs` | `IsAllowed` | Contains rich weapon telemetry: `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, and position desync offsets (`ClaimedPositionDesync`). Raised **before** the game's own shot validation, so it also fires for shots the game would reject (cooldown, no ammo, invalid positions). |
 | `PlayerReloadingWeapon` | `all` | `PlayerReloadingWeaponEventArgs` | `IsAllowed` | Fires when a player begins reloading a weapon. |
 | `PlayerHandcuffing` | `all` | `PlayerHandcuffingEventArgs` | `IsAllowed` | Raised only after engine checks (distance, disarmer equipped, valid target team) pass. Contains `Cuffer` and `Target`. On `v5`–`v8`, cancelling also preserves the target's inventory (the base game would otherwise drop it). Admin cuffs without a cuffer (`v10` `ForceCuff`, `v11+` RA `disarm`) are **not** reported. |
@@ -289,6 +292,24 @@ Static container: `LegacyLab.API.Events.Scp914Events`
 | `UpgradingPickup` | `all` | `UpgradingPickupEventArgs` | `OutputPosition`, `KnobSetting`, `IsOutputOverridden`, `IsAllowed` | Fires per item on the floor. Handlers can redirect `OutputPosition` or change the resulting item type. |
 | `UpgradingPlayer` | `all` | `UpgradingPlayerEventArgs` | `OutputPosition`, `UpgradeItems`, `HeldOnly`, `KnobSetting`, `IsAllowed` | Fires per player inside the chamber. Controls teleport destination and whether inventory items are upgraded. |
 | `UpgradingInventoryItem` | `all` | `UpgradingInventoryItemEventArgs` | `KnobSetting`, `IsOutputOverridden`, `IsAllowed` | Fires for each individual inventory item carried by a player being processed by SCP-914. |
+
+---
+
+## MapEvents
+
+Static container: `LegacyLab.API.Events.MapEvents`
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `ExplodingGrenade` | `all` | `ExplodingGrenadeEventArgs` | `IsAllowed` | Fires on the server when a frag or flash grenade explodes. Contains `Thrower` (`null` on `v5` or if the thrower left), `ThrowerRole`, `Position` (`PositionX/Y/Z`) and `Type` (`GrenadeType.Frag` / `Flash`). |
+
+> [!WARNING]
+> **What cancelling `ExplodingGrenade` stops depends on the version:**
+> - **`v5`–`v6`:** every client simulates the grenade itself; only the **damage** is cancelled. `v5` passes just the thrower's role (`Thrower` is `null`, see `ThrowerRole`). These versions have no flashbang.
+> - **`v7`–`v8`:** clients simulate the explosion; damage, destroyed doors/windows and chained grenades are cancelled. Flashes blind on the client and cannot be stopped.
+> - **`v9`–`v10`:** the fuse runs on the server; damage, doors, windows, chains and (`v10`) server-side blinding are cancelled, and the grenade object is removed. Whether clients still show the explosion visual depends on client code (verify in game).
+> - **`v11`–`v12`:** the server's part of the explosion (damage, doors, blinding) is cancelled; clients still play the visual when the projectile disappears.
+> - **`v13`:** the grenade is removed without exploding at all (no damage, no visual).
 
 ---
 

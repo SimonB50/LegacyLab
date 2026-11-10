@@ -288,4 +288,26 @@ public partial class ExampleEvents
             ConsoleLogger.Warn($"[ExamplePlugin] Blocked releasing {ev.Target?.Nickname} (EVENTBLOCK active).");
         }
     }
+
+    // PlayerSpawningRagdoll (all versions). EVENTBLOCK ragdoll blocks the body.
+    public override void OnPlayerSpawningRagdoll(PlayerSpawningRagdollEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Ragdoll of {ev.Player?.Nickname ?? "a player who left"} ({ev.Role}, cause: {ev.DamageType}) at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}).");
+        if (ExamplePlugin.BlockRagdolls)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked ragdoll of {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    // PlayerFlashed (v11+). EVENTBLOCK flash protects every player from flashbangs.
+    public override void OnPlayerFlashed(PlayerFlashedEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Player?.Nickname} is being flashed by {ev.Thrower?.Nickname ?? "a player who left"}.");
+        if (ExamplePlugin.BlockFlash)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked flash on {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
 }

@@ -84,6 +84,10 @@ public class PlayerEvents
 
     public static event Action<PlayerUncuffingEventArgs> PlayerUncuffing;
 
+    public static event Action<PlayerSpawningRagdollEventArgs> PlayerSpawningRagdoll;
+
+    public static event Action<PlayerFlashedEventArgs> PlayerFlashed;
+
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
 
     internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
@@ -165,4 +169,8 @@ public class PlayerEvents
     public static void OnPlayerHandcuffing(PlayerHandcuffingEventArgs ev) => PlayerHandcuffing.InvokeSafely(ev);
 
     public static void OnPlayerUncuffing(PlayerUncuffingEventArgs ev) => PlayerUncuffing.InvokeSafely(ev);
+
+    public static void OnPlayerSpawningRagdoll(PlayerSpawningRagdollEventArgs ev) => PlayerSpawningRagdoll.InvokeSafely(ev);
+
+    public static void OnPlayerFlashed(PlayerFlashedEventArgs ev) => PlayerFlashed.InvokeSafely(ev);
 }
