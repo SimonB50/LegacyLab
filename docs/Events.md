@@ -125,7 +125,7 @@ Static container: `LegacyLab.API.Events.ServerEvents`
 
 | Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
 | :--- | :---: | :--- | :--- | :--- |
-| `WaitingForPlayers` | `all` | `EventArgs` | — | Wrapper caches (`Player`, `Door`, `Room`, etc.) are reset immediately before this event fires. Also accessible via `RoundEvents.WaitingForPlayers`; `EventModule.OnWaitingForPlayers` binds once. |
+| `WaitingForPlayers` | `all` | — *(no arguments)* | — | Wrapper caches (`Player`, `Door`, `Room`, etc.) are reset immediately before this event fires. Also accessible via `RoundEvents.WaitingForPlayers`; `EventModule.OnWaitingForPlayers` binds once. |
 | `RemoteAdminCommandExecuting` | `all` | `RemoteAdminCommandExecutingEventArgs` | `IsAllowed`, `Response`, `IsSuccess` | Triggered for every Remote Admin query (panel or `/cmd` in the server console on `v9+`). `Sender` is `null` if executed from the server console. `Command` is normalized to uppercase. Not raised for silent polling (`REQUEST_DATA ... SILENT`) or internal/admin chat queries (`@...`, `$...`) on `v9+`. |
 | `ConsoleCommandExecuting` | `all` | `ConsoleCommandExecutingEventArgs` | `IsAllowed`, `Response` | Triggered when a command is entered into the server console. On `v9+`, commands prefixed with `/` are forwarded to Remote Admin and also trigger `RemoteAdminCommandExecuting`. |
 
@@ -137,7 +137,7 @@ Static container: `LegacyLab.API.Events.RoundEvents`
 
 | Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
 | :--- | :---: | :--- | :--- | :--- |
-| `WaitingForPlayers` | `all` | `EventArgs` | — | Fires when the server enters the lobby waiting state. Identical timing to `ServerEvents.WaitingForPlayers`. |
+| `WaitingForPlayers` | `all` | — *(no arguments)* | — | Fires when the server enters the lobby waiting state. Identical timing to `ServerEvents.WaitingForPlayers`. |
 | `Starting` | `all` | `RoundStartingEventArgs` | — | Fires when the round start sequence begins. |
 | `Started` | `all` | `RoundStartedEventArgs` | — | Fires when the round has officially begun and players are spawned. |
 | `Ending` | `all` | `RoundEndingEventArgs` | `IsAllowed` | Fires when end-of-round conditions are evaluated. Setting `IsAllowed = false` prevents the round from ending. |
@@ -189,15 +189,15 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `PlayerHurt` | `all` | `PlayerHurtEventArgs` | — | Informational event firing after damage has been applied. |
 | `PlayerDying` | `all` | `PlayerDyingEventArgs` | `IsAllowed` | Fires before a player dies. Cancelling keeps the player alive. Contains `Attacker` and `DamageType`. |
 | `PlayerDied` | `all` | `PlayerDiedEventArgs` | — | Fires after a player has died. |
-| `PlayerShooting` | `all` | `PlayerShootingEventArgs` | `IsAllowed` | Contains rich weapon telemetry: `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, and position desync offsets (`ClaimedPositionDesync`). |
+| `PlayerShooting` | `all` | `PlayerShootingEventArgs` | `IsAllowed` | Contains rich weapon telemetry: `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, and position desync offsets (`ClaimedPositionDesync`). Raised **before** the game's own shot validation, so it also fires for shots the game would reject (cooldown, no ammo, invalid positions). |
 | `PlayerReloadingWeapon` | `all` | `PlayerReloadingWeaponEventArgs` | `IsAllowed` | Fires when a player begins reloading a weapon. |
-| `PlayerHandcuffing` | `all` | `PlayerHandcuffingEventArgs` | `IsAllowed` | Raised only after engine checks (distance, disarmer equipped, valid target team) pass. Contains `Cuffer` and `Target`. On `v5`–`v8`, cancelling also preserves the target's inventory (the base game would otherwise drop it). |
-| `PlayerUncuffing` | `all` | `PlayerUncuffingEventArgs` | `IsAllowed` | Handles both manual unhandcuffing and automatic releases (`IsAutomatic`). |
+| `PlayerHandcuffing` | `all` | `PlayerHandcuffingEventArgs` | `IsAllowed` | Raised only after engine checks (distance, disarmer equipped, valid target team) pass. Contains `Cuffer` and `Target`. On `v5`–`v8`, cancelling also preserves the target's inventory (the base game would otherwise drop it). Admin cuffs without a cuffer (`v10` `ForceCuff`, `v11+` RA `disarm`) are **not** reported. |
+| `PlayerUncuffing` | `all` | `PlayerUncuffingEventArgs` | `IsAllowed` | Covers players freed by someone, the RA `release` command (`v10+`, cancellable) and automatic releases (`IsAutomatic`). Contains `Target` and `Cuffer` (`null` if the cuffer already left). |
 
 > [!NOTE]
-> **Cancelling `PlayerShooting`:** Cancelling the event on the server prevents damage and hit registration, but cannot stop the local client-side firing animation that the client already triggered.
+> **Cancelling `PlayerShooting`:** Cancelling stops everything other players would see or hear (`v5` `RpcSyncAudio`/`RpcSyncAnim`, `v6`–`v10` `RpcConfirmShot`, `v11+` `GunAudioMessage`), the damage, and the ammo use (`v11+` resends the firearm status). The shooter's **own** first-person animation, sound, and recoil can never be cancelled on any version: the client plays them before the shot reaches the server. NW's PluginAPI `PlayerShotWeaponEvent` (`v12+`) runs later (after ammo and sound) and only skips the hit. To keep the shot but skip the damage, cancel `PlayerHurting` instead.
 >
-> **Automatic Uncuffing on v9+:** When a cuffer dies, drops their disarmer, or moves out of range, the game automatically releases the target. Setting `IsAllowed = false` on automatic releases (`IsAutomatic == true`) is ignored because the game engine continuously re-evaluates the condition every tick.
+> **Automatic Uncuffing on v9+:** When a cuffer dies, drops their disarmer, moves out of range, or the handcuffed player changes role, the game releases the target on its own. Setting `IsAllowed = false` on automatic releases (`IsAutomatic == true`) is ignored because the game engine continuously re-evaluates the condition every tick. `v5`–`v8` have no automatic release.
 
 ### Inventory & Items
 
@@ -231,7 +231,7 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
 | :--- | :---: | :--- | :--- | :--- |
 | `TransmittingPosition` | `all` | `TransmittingPositionEventArgs` | `Receiver`, `Position` (`X/Y/Z`), `RotationHorizontal`, `IsInvisible` | Controls the server → client position packet sent to `Receiver`. Allows implementing per-observer client spoofing, fake positions, and player invisibility. The underlying patch skips processing entirely when no handlers are subscribed. |
-| `SyncingPosition` | `all` | `SyncingPositionEventArgs` | `NewPosition` (`X/Y/Z`), `Pitch`, `Yaw`, `IsAllowed` | Client → server movement synchronization packet. Includes real-time velocity and rotation telemetry (`Speed`, `DeltaYaw`, etc.) for anti-cheat verification. |
+| `SyncingPosition` | `all` | `SyncingPositionEventArgs` | `NewPosition` (`X/Y/Z`), `Pitch`, `Yaw`, `IsAllowed` | Client → server movement synchronization packet. Includes real-time velocity and rotation telemetry (`Speed`, `DeltaYaw`, etc.). The underlying patch skips processing entirely when no handlers are subscribed. |
 
 ---
 
@@ -299,7 +299,7 @@ The `Player` wrapper maintains persistent tracking state utilized across various
 | Property | Supported Versions | Type | Description |
 | :--- | :---: | :--- | :--- |
 | `Player.Cuffer` | `all` | `Player?` | The player who handcuffed this player, or `null` if unconstrained. |
-| `Player.IsCuffed` | `all` | `bool` | Convenience helper: returns `true` when `Player.Cuffer != null`. |
+| `Player.IsCuffed` | `all` | `bool` | Whether the player is handcuffed, including admin cuffs without a cuffer (`v10` `ForceCuff`, `v11+` RA `disarm`), for which `Cuffer` is `null`. |
 | `Player.SpectatedPlayer` | `v11+` | `Player?` | The current spectated target as reported by the client. Always returns `null` on versions prior to `v11`. |
 | `Player.Position` | `all` | `Vector3` | Teleports the player to the target coordinate across all server versions (used by `PlayerSpawning`). |
 

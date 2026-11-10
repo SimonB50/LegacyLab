@@ -19,6 +19,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [3. Player Spawning Interception (v6+)](#3-player-spawning-interception-v6)
   - [4. Spectator Tracking (v11+)](#4-spectator-tracking-v11)
   - [5. Handcuffs & Automatic Release (All Versions)](#5-handcuffs--automatic-release-all-versions)
+  - [6. Network Hot Paths (Performance Regression Checks)](#6-network-hot-paths-performance-regression-checks)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -93,6 +94,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `PlayerSpawning` (`SPAWNPOS`) | — | | | | | | | | |
 | `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | — | — | — | — | — | — | | | |
 | Handcuffs (`PlayerHandcuffing` / `PlayerUncuffing`) | | | | | | | | | |
+| Network hot paths (`TESTNET hide`/`fake*`, optimised) | | | | | | | | | |
 
 ---
 
@@ -201,9 +203,29 @@ Verifies cuffing, uncuffing, inventory dropping, and automatic release mechanics
 | **1** | Disarm a player (e.g. MTF holding disarmer on a Class-D) | Console logs: `<Cuffer> is handcuffing <Target>`.<br>Remote Admin `CUFFS` lists the active cuff pair. |
 | **2** | Release the player manually | Console logs: `<Target> is being released (cuffer: <Cuffer>, automatic: False)`. |
 | **3** | `v9+`: Cuffer dies or walks away while target is cuffed | Automatic release triggered: `<Target> is being released (cuffer: <Cuffer>, automatic: True)`. |
-| **4** | Block cuffing: `EVENTBLOCK cuff on`, then attempt to cuff | Handcuffing is denied. On `v5`–`v8`, the target retains their inventory items rather than dropping them. |
-| **5** | Block uncuffing: `EVENTBLOCK uncuff on`, then attempt manual release | Manual release fails. Automatic releases still occur. |
-| **6** | Clean up: `EVENTBLOCK clear` | Restores normal server mechanics. |
+| **4** | `v9+`: Force-class the cuffed player (`forceclass <id> <role>`) | Automatic release: `automatic: True`. |
+| **5** | `v10+`: Remote Admin `release <id>` | Release with `automatic: False`; blocked while `EVENTBLOCK uncuff on`. |
+| **6** | Block cuffing: `EVENTBLOCK cuff on`, then attempt to cuff | Handcuffing is denied. On `v5`–`v8`, the target retains their inventory items rather than dropping them. |
+| **7** | Block uncuffing: `EVENTBLOCK uncuff on`, then attempt manual release | Manual release fails. Automatic releases still occur. |
+| **8** | Clean up: `EVENTBLOCK clear` | Restores normal server mechanics. |
+
+> [!NOTE]
+> Admin cuffs without a cuffer (`v10` `ForceCuff`, `v11+` RA `disarm`) do not raise `PlayerHandcuffing`, but `Player.IsCuffed` reports them (and `CUFFS` lists them with an empty cuffer).
+
+---
+
+### 6. Network Hot Paths (Performance Regression Checks)
+
+These paths were rewritten without reflection or per-call allocations; their behaviour must be unchanged. Use at least two players.
+
+| Version | Action | Expected Output |
+| :---: | :--- | :--- |
+| `v5`–`v6` | `TESTNET <id> hide`, then `TESTNET <id> show` | The player disappears for the other players and comes back (per-receiver position messages via `NetworkHelper.SendUpdateVarsMessage`). |
+| `v5`–`v8` | `TESTNET <id> fakenick ...` / `TESTNET <id> fakeapp ...` | The fake nickname/appearance is visible only to the chosen observer. |
+| `v5`–`v8` | Switch items / reload while an item block is active (`EVENTBLOCK use`, `EVENTBLOCK reload`) | The client is resynced exactly as before. |
+| `v7`–`v8` | `TESTNET <id> hide`, the observer rejoins, then hide again | The player stays hidden for the right receiver (connection → player map). |
+| `v9`–`v11` | `TESTNET <id> hide`, then `show` | Same as above (transmit buffer read directly). |
+| `v12`–`v13` | `SyncingPosition` (direct field reads) | ExamplePlugin no longer subscribes to this event; verify with a plugin that uses it. |
 
 ---
 
@@ -225,7 +247,7 @@ EVENTBLOCK <toggle> [on|off]
 
 | Toggle Identifier | Affected Event(s) & Behavior |
 | :--- | :--- |
-| `shoot` | Cancels `PlayerShooting` (prevents bullet impact and server-side damage). |
+| `shoot` | Cancels `PlayerShooting`: other players neither see nor hear the shot, no damage and no ammo use. The shooter still sees their own animation (client-side). |
 | `reload` | Cancels `PlayerReloadingWeapon`. |
 | `use` | Cancels `PlayerUsingItem` (prevents item consumption). |
 | `throw` | Cancels `PlayerThrowingItem` (prevents grenade throws). |
