@@ -285,6 +285,27 @@ public partial class ExampleEvents
         ev.Player?.SendConsoleMessage($"[ExamplePlugin] You are now watching {newTarget} (was {oldTarget}).", "yellow");
     }
 
+    // Handcuff events (all versions). EVENTBLOCK cuff / uncuff blocks them; CUFFS lists the current state.
+    public override void OnPlayerHandcuffing(PlayerHandcuffingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Cuffer?.Nickname ?? "unknown"} is handcuffing {ev.Target?.Nickname} (ID: {ev.Target?.Id}).");
+        if (ExamplePlugin.BlockCuffing)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked handcuffing of {ev.Target?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnPlayerUncuffing(PlayerUncuffingEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Target?.Nickname} (ID: {ev.Target?.Id}) is being released (cuffer: {ev.Cuffer?.Nickname ?? "gone"}, automatic: {ev.IsAutomatic}).");
+        if (ExamplePlugin.BlockUncuffing && !ev.IsAutomatic)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked releasing {ev.Target?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
     public override void OnSyncingPosition(SyncingPositionEventArgs ev)
     {
         if (!ExamplePlugin.AntiCheatTelemetryEnabled || ev.Player == null || !ev.Player.IsAlive)

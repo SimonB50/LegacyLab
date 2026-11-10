@@ -139,6 +139,12 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
             OnSpectatorsCommand,
             description: "Lists dead players and whom their client is spectating (v11+).");
 
+        // Example: List handcuffed players and their cuffers (Player.Cuffer / IsCuffed, all versions).
+        Hooks.Register(
+            "CUFFS",
+            OnCuffsCommand,
+            description: "Lists handcuffed players and who cuffed them.");
+
         // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
         // Usage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]
         Hooks.Register(
@@ -314,6 +320,10 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     /// Gets or sets a value indicating whether <see cref="ThrowingTestEvents"/> throws from command handlers.
     /// </summary>
     public static bool ThrowInHandlers { get; set; }
+
+    public static bool BlockCuffing { get; set; }
+
+    public static bool BlockUncuffing { get; set; }
 
     public static bool AntiCheatTelemetryEnabled { get; set; } = true;
 }

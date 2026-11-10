@@ -349,6 +349,48 @@ public class Player
     public bool IsDead => !IsAlive;
 
     /// <summary>
+    /// Gets the player who handcuffed this player, or <see langword="null"/> if they are free (or the cuffer left).
+    /// </summary>
+    public Player Cuffer
+    {
+        get
+        {
+            if (GameObject == null)
+                return null;
+
+#if SERVER_LE_8
+            foreach (Player player in List)
+            {
+                Handcuffs handcuffs = player.GameObject != null ? player.GameObject.GetComponent<Handcuffs>() : null;
+                if (handcuffs != null && handcuffs.cuffTarget == GameObject)
+                    return player;
+            }
+
+            return null;
+#elif SERVER_LE_10
+            Handcuffs handcuffs = GameObject.GetComponent<Handcuffs>();
+            return handcuffs != null && handcuffs.CufferId > 0 ? Get(handcuffs.CufferId) : null;
+#else
+            if (NetworkIdentity == null)
+                return null;
+
+            foreach (InventorySystem.Disarming.DisarmedPlayers.DisarmedEntry entry in InventorySystem.Disarming.DisarmedPlayers.Entries)
+            {
+                if (entry.DisarmedPlayer == NetworkIdentity.netId)
+                    return ReferenceHub.TryGetHubNetID(entry.Disarmer, out ReferenceHub cuffer) ? Get(cuffer) : null;
+            }
+
+            return null;
+#endif
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether this player is handcuffed by another player.
+    /// </summary>
+    public bool IsCuffed => Cuffer != null;
+
+    /// <summary>
     /// Gets the player this spectator is watching, as last reported by their client, or <see langword="null"/>.
     /// Always <see langword="null"/> before v11: older servers are never told who a spectator watches.
     /// </summary>

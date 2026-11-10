@@ -31,4 +31,29 @@ public partial class ExamplePlugin
 
         ctx.Reply(sb.ToString().TrimEnd(), true);
     }
+
+    /// <summary>
+    /// Tests <see cref="Player.Cuffer"/> / <see cref="Player.IsCuffed"/>: lists handcuffed players and their cuffers (all versions).
+    /// </summary>
+    /// <param name="ctx">The Remote Admin command context.</param>
+    private void OnCuffsCommand(RaContext ctx)
+    {
+        StringBuilder sb = new("[CUFFS] (Player.Cuffer / IsCuffed)\n");
+        int count = 0;
+        foreach (Player player in Player.List)
+        {
+            if (player == null || !player.IsCuffed)
+                continue;
+
+            Player cuffer = player.Cuffer;
+            sb.AppendLine($"  {player.Nickname} (ID: {player.Id}) <- cuffed by {cuffer?.Nickname} (ID: {cuffer?.Id})");
+            count++;
+        }
+
+        if (count == 0)
+            sb.AppendLine("  Nobody is handcuffed.");
+
+        sb.Append($"Blocking: cuff={(BlockCuffing ? "ON" : "off")}, uncuff={(BlockUncuffing ? "ON" : "off")} (EVENTBLOCK cuff|uncuff)");
+        ctx.Reply(sb.ToString(), true);
+    }
 }

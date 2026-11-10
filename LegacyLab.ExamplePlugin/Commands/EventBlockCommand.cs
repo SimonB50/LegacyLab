@@ -153,6 +153,17 @@ public partial class ExamplePlugin
                 ctx.Reply($"[EVENTBLOCK] Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}", true);
                 break;
 
+            case "cuff":
+            case "handcuff":
+                BlockCuffing = ParseToggle(toggle, BlockCuffing);
+                ctx.Reply($"[EVENTBLOCK] Block Handcuffing: {(BlockCuffing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "uncuff":
+                BlockUncuffing = ParseToggle(toggle, BlockUncuffing);
+                ctx.Reply($"[EVENTBLOCK] Block Uncuffing (manual only): {(BlockUncuffing ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "all":
                 bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn || BlockPickingUp || BlockDropping || BlockScp914);
                 BlockShooting = allState;
@@ -194,6 +205,8 @@ public partial class ExamplePlugin
                 BlockBanning = false;
                 BlockRaCommands = false;
                 ThrowInHandlers = false;
+                BlockCuffing = false;
+                BlockUncuffing = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -217,8 +230,10 @@ public partial class ExamplePlugin
                     $"  SCP-914: {(BlockScp914 ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Banning: {(BlockBanning ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  RA commands: {(BlockRaCommands ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|all|clear> [on|off]",
+                    $"  Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}\n" +
+                    $"  Handcuffing: {(BlockCuffing ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Uncuffing (manual): {(BlockUncuffing ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|cuff|uncuff|all|clear> [on|off]",
                     true);
                 break;
         }

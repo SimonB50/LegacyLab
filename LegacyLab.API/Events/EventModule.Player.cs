@@ -151,4 +151,12 @@ public partial class EventModule
     public virtual void OnPlayerChangedSpectatedPlayer(PlayerChangedSpectatedPlayerEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerHandcuffing(PlayerHandcuffingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUncuffing(PlayerUncuffingEventArgs ev)
+    {
+    }
 }

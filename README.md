@@ -4,6 +4,9 @@
 
 > LegacyLab was previously named **MistakenLab**. See [Migrating from MistakenLab](#3-migrating-from-mistakenlab).
 
+**Documentation:** [Events reference](docs/Events.md) (every event, its supported versions and caveats) ·
+[In-game testing](docs/Testing.md) (ExamplePlugin test scenarios and verification status).
+
 ---
 
 ## Project Structure
@@ -363,15 +366,22 @@ Because underlying game enums change numeric values or do not exist across all v
 
 ## Available Events
 
+Full reference with properties, supported versions and caveats: **[docs/Events.md](docs/Events.md)**.
+An exception in one handler is logged with the plugin's name and does not stop other handlers or the game.
+
+Events not available on every version: `PlayerSpawning` (v6+), `PlayerMuting`/`PlayerUnmuting` (v7+),
+`PlayerConsoleCommandExecuting` (v8+), `PlayerCancelledUsingItem` (v9+), `PlayerCancelledThrowingItem` and
+`PlayerChangedSpectatedPlayer` (v11+), `TriggeringTesla` (not v6).
+
 | Category | Events |
 | :--- | :--- |
-| **`ServerEvents`** | `WaitingForPlayers` |
-| **`RoundEvents`** | `WaitingForPlayers`, `Starting` *(cancellable)*, `Started`, `Ending` *(cancellable, modifiable `LeadingTeam`)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
-| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem` *(cancellable)*, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem` *(cancellable)*, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
+| **`ServerEvents`** | `WaitingForPlayers`, `RemoteAdminCommandExecuting` *(cancellable, custom reply)*, `ConsoleCommandExecuting` *(cancellable, custom reply)* |
+| **`RoundEvents`** | `WaitingForPlayers`, `Starting`, `Started`, `Ending` *(cancellable)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
+| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerSpawning` *(modifiable `Position`)*, `PlayerChangedSpectatedPlayer`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerHandcuffing` *(cancellable)*, `PlayerUncuffing` *(cancellable unless automatic)*, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerConsoleCommandExecuting` *(cancellable, custom reply)*, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem`, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem`, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
-| **`Scp914Events`** | `Activating` *(cancellable)*, `Activated`, `ChangingKnobSetting` *(cancellable, modifiable `KnobSetting`)*, `ChangedKnobSetting`, `Upgrading` *(cancellable, modifiable `KnobSetting`, `Mode`, `MoveVector`, `Players`, `Pickups`)*, `UpgradingPickup` *(cancellable, modifiable `OutputType` & `OutputPosition`)*, `UpgradingPlayer` *(cancellable, modifiable `OutputPosition`, `UpgradeInventory`, `HeldOnly`, `KnobSetting`)*, `UpgradingInventoryItem` *(cancellable, modifiable `OutputType`)* |
+| **`Scp914Events`** | `Activating` *(cancellable, modifiable `KnobSetting`)*, `Activated`, `ChangingKnobSetting` *(cancellable, modifiable `KnobSetting`)*, `ChangedKnobSetting`, `Upgrading` *(cancellable, modifiable `KnobSetting`, `Mode`, `MoveVector`)*, `UpgradingPickup` *(cancellable, modifiable `OutputPosition`, `KnobSetting`, `IsOutputOverridden`)*, `UpgradingPlayer` *(cancellable, modifiable `OutputPosition`, `UpgradeItems`, `HeldOnly`, `KnobSetting`)*, `UpgradingInventoryItem` *(cancellable, modifiable `KnobSetting`, `IsOutputOverridden`)* |
 
 ---
 
@@ -530,7 +540,9 @@ player.Hud.Clear();
 
 ## ExamplePlugin Built-In Remote Admin Commands
 
-When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing:
+When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing.
+Step-by-step event test scenarios and the per-version verification status are in **[docs/Testing.md](docs/Testing.md)**.
+It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in a player console (v8+).
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
@@ -555,4 +567,7 @@ When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin command
 | `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
 | `PERMS` | `PERMS <reload\|groups\|group [id]\|check <id> <node>>` | *(Built into the API.)* Reloads `permissions.yml` and inspects player groups and permissions. Requires `legacylab.permissions`. |
 | `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. Requires `exampleplugin.hud`. |
-| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, elevator, tesla, respawn, SCP-914 and ban events for testing. |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|cuff\|uncuff\|racmd\|exception\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, handcuff, elevator, tesla, respawn, SCP-914, ban and Remote Admin command events; `exception` makes a test handler throw. See [docs/Testing.md](docs/Testing.md#eventblock-reference). |
+| `SPAWNPOS` | `SPAWNPOS <id\|clear>` | Moves every spawn to the player's current position (`PlayerSpawning`, v6+). |
+| `SPECTATORS` | `SPECTATORS` | Lists dead players and whom they spectate (`Player.SpectatedPlayer`, v11+). |
+| `CUFFS` | `CUFFS` | Lists handcuffed players and their cuffers (`Player.Cuffer`). |
