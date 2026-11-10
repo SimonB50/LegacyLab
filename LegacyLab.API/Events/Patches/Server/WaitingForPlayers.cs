@@ -132,7 +132,7 @@ public static class WaitingForPlayersPatch
 #if SERVER_LE_8
         NetworkHelper.ClearCache();
 #endif
-#if SERVER_GE_7 && SERVER_LE_8
+#if SERVER_LE_8
         Player.TransmittingPositionPatch.ClearCache();
 #endif
         ServerEvents.OnWaitingForPlayers();

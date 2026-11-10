@@ -153,6 +153,13 @@ public static class NetworkHelper
         if (identity == null || dirtyBehaviour == null || receiver?.Connection == null || receiver.IsHost)
             return;
 
+        // Like the game's own NetworkIdentity.UNetUpdate (SendWriterToReady): only ready connections that observe the
+        // object, on the behaviour's channel. Writing to a client that is still loading, or always on channel 0,
+        // queues up the reliable channel and the client loses spawns and RPCs (black screen on join, verified on v5).
+        NetworkConnection connection = receiver.Connection;
+        if (!connection.isReady || !IsObserver(identity, connection))
+            return;
+
         if (!BehavioursCache.TryGetValue(identity, out NetworkBehaviour[] behaviours))
         {
             behaviours = identity.GetComponents<NetworkBehaviour>();
@@ -183,7 +190,7 @@ public static class NetworkHelper
             }
 
             writer.FinishMessage();
-            receiver.Connection.SendWriter(writer, 0);
+            connection.SendWriter(writer, dirtyBehaviour.GetNetworkChannel());
         }
         finally
         {
@@ -194,6 +201,24 @@ public static class NetworkHelper
                     SetSyncVarDirtyBits(comp, savedDirtyBits[i]);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="connection"/> has <paramref name="identity"/> spawned (is one of its observers).
+    /// </summary>
+    internal static bool IsObserver(NetworkIdentity identity, NetworkConnection connection)
+    {
+        var observers = identity.observers;
+        if (observers == null)
+            return false;
+
+        for (int i = 0; i < observers.Count; i++)
+        {
+            if (observers[i] == connection)
+                return true;
+        }
+
+        return false;
     }
 
     private static AccessTools.FieldRef<NetworkBehaviour, uint> CreateDirtyBitsAccessor()
