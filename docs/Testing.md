@@ -23,6 +23,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [7. Ragdolls (All Versions)](#7-ragdolls-all-versions)
   - [8. Grenades & Flashbangs](#8-grenades--flashbangs)
   - [9. Lockers & Generators](#9-lockers--generators)
+  - [10. Scheduler (Timing)](#10-scheduler-timing)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -103,6 +104,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | |
 | `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | |
 | `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | |
+| Scheduler (`TIMING`) | | | | | | | | | |
 
 ---
 
@@ -272,6 +274,22 @@ Give yourself grenades with `INV <id> give <item>` (frag / flash).
 | **4** | `v8+`: let the generator finish | Console logs `Generator at (x, y, z) finished activating.` |
 | **5** | `v8+`: `EVENTBLOCK generator on`, try to open or start a generator | Nothing happens; console logs `Blocked generator <action>`. |
 | **6** | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
+### 10. Scheduler (Timing)
+
+All steps use the Remote Admin `TIMING` command; results are logged to the server console and broadcast to the sender.
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | `TIMING delay 3` | After ~3 s: `Delayed task ran after 3.0Xs (asked for 3.00s)`. |
+| **2** | `TIMING repeat 1 5` | Five messages `Periodic run n/5`, one per second, then it stops by itself. |
+| **3** | `TIMING countdown 5` | Coroutine: `Countdown: 5` … `1`, then `Countdown finished.` |
+| **4** | `TIMING thread` | `Scheduled from thread X, ran on thread Y (main = Y)` – the callback runs on the main thread. |
+| **5** | `TIMING throw` | A red error log for the delayed task (with the `ExamplePlugin` prefix); the periodic task logs runs 1, 2 (plus an error) and 3 – it keeps running after the exception. |
+| **6** | `TIMING restart`, then restart the round | After 60 s only `OK: the cancelOnRoundRestart = false task survived` appears. |
+| **7** | `TIMING repeat 1 100`, then `TIMING cancel` | The periodic messages stop; `TIMING status` shows no tasks from this command. |
 
 ---
 

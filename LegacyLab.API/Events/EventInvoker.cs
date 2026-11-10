@@ -69,7 +69,7 @@ internal static class EventInvoker
         try
         {
             MethodInfo method = handler.Method;
-            string owner = FindOwner(method.DeclaringType?.Assembly);
+            string owner = PluginLoader.GetOwnerName(method.DeclaringType?.Assembly);
             string target = $"{method.DeclaringType?.FullName}.{method.Name}";
             string name = eventName != null && eventName.StartsWith("On", StringComparison.Ordinal) ? eventName.Substring(2) : eventName;
 
@@ -79,20 +79,6 @@ internal static class EventInvoker
         {
             // Logging must never take the game down.
         }
-    }
-
-    private static string FindOwner(Assembly assembly)
-    {
-        if (assembly == null)
-            return ConsoleLogger.DefaultPrefix;
-
-        foreach (KeyValuePair<Plugin, Assembly> pair in PluginLoader.Plugins)
-        {
-            if (pair.Value == assembly || pair.Key.GetType().Assembly == assembly)
-                return pair.Key.Name;
-        }
-
-        return assembly.GetName().Name;
     }
 
     /// <summary>

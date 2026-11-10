@@ -5,6 +5,7 @@
 > LegacyLab was previously named **MistakenLab**. See [Migrating from MistakenLab](#3-migrating-from-mistakenlab).
 
 **Documentation:** [Events reference](docs/Events.md) (every event, its supported versions and caveats) ·
+[Scheduler](docs/Timing.md) (delayed/periodic tasks and coroutines) ·
 [In-game testing](docs/Testing.md) (ExamplePlugin test scenarios and verification status).
 
 ---
@@ -230,7 +231,7 @@ public class MyPlugin : Plugin<MyConfig>
                 return;
             }
 
-            target.SendBroadcast("Hello from Remote Admin!", 5);
+            target.Broadcast("Hello from Remote Admin!", 5);
             ctx.Reply($"Sent greeting to {target.Nickname} ({target.Id}).", true);
         });
     }
@@ -260,12 +261,12 @@ public class MyEvents : EventModule
 {
     public override void OnPlayerJoined(PlayerJoinedEventArgs ev)
     {
-        ev.Player.SendBroadcast("<color=lime>Welcome!</color>", 5);
+        ev.Player.Broadcast("<color=lime>Welcome!</color>", 5);
     }
 
     public override void OnRoundStarted(RoundStartedEventArgs ev)
     {
-        Server.SendBroadcast("The round has started!", 5);
+        Server.Broadcast("The round has started!", 5);
     }
 
     public override void OnInteractingDoor(InteractingDoorEventArgs ev)
@@ -303,7 +304,7 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `Hud` (see [HUD](#hud-hint-framework)), `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
 - **`Server`**:
   - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
-  - `SendBroadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
+  - `Broadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
 - **`Round`**:
   - `IsStarted`, `IsEnded`, `IsLobby`, `RoundLock`, `LobbyLock`, `Duration`, `LobbyTimeRemaining`, `RoundNumber`, `Kills`, `EscapedClassD`, `EscapedScientists`, `SurvivingSCPs`, `Zombies`.
   - `Start()`, `Restart()`, `End()`.
@@ -418,6 +419,21 @@ ghostCard.Resync(targetPlayer); // or ghostCard.ResyncToAll();
 
 ---
 
+## Scheduler (Timing)
+
+`LegacyLab.API.Features.Timing` runs code later on the main thread, identically on every version. Full guide: **[docs/Timing.md](docs/Timing.md)**.
+
+```csharp
+Timing.CallDelayed(5f, () => Server.Broadcast("Five seconds later!", 3));
+ScheduledTask task = Timing.CallPeriodically(1f, UpdateScoreboard);   // task.Cancel() to stop
+Timing.RunCoroutine(Countdown());                                    // IEnumerator<float>: yield return seconds
+Timing.RunOnMainThread(() => ...);                                   // from any thread
+```
+
+Tasks are cancelled on round restart (unless `cancelOnRoundRestart: false`) and when their plugin is disabled; exceptions are logged with the plugin's name.
+
+---
+
 ## Permissions
 
 SCP:SL has no per-command permissions on **v5** (Remote Admin access is all-or-nothing), and plugin commands are not covered by the game's `PlayerPermissions` on any version. `LegacyLab.API.Features.Permissions` adds one permission system that works the same on `v5` – `v13`, configured in `%AppData%/LegacyLab/global/permissions.yml` (created with comments on first start):
@@ -528,3 +544,4 @@ It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in 
 | `SPAWNPOS` | `SPAWNPOS <id\|clear>` | Moves every spawn to the player's current position (`PlayerSpawning`, v6+). |
 | `SPECTATORS` | `SPECTATORS` | Lists dead players and whom they spectate (`Player.SpectatedPlayer`, v11+). |
 | `CUFFS` | `CUFFS` | Lists handcuffed players and their cuffers (`Player.Cuffer`). |
+| `TIMING` | `TIMING <delay [sec]\|repeat [interval] [count]\|countdown [n]\|thread\|throw\|restart\|status\|cancel>` | Tests the `Timing` scheduler: delayed, periodic and coroutine tasks, cross-thread scheduling, exception isolation and round-restart cancellation. |

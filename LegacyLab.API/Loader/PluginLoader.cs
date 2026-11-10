@@ -26,6 +26,7 @@ public static class PluginLoader
     /// </summary>
     public static void LoadAll()
     {
+        Timing.Initialize();
         Permissions.Initialize();
         DependencyLoader.LoadFrom(PathManager.GlobalDependencies);
         LoadFrom(PathManager.GlobalPlugins);
@@ -74,6 +75,7 @@ public static class PluginLoader
             {
                 UnregisterModules(plugin);
                 plugin.OnDisabled();
+                Timing.CancelOwnedBy(plugin);
             }
             catch (Exception e)
             {
@@ -143,6 +145,38 @@ public static class PluginLoader
             EventManager.UnregisterHandler(module);
 
         PluginModules.Remove(plugin);
+    }
+
+    /// <summary>
+    /// Gets the plugin whose assembly contains <paramref name="assembly"/>'s code, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="assembly">An assembly, usually of a callback.</param>
+    /// <returns>The owning plugin.</returns>
+    internal static Plugin GetOwner(Assembly assembly)
+    {
+        if (assembly == null)
+            return null;
+
+        foreach (KeyValuePair<Plugin, Assembly> pair in Plugins)
+        {
+            if (pair.Value == assembly || pair.Key.GetType().Assembly == assembly)
+                return pair.Key;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gets a log prefix for code from <paramref name="assembly"/>: the owning plugin's name, else the assembly name.
+    /// </summary>
+    /// <param name="assembly">An assembly, usually of a callback.</param>
+    /// <returns>The prefix.</returns>
+    internal static string GetOwnerName(Assembly assembly)
+    {
+        if (assembly == null)
+            return ConsoleLogger.DefaultPrefix;
+
+        return GetOwner(assembly)?.Name ?? assembly.GetName().Name;
     }
 
     private static IEnumerable<Type> GetConcreteSubclasses(Assembly assembly, Type baseType) =>

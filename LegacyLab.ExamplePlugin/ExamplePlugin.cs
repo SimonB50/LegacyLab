@@ -145,6 +145,13 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
             OnCuffsCommand,
             description: "Lists handcuffed players and who cuffed them.");
 
+        // Example: Test the Timing scheduler (delayed, periodic, coroutine, cross-thread, exceptions, round restart).
+        Hooks.Register(
+            "TIMING",
+            OnTimingCommand,
+            description: "Tests the Timing scheduler.",
+            usage: new[] { "delay/repeat/countdown/thread/throw/restart/status/cancel", "[args]" });
+
         // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
         // Usage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]
         Hooks.Register(

@@ -5,7 +5,7 @@ namespace LegacyLab.ExamplePlugin;
 public partial class ExamplePlugin
 {
     /// <summary>
-    /// Gets or sets the position every spawning player is moved to (see <see cref="SpawnTestEvents"/>), or <see langword="null"/>.
+    /// Gets or sets the position every spawning player is moved to (see <c>ExampleEvents.OnPlayerSpawning</c>), or <see langword="null"/>.
     /// </summary>
     public static float[] ForcedSpawnPosition { get; set; }
 

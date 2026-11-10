@@ -25,6 +25,9 @@ public static class RestartingRoundPatch
     public static void Prefix()
     {
         RoundWrapper.OnRestartingRound();
+
+        // Before the event, so tasks scheduled by Restarting handlers survive the restart.
+        Features.Timing.OnRoundRestart();
         RoundEvents.OnRestarting(new RestartingRoundEventArgs());
     }
 }
