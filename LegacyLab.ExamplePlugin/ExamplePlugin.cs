@@ -253,8 +253,8 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
         Hooks.Register(
             "TESTNET",
             OnTestNetCommand,
-            description: "Tests Networking, Desync & Anti-Cheat Telemetry (hide, show, fakeapp, fakenick, fakebadge, fakescale, ghostpickup, fakedoor, ac).",
-            usage: new[] { "%player%", "hide/show/fakeapp/fakenick/fakebadge/fakescale/ghostpickup/fakedoor/ac", "[Args]" },
+            description: "Tests networking & desync (hide, show, fakeapp, fakenick, fakebadge, fakescale, ghostpickup, fakedoor, resync).",
+            usage: new[] { "%player%", "hide/show/fakeapp/fakenick/fakebadge/fakescale/ghostpickup/fakedoor/resync", "[Args]" },
             aliases: new[] { "tnet", "desync" });
 
         Hooks.Register(
@@ -324,6 +324,4 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockCuffing { get; set; }
 
     public static bool BlockUncuffing { get; set; }
-
-    public static bool AntiCheatTelemetryEnabled { get; set; } = true;
 }

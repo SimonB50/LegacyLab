@@ -31,7 +31,7 @@ public class Item : IEquatable<Item>
     {
         Owner = owner;
         Serial = syncItemInfo.uniq;
-        Type = new Enums.ItemType(syncItemInfo.id);
+        Type = Enums.ItemType.Of(syncItemInfo.id);
         _cachedDurability = syncItemInfo.durability;
     }
 
@@ -64,7 +64,7 @@ public class Item : IEquatable<Item>
         Owner = owner;
         Base = itemBase;
         Serial = itemBase != null ? itemBase.ItemSerial : 0;
-        Type = itemBase != null ? new Enums.ItemType(itemBase.ItemTypeId) : Enums.ItemType.None;
+        Type = itemBase != null ? Enums.ItemType.Of(itemBase.ItemTypeId) : Enums.ItemType.None;
     }
 #endif
 

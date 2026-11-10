@@ -87,21 +87,20 @@ public static class TransmittingPositionPatch
         }
     }
 #elif SERVER_GE_7 && SERVER_LE_8
+    // Called once per receiver per transmit tick: resolve the receiver from a map instead of scanning all players.
+    private static readonly Dictionary<NetworkConnection, Features.Wrappers.Player> ReceiversByConnection = new();
+
+    /// <summary>
+    /// Forgets the connection map. Called when a new round starts.
+    /// </summary>
+    internal static void ClearCache() => ReceiversByConnection.Clear();
+
     public static void Prefix(NetworkConnection conn, PlayerPositionData[] data)
     {
         if (conn == null || data == null || (!PlayerEvents.HasTransmittingPositionSubscribers && !Features.Wrappers.Player.HasVisibilityOverrides))
             return;
 
-        Features.Wrappers.Player receiver = null;
-        foreach (Features.Wrappers.Player p in Features.Wrappers.Player.List)
-        {
-            if (p?.Connection == conn)
-            {
-                receiver = p;
-                break;
-            }
-        }
-
+        Features.Wrappers.Player receiver = GetReceiver(conn);
         if (receiver == null)
             return;
 
@@ -133,23 +132,28 @@ public static class TransmittingPositionPatch
             };
         }
     }
+
+    private static Features.Wrappers.Player GetReceiver(NetworkConnection conn)
+    {
+        if (ReceiversByConnection.TryGetValue(conn, out Features.Wrappers.Player cached)
+            && cached != null && cached.GameObject != null && cached.Connection == conn)
+        {
+            return cached;
+        }
+
+        foreach (Features.Wrappers.Player player in Features.Wrappers.Player.List)
+        {
+            if (player?.Connection == conn)
+            {
+                ReceiversByConnection[conn] = player;
+                return player;
+            }
+        }
+
+        ReceiversByConnection.Remove(conn);
+        return null;
+    }
 #elif SERVER_GE_9 && SERVER_LE_11
-    private static readonly FieldInfo TransmitBufferField = AccessTools.Field(
-        typeof(PlayerPositionManager),
-#if SERVER_IS_9
-        "transmitBuffer");
-#else
-        "_transmitBuffer");
-#endif
-
-    private static readonly FieldInfo UsedDataField = AccessTools.Field(
-        typeof(PlayerPositionManager),
-#if SERVER_IS_9
-        "usedData");
-#else
-        "_usedData");
-#endif
-
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
@@ -189,10 +193,17 @@ public static class TransmittingPositionPatch
         if (receiver == null)
             return conn;
 
-        if (TransmitBufferField?.GetValue(manager) is not PlayerPositionData[] buffer || UsedDataField == null)
+        // Called for every receiver on every transmit tick: read the (publicized) fields directly, no reflection.
+#if SERVER_IS_9
+        PlayerPositionData[] buffer = manager.transmitBuffer;
+        int usedData = manager.usedData;
+#else
+        PlayerPositionData[] buffer = manager._transmitBuffer;
+        int usedData = manager._usedData;
+#endif
+        if (buffer == null)
             return conn;
 
-        int usedData = (int)UsedDataField.GetValue(manager);
         bool hasSubscribers = PlayerEvents.HasTransmittingPositionSubscribers;
 
         for (int i = 0; i < usedData && i < buffer.Length; i++)

@@ -7,7 +7,10 @@ using InventorySystem.Items.Firearms.BasicMessages;
 using Mirror;
 #endif
 
-// TODO: This event is not working as it should, animation canceling is not existent, and PluginAPI CAN cancel animations, so IT WORKS but not as good as PluginAPI.
+// Cancelling stops everything other players would see or hear (v5 RpcSyncAudio/RpcSyncAnim, v6-v10 RpcConfirmShot,
+// v11+ GunAudioMessage), the damage and the ammo use (v11+ resends StatusMessage). The shooter's own first-person
+// animation, sound and recoil cannot be cancelled on any version: the client plays them before sending the shot.
+// NW PluginAPI's PlayerShotWeaponEvent (v12+) runs later, after ammo and sound, and only skips the hit.
 namespace LegacyLab.API.Events.Patches.Player;
 
 #if SERVER_LE_8

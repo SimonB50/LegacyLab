@@ -34,6 +34,48 @@ public class RoleType : IEquatable<RoleType>
     public RoleTypeId Value { get; private set; }
 #endif
 
+    // Getters such as Player.RoleType/Team are read constantly by plugins; instances are immutable and compared by
+    // value, so one shared instance per value replaces an allocation per read.
+    private static readonly Dictionary<int, RoleType> Cache = new();
+
+#if SERVER_LE_8
+    internal static RoleType Of(int value)
+    {
+        int key = value;
+        if (!Cache.TryGetValue(key, out RoleType result))
+        {
+            result = new RoleType(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+#elif SERVER_GE_9 && SERVER_LE_11
+    internal static RoleType Of(RoleTypes value)
+    {
+        int key = (int)value;
+        if (!Cache.TryGetValue(key, out RoleType result))
+        {
+            result = new RoleType(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+#elif SERVER_GE_12
+    internal static RoleType Of(RoleTypeId value)
+    {
+        int key = (int)value;
+        if (!Cache.TryGetValue(key, out RoleType result))
+        {
+            result = new RoleType(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+#endif
+
     public static RoleType None { get; } =
 #if SERVER_LE_6
         new RoleType(-1);

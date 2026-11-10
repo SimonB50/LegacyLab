@@ -128,6 +128,13 @@ public static class WaitingForPlayersPatch
         Features.Wrappers.Decontamination.OnWaitingForPlayers();
         Features.Wrappers.Scp914.OnWaitingForPlayers();
         Features.Wrappers.Round.OnWaitingForPlayers();
+        Player.SyncingPositionState.Clear();
+#if SERVER_LE_8
+        NetworkHelper.ClearCache();
+#endif
+#if SERVER_GE_7 && SERVER_LE_8
+        Player.TransmittingPositionPatch.ClearCache();
+#endif
         ServerEvents.OnWaitingForPlayers();
         RoundEvents.OnWaitingForPlayers();
     }

@@ -21,6 +21,11 @@ public static class SyncingPositionState
 
     private static readonly Dictionary<int, float> LastSyncTimeByPlayerId = new();
 
+    /// <summary>
+    /// Forgets the per-player timestamps (player ids only grow, so the map would otherwise never shrink).
+    /// </summary>
+    internal static void Clear() => LastSyncTimeByPlayerId.Clear();
+
     internal static float GetDeltaTime(int playerId)
     {
         float now = Time.unscaledTime;
@@ -297,16 +302,15 @@ public static class SyncingRotationPatch
 [HarmonyPatch(typeof(FpcMouseLook), nameof(FpcMouseLook.ApplySyncValues))]
 public static class SyncingPositionPatch
 {
-    private static readonly FieldInfo HubField = AccessTools.Field(typeof(FpcMouseLook), "_hub");
-
-    private static readonly FieldInfo FpmmField = AccessTools.Field(typeof(FpcMouseLook), "_fpmm");
-
     public static bool Prefix(FpcMouseLook __instance, ushort horizontal, ushort vertical)
     {
         if (__instance == null || !PlayerEvents.HasSyncingPositionSubscribers)
             return true;
 
-        if (HubField?.GetValue(__instance) is not ReferenceHub hub || FpmmField?.GetValue(__instance) is not FirstPersonMovementModule fpmm)
+        // Runs for every movement packet of every player: read the (publicized) fields directly, no reflection.
+        ReferenceHub hub = __instance._hub;
+        FirstPersonMovementModule fpmm = __instance._fpmm;
+        if (hub == null || fpmm == null)
             return true;
 
         Features.Wrappers.Player player = Features.Wrappers.Player.Get(hub);

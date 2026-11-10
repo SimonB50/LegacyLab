@@ -138,10 +138,10 @@ System.NullReferenceException: ...
 | `PlayerHurt` | all | `Attacker`, `Amount`, `DamageType` | – | |
 | `PlayerDying` | all | `Attacker`, `DamageType` | `IsAllowed` | |
 | `PlayerDied` | all | `Attacker`, `DamageType` | – | |
-| `PlayerShooting` | all | `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync` (+ `X/Y/Z` variants) | `IsAllowed` | Includes shot telemetry for anti-cheat. Known limitation: cancelling does not cancel the client-side firing animation. |
+| `PlayerShooting` | all | `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync` (+ `X/Y/Z` variants) | `IsAllowed` | Includes shot telemetry for anti-cheat. Cancelling stops what other players see/hear, the damage and the ammo use, but **never the shooter's own animation, sound and recoil** – their client plays them before the server is told (all versions). Raised before the game's own shot validation, so it also fires for shots the game would reject. To keep the shot but skip the damage, cancel `PlayerHurting` instead. |
 | `PlayerReloadingWeapon` | all | `Weapon`, `WeaponType` | `IsAllowed` | |
-| `PlayerHandcuffing` | all | `Cuffer`, `Target` | `IsAllowed` | Raised only after the game's own checks (distance, held item, teams) pass. On v5–v8 a blocked cuff also keeps the target's inventory (the game would drop it). `Cuffer` can be `null` when another plugin sets the state. |
-| `PlayerUncuffing` | all | `Target`, `Cuffer`, `IsAutomatic` | `IsAllowed` | Covers players freed by someone and automatic releases. `IsAutomatic` releases (cuffer died, lost the disarmer or walked too far away; v9+) **cannot be cancelled** – the game re-checks them constantly – so `IsAllowed` is ignored for them. v5–v8 have no automatic release. |
+| `PlayerHandcuffing` | all | `Cuffer`, `Target` | `IsAllowed` | Raised only after the game's own checks (distance, held item, teams) pass. On v5–v8 a blocked cuff also keeps the target's inventory (the game would drop it). `Cuffer` can be `null` when another plugin sets the state. Admin cuffs without a cuffer (v10 `ForceCuff`, v11+ RA `disarm`) are **not** reported. |
+| `PlayerUncuffing` | all | `Target`, `Cuffer`, `IsAutomatic` | `IsAllowed` | Covers players freed by someone, the RA `release` command (v10+) and automatic releases. `IsAutomatic` = the game releases the player on its own (v9+: cuffer dead/gone, lost the disarmer, too far away, or the player changed role) – these **cannot be cancelled**, `IsAllowed` is ignored. v5–v8 have no automatic release. |
 
 ### Items
 
@@ -230,7 +230,7 @@ System.NullReferenceException: ...
 | Member | Versions | Description |
 | :--- | :--- | :--- |
 | `Player.Cuffer` | all | Player who handcuffed this player, or `null`. |
-| `Player.IsCuffed` | all | `Cuffer != null`. |
+| `Player.IsCuffed` | all | Whether the player is handcuffed, including admin cuffs without a cuffer (v10 `ForceCuff`, v11+ RA `disarm`). |
 | `Player.SpectatedPlayer` | v11+ | Player this spectator watches (as last reported by the client); always `null` before v11. |
 | `Player.Position` | all | Setter teleports on every version (used by `PlayerSpawning`). |
 

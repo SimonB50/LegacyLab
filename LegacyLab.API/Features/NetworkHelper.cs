@@ -110,15 +110,23 @@ public static class NetworkHelper
     }
 
 #if SERVER_LE_8
-    private static readonly FieldInfo SyncVarDirtyBitsField =
-        AccessTools.Field(typeof(NetworkBehaviour), "m_SyncVarDirtyBits");
+    // Hot path: TransmittingPosition calls SendUpdateVarsMessage for every receiver/target pair on every movement
+    // tick while visibility overrides or subscribers exist, so it avoids reflection and per-call allocations.
+    private static readonly AccessTools.FieldRef<NetworkBehaviour, uint> SyncVarDirtyBits =
+        CreateDirtyBitsAccessor();
+
+    private static readonly Dictionary<NetworkIdentity, NetworkBehaviour[]> BehavioursCache = new();
+
+    private static readonly NetworkWriter SharedWriter = new();
+
+    private static uint[] _savedDirtyBits = new uint[8];
 
     internal static uint GetSyncVarDirtyBits(NetworkBehaviour behaviour)
     {
-        if (behaviour == null || SyncVarDirtyBitsField == null)
+        if (behaviour == null || SyncVarDirtyBits == null)
             return 0U;
 
-        return (uint)SyncVarDirtyBitsField.GetValue(behaviour);
+        return SyncVarDirtyBits(behaviour);
     }
 
     internal static void SetSyncVarDirtyBits(NetworkBehaviour behaviour, uint dirtyBits)
@@ -127,9 +135,14 @@ public static class NetworkHelper
             return;
 
         behaviour.ClearAllDirtyBits();
-        if (dirtyBits != 0U && SyncVarDirtyBitsField != null)
-            SyncVarDirtyBitsField.SetValue(behaviour, dirtyBits);
+        if (dirtyBits != 0U && SyncVarDirtyBits != null)
+            SyncVarDirtyBits(behaviour) = dirtyBits;
     }
+
+    /// <summary>
+    /// Forgets the cached NetworkBehaviour lists. Called when a new round starts (all player objects are recreated).
+    /// </summary>
+    internal static void ClearCache() => BehavioursCache.Clear();
 
     public static void SendUpdateVarsMessage(
         NetworkIdentity identity,
@@ -140,17 +153,23 @@ public static class NetworkHelper
         if (identity == null || dirtyBehaviour == null || receiver?.Connection == null || receiver.IsHost)
             return;
 
-        NetworkBehaviour[] behaviours = identity.GetComponents<NetworkBehaviour>();
-        uint[] savedDirtyBits = new uint[behaviours.Length];
-        for (int i = 0; i < behaviours.Length; i++)
+        if (!BehavioursCache.TryGetValue(identity, out NetworkBehaviour[] behaviours))
         {
-            if (behaviours[i] != null)
-                savedDirtyBits[i] = GetSyncVarDirtyBits(behaviours[i]);
+            behaviours = identity.GetComponents<NetworkBehaviour>();
+            BehavioursCache[identity] = behaviours;
         }
+
+        if (_savedDirtyBits.Length < behaviours.Length)
+            _savedDirtyBits = new uint[behaviours.Length];
+
+        uint[] savedDirtyBits = _savedDirtyBits;
+        for (int i = 0; i < behaviours.Length; i++)
+            savedDirtyBits[i] = behaviours[i] != null ? GetSyncVarDirtyBits(behaviours[i]) : 0U;
 
         try
         {
-            NetworkWriter writer = new();
+            // StartMessage rewinds the writer and SendWriter copies the bytes, so one writer can be reused.
+            NetworkWriter writer = SharedWriter;
             writer.StartMessage(8);
             writer.Write(identity.netId);
             for (int i = 0; i < behaviours.Length; i++)
@@ -174,6 +193,19 @@ public static class NetworkHelper
                 if (comp != null)
                     SetSyncVarDirtyBits(comp, savedDirtyBits[i]);
             }
+        }
+    }
+
+    private static AccessTools.FieldRef<NetworkBehaviour, uint> CreateDirtyBitsAccessor()
+    {
+        try
+        {
+            return AccessTools.FieldRefAccess<NetworkBehaviour, uint>("m_SyncVarDirtyBits");
+        }
+        catch (Exception e)
+        {
+            ConsoleLogger.Error($"[NetworkHelper] Cannot access NetworkBehaviour.m_SyncVarDirtyBits: {e.Message}");
+            return null;
         }
     }
 #endif

@@ -129,7 +129,7 @@ public static class SpawningPatch
         PlayerWrapper player = hub != null ? PlayerWrapper.Get(hub.gameObject) : null;
         if (player != null)
         {
-            var ev = new PlayerSpawningEventArgs(player, new Enums.RoleType(newRole.RoleTypeId), position);
+            var ev = new PlayerSpawningEventArgs(player, Enums.RoleType.Of(newRole.RoleTypeId), position);
             PlayerEvents.OnPlayerSpawning(ev);
             position = ev.Position;
         }

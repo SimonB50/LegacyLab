@@ -41,8 +41,8 @@ public class ChangingItemPatch
         if (__instance.curItem == i)
             return true;
 
-        var oldType = __instance.curItem < 0 ? Enums.ItemType.None : new Enums.ItemType(__instance.curItem);
-        var newType = i < 0 ? Enums.ItemType.None : new Enums.ItemType(i);
+        var oldType = __instance.curItem < 0 ? Enums.ItemType.None : Enums.ItemType.Of(__instance.curItem);
+        var newType = i < 0 ? Enums.ItemType.None : Enums.ItemType.Of(i);
 
         Features.Wrappers.Item newItem = null;
         if (i >= 0)
@@ -79,8 +79,8 @@ public class ChangingItemPatch
         if (player == null)
             return true;
 
-        var oldType = new Enums.ItemType(__instance.curItem);
-        var newType = new Enums.ItemType(i);
+        var oldType = Enums.ItemType.Of(__instance.curItem);
+        var newType = Enums.ItemType.Of(i);
 
         Features.Wrappers.Item newItem = null;
         if (i != global::ItemType.None)
@@ -116,13 +116,13 @@ public class ChangingItemPatch
         if (player == null)
             return true;
 
-        var oldType = new Enums.ItemType(__instance.CurItem.TypeId);
+        var oldType = Enums.ItemType.Of(__instance.CurItem.TypeId);
         var newType = Enums.ItemType.None;
         Features.Wrappers.Item newItem = null;
 
         if (itemSerial != 0 && __instance.UserInventory.Items.TryGetValue(itemSerial, out var itemBase) && itemBase != null)
         {
-            newType = new Enums.ItemType(itemBase.ItemTypeId);
+            newType = Enums.ItemType.Of(itemBase.ItemTypeId);
             newItem = new Features.Wrappers.Item(player, itemBase);
         }
 

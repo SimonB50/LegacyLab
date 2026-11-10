@@ -25,6 +25,36 @@ public class ItemType : IEquatable<ItemType>
     public ItemTypes Value { get; private set; }
 #endif
 
+    // Getters such as Player.RoleType/Team are read constantly by plugins; instances are immutable and compared by
+    // value, so one shared instance per value replaces an allocation per read.
+    private static readonly Dictionary<int, ItemType> Cache = new();
+
+#if SERVER_LE_8
+    internal static ItemType Of(int value)
+    {
+        int key = value;
+        if (!Cache.TryGetValue(key, out ItemType result))
+        {
+            result = new ItemType(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+#elif SERVER_GE_9
+    internal static ItemType Of(ItemTypes value)
+    {
+        int key = (int)value;
+        if (!Cache.TryGetValue(key, out ItemType result))
+        {
+            result = new ItemType(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+#endif
+
     public static ItemType None { get; } =
 #if SERVER_LE_8
         new ItemType(-1);

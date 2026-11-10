@@ -33,8 +33,8 @@ internal static class HandcuffEvents
     private static bool _blocked;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the state is changed by a player's request (v5-v8 CmdTarget, v11+
-    /// disarm message) or, on v9-v10, by the periodic automatic release check.
+    /// Gets or sets a value indicating whether the current change comes from a command: v5-v8 CmdTarget, v9-v10 the
+    /// players' CallCmd* handcuff commands / RA "release", v11+ the RA "disarm" command.
     /// </summary>
     internal static bool InCommand
     {
@@ -50,6 +50,30 @@ internal static class HandcuffEvents
         get => _blocked;
         set => _blocked = value;
     }
+
+#if SERVER_GE_11
+    /// <summary>
+    /// Finds the DisarmedPlayers entry of a player.
+    /// </summary>
+    internal static bool TryGetEntry(uint playerNetId, out uint disarmerNetId)
+    {
+        foreach (DisarmedPlayers.DisarmedEntry entry in DisarmedPlayers.Entries)
+        {
+            if (entry.DisarmedPlayer == playerNetId)
+            {
+                disarmerNetId = entry.Disarmer;
+                return true;
+            }
+        }
+
+        disarmerNetId = 0;
+        return false;
+    }
+
+    internal static PlayerWrapper GetPlayer(uint netId) =>
+        netId != 0 && ReferenceHub.TryGetHubNetID(netId, out ReferenceHub hub) ? PlayerWrapper.Get(hub) : null;
+
+#endif
 
     /// <returns>Whether the game may apply the change.</returns>
     internal static bool OnChange(PlayerWrapper target, PlayerWrapper oldCuffer, bool wasCuffed, PlayerWrapper newCuffer, bool isCuffing, bool isAutomatic)
@@ -129,7 +153,9 @@ public static class HandcuffingDropPatch
 }
 #elif SERVER_LE_10
 // v9-v10: the handcuffed player's Handcuffs.CufferId holds the cuffer's player id (-1 = free; Start() sets 0 first,
-// which the game then resets, so only ids > 0 count). UpdateCuffedPlayers releases players automatically.
+// which the game then resets, so only ids > 0 count). Players change it through the CallCmd* commands below (and
+// admins through RA "release" on v10); every other change (UpdateCuffedPlayers every frame, role change in
+// ApplyProperties) is the game releasing the player on its own.
 [HarmonyPatch(typeof(Handcuffs), nameof(Handcuffs.NetworkCufferId), MethodType.Setter)]
 public static class HandcuffingPatch
 {
@@ -150,60 +176,120 @@ public static class HandcuffingPatch
             wasCuffed,
             isCuffing ? PlayerWrapper.Get(value) : null,
             isCuffing,
-            HandcuffEvents.InCommand);
+            !HandcuffEvents.InCommand);
     }
 }
 
-[HarmonyPatch(typeof(Handcuffs), nameof(Handcuffs.UpdateCuffedPlayers))]
-public static class HandcuffingAutomaticReleasePatch
+/// <summary>
+/// Marks the player-requested handcuff changes (rare, rate-limited) instead of hooking the per-frame
+/// UpdateCuffedPlayers.
+/// </summary>
+[HarmonyPatch]
+public static class HandcuffingCommandPatch
 {
+    public static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(Handcuffs), nameof(Handcuffs.CallCmdCuffTarget));
+        yield return AccessTools.Method(typeof(Handcuffs), nameof(Handcuffs.CallCmdUncuffTarget));
+        yield return AccessTools.Method(typeof(Handcuffs), nameof(Handcuffs.CallCmdFreeTeammate));
+#if SERVER_IS_10
+        yield return AccessTools.Method(typeof(CommandSystem.Commands.ReleaseCommand), nameof(CommandSystem.Commands.ReleaseCommand.Execute));
+#endif
+    }
+
     public static void Prefix() => HandcuffEvents.InCommand = true;
 
     public static void Finalizer() => HandcuffEvents.InCommand = false;
 }
 #else
-// v11+: DisarmedPlayers.Entries maps disarmed players to their disarmers (by netId). SetDisarmedStatus changes it, both
-// for the disarm message sent by players and for the automatic validation (disarmer died, too far, ...).
+// v11+: DisarmedPlayers.Entries maps disarmed players to their disarmers by netId (Disarmer 0 = cuffed by an admin).
+// SetDisarmedStatus is only called for requests: the players' disarm message and the RA "release"/"disarm" commands.
+// The game's own releases remove entries directly: DisarmedPlayers.Update drops entries failing ValidateEntry
+// (disarmer gone/dead/too far, ...) and, on v12+, a role-change handler drops the entry of a player changing role.
 [HarmonyPatch(typeof(DisarmedPlayers), nameof(DisarmedPlayers.SetDisarmedStatus))]
 public static class HandcuffingPatch
 {
     public static bool Prefix(Inventory inv, Inventory disarmer)
     {
-        if (!NetworkServer.active || inv == null)
+        // RA "disarm" clears the status and then adds an admin entry itself: not a real release, so stay silent
+        // (blocking it would leave a duplicate entry).
+        if (!NetworkServer.active || inv == null || HandcuffEvents.InCommand)
             return true;
 
-        uint oldDisarmer = 0;
-        foreach (DisarmedPlayers.DisarmedEntry entry in DisarmedPlayers.Entries)
-        {
-            if (entry.DisarmedPlayer == inv.netId)
-            {
-                oldDisarmer = entry.Disarmer;
-                break;
-            }
-        }
-
-        bool wasCuffed = oldDisarmer != 0;
+        bool wasCuffed = HandcuffEvents.TryGetEntry(inv.netId, out uint oldDisarmer);
         bool isCuffing = disarmer != null;
         if ((!wasCuffed && !isCuffing) || (wasCuffed && isCuffing && disarmer.netId == oldDisarmer))
             return true;
 
-        PlayerWrapper oldCuffer = wasCuffed && ReferenceHub.TryGetHubNetID(oldDisarmer, out ReferenceHub oldHub) ? PlayerWrapper.Get(oldHub) : null;
-
         return HandcuffEvents.OnChange(
             PlayerWrapper.Get(inv.gameObject),
-            oldCuffer,
+            HandcuffEvents.GetPlayer(oldDisarmer),
             wasCuffed,
             isCuffing ? PlayerWrapper.Get(disarmer.gameObject) : null,
             isCuffing,
-            !HandcuffEvents.InCommand);
+            false);
     }
 }
 
-[HarmonyPatch(typeof(DisarmingHandlers), nameof(DisarmingHandlers.ServerProcessDisarmMessage))]
-public static class HandcuffingCommandPatch
+[HarmonyPatch(typeof(CommandSystem.Commands.RemoteAdmin.DisarmCommand), nameof(CommandSystem.Commands.RemoteAdmin.DisarmCommand.Execute))]
+public static class HandcuffingAdminDisarmPatch
 {
     public static void Prefix() => HandcuffEvents.InCommand = true;
 
     public static void Finalizer() => HandcuffEvents.InCommand = false;
 }
+
+/// <summary>
+/// Reports the automatic releases done by DisarmedPlayers.Update. Runs per entry per frame, but only does work when
+/// the game is about to drop an entry.
+/// </summary>
+[HarmonyPatch(typeof(DisarmedPlayers), nameof(DisarmedPlayers.ValidateEntry))]
+public static class HandcuffingAutomaticReleasePatch
+{
+    public static void Postfix(DisarmedPlayers.DisarmedEntry entry, bool __result)
+    {
+        if (__result || !NetworkServer.active)
+            return;
+
+        HandcuffEvents.OnChange(HandcuffEvents.GetPlayer(entry.DisarmedPlayer), HandcuffEvents.GetPlayer(entry.Disarmer), true, null, false, true);
+    }
+}
+
+#if SERVER_GE_12
+/// <summary>
+/// Reports the release of a handcuffed player changing role (lambda registered in DisarmedPlayers.Init).
+/// </summary>
+[HarmonyPatch]
+public static class HandcuffingRoleChangeReleasePatch
+{
+    public static System.Reflection.MethodBase TargetMethod()
+    {
+        Type closure = AccessTools.Inner(typeof(DisarmedPlayers), "<>c");
+        return closure == null
+            ? null
+            : AccessTools.FirstMethod(closure, method =>
+            {
+                System.Reflection.ParameterInfo[] parameters = method.GetParameters();
+                return parameters.Length == 3
+                    && parameters[0].ParameterType == typeof(ReferenceHub)
+                    && parameters[1].ParameterType == typeof(PlayerRoles.PlayerRoleBase);
+            });
+    }
+
+    public static void Prefix(ReferenceHub hub, PlayerRoles.PlayerRoleBase prevRole)
+    {
+        if (!NetworkServer.active || hub == null || !IsInventoryRole(prevRole) || !HandcuffEvents.TryGetEntry(hub.netId, out uint disarmer))
+            return;
+
+        HandcuffEvents.OnChange(PlayerWrapper.Get(hub), HandcuffEvents.GetPlayer(disarmer), true, null, false, true);
+    }
+
+    // v12 checks HumanRole; v13 generalised it to IInventoryRole.
+#if SERVER_IS_12
+    private static bool IsInventoryRole(PlayerRoles.PlayerRoleBase role) => role is PlayerRoles.HumanRole;
+#else
+    private static bool IsInventoryRole(PlayerRoles.PlayerRoleBase role) => role is IInventoryRole;
+#endif
+}
+#endif
 #endif

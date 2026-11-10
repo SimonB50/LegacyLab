@@ -59,11 +59,11 @@ public class Pickup : IEquatable<Pickup>
                 return Enums.ItemType.None;
 
 #if SERVER_LE_8
-            return new Enums.ItemType(Base.info.itemId);
+            return Enums.ItemType.Of(Base.info.itemId);
 #elif SERVER_GE_9 && SERVER_LE_10
-            return new Enums.ItemType(Base.ItemId);
+            return Enums.ItemType.Of(Base.ItemId);
 #elif SERVER_GE_11
-            return new Enums.ItemType(Base.Info.ItemId);
+            return Enums.ItemType.Of(Base.Info.ItemId);
 #endif
         }
 

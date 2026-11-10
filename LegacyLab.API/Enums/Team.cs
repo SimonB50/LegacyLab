@@ -47,6 +47,22 @@ public class Team : IEquatable<Team>
 
     public BaseTeam Value { get; private set; }
 
+    // Getters such as Player.RoleType/Team are read constantly by plugins; instances are immutable and compared by
+    // value, so one shared instance per value replaces an allocation per read.
+    private static readonly Dictionary<int, Team> Cache = new();
+
+    internal static Team Of(BaseTeam value)
+    {
+        int key = (int)value;
+        if (!Cache.TryGetValue(key, out Team result))
+        {
+            result = new Team(value);
+            Cache[key] = result;
+        }
+
+        return result;
+    }
+
     public static Team None { get; } = new Team(unchecked((BaseTeam)(-1)));
 
     public static Team SCPs { get; } =

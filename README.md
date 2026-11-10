@@ -385,7 +385,7 @@ Events not available on every version: `PlayerSpawning` (v6+), `PlayerMuting`/`P
 
 ---
 
-## Networking, Desync & Anti-Cheat Telemetry Examples
+## Networking & Desync Examples
 
 ### 1. Per-Observer Desync (Visibility, Fake Appearance, Ghost Pickups, Fake Doors)
 ```csharp
@@ -412,51 +412,6 @@ door.SendFakeLock(isLocked: true, targetPlayer);
 playerA.Resync(observer);      // or playerA.ResyncToAll();
 door.Resync(targetPlayer);     // or door.ResyncToAll();
 ghostCard.Resync(targetPlayer); // or ghostCard.ResyncToAll();
-```
-
-### 2. Behavioral Anti-Cheat Telemetry (`SyncingPosition`, `TransmittingPosition`, `PlayerShooting`)
-Both `TransmittingPosition` and `SyncingPosition` use reusable zero-allocation event arguments and fast-return checks when no plugin is subscribed, ensuring zero GC pressure and no TPS drops.
-
-```csharp
-public class AntiCheatEvents : EventModule
-{
-    public override void OnPlayerShooting(PlayerShootingEventArgs ev)
-    {
-        // Silent Aim / FOV check: angle between shooter's look vector and target
-        if (ev.Target != null && ev.Distance > 2.5f && ev.AngleToTarget > 35f)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[AntiCheat] SilentAim blocked for {ev.Shooter.Nickname} (Angle: {ev.AngleToTarget:0.0} deg)!");
-        }
-
-        // Backtrack / Shot Position Spoof check
-        if (ev.ClaimedPositionDesync > 4.5f)
-        {
-            ev.IsAllowed = false;
-        }
-    }
-
-    public override void OnSyncingPosition(SyncingPositionEventArgs ev)
-    {
-        // Illegal Pitch / Anti-Aim check
-        if (Math.Abs(ev.Pitch) > 89.5f)
-        {
-            ev.Pitch = Math.Sign(ev.Pitch) * 88f;
-        }
-
-        // Speedhack / Teleport check (reject and rubberband back to server position)
-        if (ev.DeltaDistance > 12f && ev.Player.IsHuman)
-        {
-            ev.IsAllowed = false;
-        }
-    }
-
-    public override void OnTransmittingPosition(TransmittingPositionEventArgs ev)
-    {
-        // Custom Anti-Wallhack: hide target from receiver if custom condition is met
-        // ev.IsInvisible = true;
-    }
-}
 ```
 
 ---
@@ -564,7 +519,7 @@ It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in 
 | `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute> [temp\|persistent]` | Tests normal and intercom mutes across all versions. |
 | `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
 | `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
-| `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|ac> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`), and behavioral anti-cheat telemetry (`Silent Aim` / `Spinbot` / `Pitch`). |
+| `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|resync> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`) and resync. |
 | `PERMS` | `PERMS <reload\|groups\|group [id]\|check <id> <node>>` | *(Built into the API.)* Reloads `permissions.yml` and inspects player groups and permissions. Requires `legacylab.permissions`. |
 | `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. Requires `exampleplugin.hud`. |
 | `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|cuff\|uncuff\|racmd\|exception\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, handcuff, elevator, tesla, respawn, SCP-914, ban and Remote Admin command events; `exception` makes a test handler throw. See [docs/Testing.md](docs/Testing.md#eventblock-reference). |

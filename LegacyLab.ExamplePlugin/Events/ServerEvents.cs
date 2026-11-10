@@ -17,7 +17,6 @@ public partial class ExampleEvents
 {
     public override void OnWaitingForPlayers()
     {
-        SpinbotStreakByPlayerId.Clear();
         ConsoleLogger.Info("[ExamplePlugin] (EventModule) Waiting for players...");
     }
 

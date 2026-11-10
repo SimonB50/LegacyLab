@@ -483,7 +483,7 @@ public static class Scp914
         }
 
         int chosen = outputs[UnityEngine.Random.Range(0, outputs.Count)];
-        return chosen < 0 ? Enums.ItemType.None : new Enums.ItemType(chosen);
+        return chosen < 0 ? Enums.ItemType.None : Enums.ItemType.Of(chosen);
 #elif SERVER_GE_9 && SERVER_LE_10
         global::ItemType nativeInput = input.Value;
         if (nativeInput < global::ItemType.KeycardJanitor ||
@@ -497,7 +497,7 @@ public static class Scp914
         }
 
         global::ItemType chosen = outputs[UnityEngine.Random.Range(0, outputs.Length)];
-        return chosen < global::ItemType.KeycardJanitor ? Enums.ItemType.None : new Enums.ItemType(chosen);
+        return chosen < global::ItemType.KeycardJanitor ? Enums.ItemType.None : Enums.ItemType.Of(chosen);
 #elif SERVER_GE_11
         global::ItemType nativeItemType = input.Value;
         if (nativeItemType == global::ItemType.None ||
@@ -511,7 +511,7 @@ public static class Scp914
         if (processor is global::Scp914.Processors.StandardItemProcessor standardProcessor)
         {
             global::ItemType chosen = standardProcessor.RandomOutput((global::Scp914.Scp914KnobSetting)knob, nativeItemType);
-            return chosen == global::ItemType.None ? Enums.ItemType.None : new Enums.ItemType(chosen);
+            return chosen == global::ItemType.None ? Enums.ItemType.None : Enums.ItemType.Of(chosen);
         }
 
         if (processor is global::Scp914.Processors.FirearmItemProcessor firearmProcessor)
@@ -522,7 +522,7 @@ public static class Scp914
                 return Enums.ItemType.None;
             }
 
-            return new Enums.ItemType(targets[0]);
+            return Enums.ItemType.Of(targets[0]);
         }
 
         return input;

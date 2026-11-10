@@ -39,22 +39,10 @@ public partial class ExamplePlugin
             "  TESTNET <PlayerId> fakescale <Scale>           - Spoofs target's scale for sender/all\n" +
             "  TESTNET <PlayerId> ghostpickup <Item>          - Spawns a pickup visible ONLY to target\n" +
             "  TESTNET <PlayerId> fakedoor <open|close>       - Spoofs doors in target's room ONLY for target\n" +
-            "  TESTNET <PlayerId> resync [ObserverId|all]     - Resynchronizes player & doors back to server values\n" +
-            "  TESTNET <PlayerId> ac [on|off|status]          - Toggles Behavioral Anti-Cheat telemetry";
+            "  TESTNET <PlayerId> resync [ObserverId|all]     - Resynchronizes player & doors back to server values";
 
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : string.Empty;
         string arg = !string.IsNullOrEmpty(ctx.Reason) ? ctx.Reason.Trim() : string.Empty;
-
-        if (action == "ac" || action == "anticheat")
-        {
-            if (!string.IsNullOrEmpty(arg))
-            {
-                AntiCheatTelemetryEnabled = ParseToggle(arg.ToLowerInvariant(), AntiCheatTelemetryEnabled);
-            }
-
-            ctx.Reply($"[TESTNET] Behavioral Anti-Cheat Telemetry (Silent Aim / Spinbot / Pitch / Desync): {(AntiCheatTelemetryEnabled ? "ENABLED" : "DISABLED")}", true);
-            return;
-        }
 
         if (ctx.Targets.Count == 0 || string.IsNullOrEmpty(action))
         {

@@ -107,9 +107,24 @@ Update this table when a test passes (or note the failure in the scenario below)
 | Cuff a player (e.g. MTF with the disarmer held, on a Class-D) | `<cuffer> is handcuffing <target>`; RA `CUFFS` lists the pair. |
 | Free them | `<target> is being released (cuffer: <cuffer>, automatic: False)`. |
 | v9+: cuffer dies or walks far away | Release with `automatic: True`. |
+| v9+: force-class the cuffed player | Release with `automatic: True`. |
+| v10+: RA `release <id>` | Release with `automatic: False`; `EVENTBLOCK uncuff on` blocks it. |
 | `EVENTBLOCK cuff on`, try to cuff | Cuffing fails; on v5–v8 the target also keeps their items. |
 | `EVENTBLOCK uncuff on`, try to free | Freeing fails; automatic releases still happen. |
 | `EVENTBLOCK clear` | Normal behaviour. |
+
+### Network hot paths (after the 2026-11-10 optimisation pass)
+
+These paths were rewritten without reflection/allocations; behaviour must be unchanged. Use two players.
+
+| Version | Step | Expected |
+| :--- | :--- | :--- |
+| v5–v6 | `TESTNET <id> hide`, then `show` | The player disappears for others and comes back (per-receiver position messages, `NetworkHelper.SendUpdateVarsMessage`). |
+| v5–v8 | `TESTNET <id> fakenick ...` / `fakeapp ...` | The fake nickname/appearance is shown only to the chosen observer. |
+| v5–v8 | Switch items / reload while an item block is active (`EVENTBLOCK use` etc.) | The client is resynced as before. |
+| v7–v8 | `TESTNET <id> hide`, rejoin with the observer, hide again | Still hidden for the right receiver (connection → player map). |
+| v9–v11 | `TESTNET <id> hide`, then `show` | Same as above (transmit buffer read directly). |
+| v12–v13 | `SyncingPosition` (direct field reads) | ExamplePlugin no longer subscribes to it; verify with the plugin that uses the event. |
 
 ---
 

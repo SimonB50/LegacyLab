@@ -263,11 +263,11 @@ public class Player
     public Enums.RoleType RoleType
     {
 #if SERVER_LE_8
-        get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.curClass) : Enums.RoleType.None;
+        get => CharacterClassManager != null ? Enums.RoleType.Of(CharacterClassManager.curClass) : Enums.RoleType.None;
 #elif SERVER_GE_9 && SERVER_LE_11
-        get => CharacterClassManager != null ? new Enums.RoleType(CharacterClassManager.CurClass) : Enums.RoleType.None;
+        get => CharacterClassManager != null ? Enums.RoleType.Of(CharacterClassManager.CurClass) : Enums.RoleType.None;
 #elif SERVER_GE_12
-        get => PlayerRoleManager != null ? new Enums.RoleType(PlayerRoleManager.CurrentRole.RoleTypeId) : Enums.RoleType.None;
+        get => PlayerRoleManager != null ? Enums.RoleType.Of(PlayerRoleManager.CurrentRole.RoleTypeId) : Enums.RoleType.None;
 #endif
 #if SERVER_LE_10
         set => CharacterClassManager?.SetPlayersClass(value.Value, GameObject);
@@ -288,7 +288,7 @@ public class Player
 
             int cur = CharacterClassManager.curClass;
             if (cur >= 0 && cur < CharacterClassManager.klasy.Length)
-                return new Enums.Team(CharacterClassManager.klasy[cur].team);
+                return Enums.Team.Of(CharacterClassManager.klasy[cur].team);
             return Enums.Team.Dead;
 #elif SERVER_IS_9
             if (CharacterClassManager == null || CharacterClassManager.Classes == null)
@@ -297,16 +297,16 @@ public class Player
             for (int i = 0; i < CharacterClassManager.Classes.Length; i++)
             {
                 if (CharacterClassManager.Classes[i].roleId == CharacterClassManager.CurClass)
-                    return new Enums.Team(CharacterClassManager.Classes[i].team);
+                    return Enums.Team.Of(CharacterClassManager.Classes[i].team);
             }
 
             return Enums.Team.Dead;
 #elif SERVER_GE_10 && SERVER_LE_11
             if (CharacterClassManager?.CurRole == null)
                 return Enums.Team.Dead;
-            return new Enums.Team(CharacterClassManager.CurRole.team);
+            return Enums.Team.Of(CharacterClassManager.CurRole.team);
 #elif SERVER_GE_12
-            return PlayerRoleManager?.CurrentRole != null ? new Enums.Team(PlayerRoleManager.CurrentRole.Team) : Enums.Team.Dead;
+            return PlayerRoleManager?.CurrentRole != null ? Enums.Team.Of(PlayerRoleManager.CurrentRole.Team) : Enums.Team.Dead;
 #endif
         }
     }
@@ -348,8 +348,15 @@ public class Player
 
     public bool IsDead => !IsAlive;
 
+#if SERVER_LE_10
+    private Handcuffs _handcuffs;
+
+    private Handcuffs HandcuffsComponent => _handcuffs ?? (_handcuffs = GameObject != null ? GameObject.GetComponent<Handcuffs>() : null);
+#endif
+
     /// <summary>
-    /// Gets the player who handcuffed this player, or <see langword="null"/> if they are free (or the cuffer left).
+    /// Gets the player who handcuffed this player, or <see langword="null"/> if they are free, the cuffer left, or an
+    /// admin cuffed them (see <see cref="IsCuffed"/>).
     /// </summary>
     public Player Cuffer
     {
@@ -361,14 +368,14 @@ public class Player
 #if SERVER_LE_8
             foreach (Player player in List)
             {
-                Handcuffs handcuffs = player.GameObject != null ? player.GameObject.GetComponent<Handcuffs>() : null;
+                Handcuffs handcuffs = player.HandcuffsComponent;
                 if (handcuffs != null && handcuffs.cuffTarget == GameObject)
                     return player;
             }
 
             return null;
 #elif SERVER_LE_10
-            Handcuffs handcuffs = GameObject.GetComponent<Handcuffs>();
+            Handcuffs handcuffs = HandcuffsComponent;
             return handcuffs != null && handcuffs.CufferId > 0 ? Get(handcuffs.CufferId) : null;
 #else
             if (NetworkIdentity == null)
@@ -386,9 +393,29 @@ public class Player
     }
 
     /// <summary>
-    /// Gets a value indicating whether this player is handcuffed by another player.
+    /// Gets a value indicating whether this player is handcuffed, including admin cuffs without a cuffer
+    /// (v10 <c>ForceCuff</c>, v11+ RA <c>disarm</c>).
     /// </summary>
-    public bool IsCuffed => Cuffer != null;
+    public bool IsCuffed
+    {
+        get
+        {
+            if (GameObject == null)
+                return false;
+
+#if SERVER_LE_8
+            return Cuffer != null;
+#elif SERVER_IS_9
+            Handcuffs handcuffs = HandcuffsComponent;
+            return handcuffs != null && handcuffs.CufferId > 0;
+#elif SERVER_IS_10
+            Handcuffs handcuffs = HandcuffsComponent;
+            return handcuffs != null && (handcuffs.CufferId > 0 || handcuffs.ForceCuff);
+#else
+            return ReferenceHub != null && InventorySystem.Disarming.DisarmedPlayers.IsDisarmed(ReferenceHub.inventory);
+#endif
+        }
+    }
 
     /// <summary>
     /// Gets the player this spectator is watching, as last reported by their client, or <see langword="null"/>.
@@ -862,9 +889,9 @@ public class Player
                 return Enums.ItemType.None;
 
 #if SERVER_LE_10
-            return new Enums.ItemType(Inventory.curItem);
+            return Enums.ItemType.Of(Inventory.curItem);
 #elif SERVER_GE_11
-            return new Enums.ItemType(Inventory.GetSelectedItemType());
+            return Enums.ItemType.Of(Inventory.GetSelectedItemType());
 #endif
         }
 

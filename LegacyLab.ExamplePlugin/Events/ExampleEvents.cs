@@ -19,5 +19,4 @@ namespace LegacyLab.ExamplePlugin;
 /// </summary>
 public partial class ExampleEvents : EventModule
 {
-    private static readonly Dictionary<int, int> SpinbotStreakByPlayerId = new();
 }
