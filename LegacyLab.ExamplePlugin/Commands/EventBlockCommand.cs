@@ -141,6 +141,18 @@ public partial class ExamplePlugin
                 ctx.Reply($"[EVENTBLOCK] Block SCP-914: {(BlockScp914 ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "racmd":
+            case "ra":
+                BlockRaCommands = ParseToggle(toggle, BlockRaCommands);
+                ctx.Reply($"[EVENTBLOCK] Block RA commands (except EVENTBLOCK): {(BlockRaCommands ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "exception":
+            case "exceptions":
+                ThrowInHandlers = ParseToggle(toggle, ThrowInHandlers);
+                ctx.Reply($"[EVENTBLOCK] Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}", true);
+                break;
+
             case "all":
                 bool allState = ParseToggle(toggle, BlockShooting || BlockReloading || BlockUsing || BlockThrowing || BlockMuting || BlockHurting || BlockDying || BlockRoleChange || BlockEscaping || BlockElevator || BlockTesla || BlockRespawn || BlockPickingUp || BlockDropping || BlockScp914);
                 BlockShooting = allState;
@@ -180,6 +192,8 @@ public partial class ExamplePlugin
                 BlockDropping = false;
                 BlockScp914 = false;
                 BlockBanning = false;
+                BlockRaCommands = false;
+                ThrowInHandlers = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -201,8 +215,10 @@ public partial class ExamplePlugin
                     $"  Tesla: {(BlockTesla ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Respawn: {(BlockRespawn ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  SCP-914: {(BlockScp914 ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Banning: {(BlockBanning ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|all|clear> [on|off]",
+                    $"  Banning: {(BlockBanning ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  RA commands: {(BlockRaCommands ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Throw in command handlers: {(ThrowInHandlers ? "ON" : "OFF")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|all|clear> [on|off]",
                     true);
                 break;
         }

@@ -7,21 +7,14 @@ using LegacyLab.API.Events.EventArgs.Intercom;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.EventArgs.Round;
 using LegacyLab.API.Events.EventArgs.Scp914;
+using LegacyLab.API.Events.EventArgs.Server;
 using LegacyLab.API.Events.EventArgs.Warhead;
 using LegacyLab.API.Features;
 
 namespace LegacyLab.ExamplePlugin;
 
-public class ExampleEvents : EventModule
+public partial class ExampleEvents
 {
-    private static readonly Dictionary<int, int> SpinbotStreakByPlayerId = new();
-
-    public override void OnWaitingForPlayers()
-    {
-        SpinbotStreakByPlayerId.Clear();
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Waiting for players...");
-    }
-
     public override void OnPlayerJoined(PlayerJoinedEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player joined: {ev.Player?.Nickname} (ID: {ev.Player?.Id})");
@@ -268,216 +261,19 @@ public class ExampleEvents : EventModule
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) escaped: {ev.OldRole} -> {ev.NewRole}!");
     }
 
-    public override void OnInteractingDoor(InteractingDoorEventArgs ev)
+    // PlayerSpawning (v6+): logs every spawn and applies the SPAWNPOS command position.
+    public override void OnPlayerSpawning(PlayerSpawningEventArgs ev)
     {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is interacting with door '{ev.Door?.Name}' (CanOpen: {ev.CanOpen}).");
-    }
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is spawning as {ev.Role} at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}).");
 
-    public override void OnInteractedDoor(InteractedDoorEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} interacted with door '{ev.Door?.Name}' (IsOpen: {ev.IsOpen}).");
-    }
-
-    public override void OnInteractingElevator(InteractingElevatorEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is interacting with elevator '{ev.Elevator?.Name}' (Status: {ev.Elevator?.Status}).");
-
-        if (ExamplePlugin.BlockElevator)
+        float[] forced = ExamplePlugin.ForcedSpawnPosition;
+        if (forced != null)
         {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[ExamplePlugin] Blocked elevator interaction for {ev.Player?.Nickname} (EVENTBLOCK active).");
+            ev.PositionX = forced[0];
+            ev.PositionY = forced[1];
+            ev.PositionZ = forced[2];
+            ConsoleLogger.Warn($"[ExamplePlugin] Moved spawn of {ev.Player?.Nickname} to ({forced[0]:0.0}, {forced[1]:0.0}, {forced[2]:0.0}) (SPAWNPOS active).");
         }
-    }
-
-    public override void OnInteractedElevator(InteractedElevatorEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} interacted with elevator '{ev.Elevator?.Name}'.");
-    }
-
-    public override void OnTriggeringTesla(TriggeringTeslaEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (Team: {ev.Player?.Team}) is triggering TeslaGate at ({ev.TeslaGate?.PositionX:0.0}, {ev.TeslaGate?.PositionY:0.0}, {ev.TeslaGate?.PositionZ:0.0}).");
-
-        if (ExamplePlugin.BlockTesla)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[ExamplePlugin] Blocked TeslaGate trigger for {ev.Player?.Nickname} (EVENTBLOCK active).");
-        }
-    }
-
-    public override void OnStartingWarhead(StartingWarheadEventArgs ev)
-    {
-        string starter = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : (ev.IsAuto ? "Automatic" : "Server/RA");
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown is starting. Initiator: {starter}.");
-    }
-
-    public override void OnStartedWarhead(StartedWarheadEventArgs ev)
-    {
-        string starter = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : (ev.IsAuto ? "Automatic" : "Server/RA");
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown started. Initiator: {starter}.");
-    }
-
-    public override void OnStoppingWarhead(StoppingWarheadEventArgs ev)
-    {
-        string stopper = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown is being stopped by: {stopper}.");
-    }
-
-    public override void OnStoppedWarhead(StoppedWarheadEventArgs ev)
-    {
-        string stopper = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Warhead countdown was stopped by: {stopper}.");
-    }
-
-    public override void OnDetonatingWarhead(DetonatingWarheadEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Warhead is detonating!");
-    }
-
-    public override void OnDetonatedWarhead(DetonatedWarheadEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Warhead has detonated!");
-    }
-
-    public override void OnChangingWarheadLever(ChangingWarheadLeverEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is toggling Warhead lever: {ev.CurrentState} -> {ev.NewState}.");
-    }
-
-    public override void OnChangingWarheadButton(ChangingWarheadButtonEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is toggling Warhead button/keycard: {ev.CurrentState} -> {ev.NewState}.");
-    }
-
-    public override void OnIntercomSpeaking(IntercomSpeakingEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) is speaking on the Intercom.");
-    }
-
-    public override void OnIntercomSpeechEnded(IntercomSpeechEndedEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} (ID: {ev.Player?.Id}) finished speaking on the Intercom.");
-    }
-
-    public override void OnRoundStarting(RoundStartingEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is starting...");
-    }
-
-    public override void OnRoundStarted(RoundStartedEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round has started!");
-    }
-
-    public override void OnRoundEnding(RoundEndingEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Round is ending! Winning team: {ev.LeadingTeam}.");
-    }
-
-    public override void OnRoundEnded(RoundEndedEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Round has ended! Winning team: {ev.LeadingTeam}, Duration: {ev.Duration.Minutes:D2}:{ev.Duration.Seconds:D2}.");
-    }
-
-    public override void OnRestartingRound(RestartingRoundEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) Round is restarting...");
-    }
-
-    public override void OnRespawningTeam(RespawningTeamEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Team is respawning: {ev.Team}.");
-
-        if (ExamplePlugin.BlockRespawn)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[ExamplePlugin] Blocked team respawn ({ev.Team}) (EVENTBLOCK active).");
-        }
-    }
-
-    public override void OnDecontaminating(DecontaminatingEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) LCZ Decontamination is starting...");
-    }
-
-    public override void OnDecontaminated(DecontaminatedEventArgs ev)
-    {
-        ConsoleLogger.Info("[ExamplePlugin] (EventModule) LCZ Decontamination has begun!");
-    }
-
-    public override void OnDecontaminationAnnouncing(DecontaminationAnnouncingEventArgs ev)
-    {
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) LCZ Decontamination announcement (Phase: {ev.Phase}, IsGlobal: {ev.IsGlobal}).");
-    }
-
-    public override void OnActivatingScp914(ActivatingScp914EventArgs ev)
-    {
-        string activator = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 is being activated by {activator} on setting {ev.KnobSetting}.");
-
-        if (ExamplePlugin.BlockScp914)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[ExamplePlugin] Blocked SCP-914 activation by {activator} (EVENTBLOCK active).");
-        }
-    }
-
-    public override void OnActivatedScp914(ActivatedScp914EventArgs ev)
-    {
-        string activator = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 activated by {activator} on setting {ev.KnobSetting}!");
-    }
-
-    public override void OnChangingKnobSetting(ChangingKnobSettingEventArgs ev)
-    {
-        string changer = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 knob is changing ({changer}): {ev.OldKnobSetting} -> {ev.KnobSetting}.");
-
-        if (ExamplePlugin.BlockScp914)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn($"[ExamplePlugin] Blocked SCP-914 knob change by {changer} (EVENTBLOCK active).");
-        }
-    }
-
-    public override void OnChangedKnobSetting(ChangedKnobSettingEventArgs ev)
-    {
-        string changer = ev.Player != null ? $"{ev.Player.Nickname} (ID: {ev.Player.Id})" : "Server/RA";
-        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) SCP-914 knob changed ({changer}): {ev.OldKnobSetting} -> {ev.KnobSetting}.");
-    }
-
-    public override void OnUpgradingScp914(UpgradingScp914EventArgs ev)
-    {
-        ConsoleLogger.Info(
-            $"[ExamplePlugin] (EventModule) SCP-914 is upgrading intake batch: " +
-            $"Players={ev.Players?.Count ?? 0}, Pickups={ev.Pickups?.Count ?? 0}, Knob={ev.KnobSetting}, Mode={ev.Mode}.");
-
-        if (ExamplePlugin.BlockScp914)
-        {
-            ev.IsAllowed = false;
-            ConsoleLogger.Warn("[ExamplePlugin] Blocked SCP-914 batch upgrade (EVENTBLOCK active).");
-        }
-    }
-
-    public override void OnUpgradingPickup(UpgradingPickupEventArgs ev)
-    {
-        ConsoleLogger.Info(
-            $"[ExamplePlugin] (EventModule) SCP-914 upgrading pickup #{ev.Pickup?.Serial}: " +
-            $"{ev.Pickup?.Type} -> {ev.OutputItemType} (Knob: {ev.KnobSetting}).");
-    }
-
-    public override void OnUpgradingPlayer(UpgradingPlayerEventArgs ev)
-    {
-        ConsoleLogger.Info(
-            $"[ExamplePlugin] (EventModule) SCP-914 processing player {ev.Player?.Nickname} (ID: {ev.Player?.Id}): " +
-            $"UpgradeItems={ev.UpgradeItems}, HeldOnly={ev.HeldOnly}, Knob={ev.KnobSetting}.");
-    }
-
-    public override void OnUpgradingInventoryItem(UpgradingInventoryItemEventArgs ev)
-    {
-        ConsoleLogger.Info(
-            $"[ExamplePlugin] (EventModule) SCP-914 upgrading inventory item of {ev.Player?.Nickname}: " +
-            $"{ev.Item?.Type} -> {ev.OutputItemType} (Knob: {ev.KnobSetting}).");
     }
 
     public override void OnSyncingPosition(SyncingPositionEventArgs ev)

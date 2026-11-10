@@ -74,75 +74,83 @@ public class PlayerEvents
 
     public static event Action<SyncingPositionEventArgs> SyncingPosition;
 
+    public static event Action<PlayerConsoleCommandExecutingEventArgs> PlayerConsoleCommandExecuting;
+
+    public static event Action<PlayerSpawningEventArgs> PlayerSpawning;
+
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
 
     internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
 
-    public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined?.Invoke(ev);
+    public static void OnPlayerJoined(PlayerJoinedEventArgs ev) => PlayerJoined.InvokeSafely(ev);
 
-    public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft?.Invoke(ev);
+    public static void OnPlayerLeft(PlayerLeftEventArgs ev) => PlayerLeft.InvokeSafely(ev);
 
-    public static void OnPlayerBanning(PlayerBanningEventArgs ev) => PlayerBanning?.Invoke(ev);
+    public static void OnPlayerBanning(PlayerBanningEventArgs ev) => PlayerBanning.InvokeSafely(ev);
 
-    public static void OnPlayerBanned(PlayerBannedEventArgs ev) => PlayerBanned?.Invoke(ev);
+    public static void OnPlayerBanned(PlayerBannedEventArgs ev) => PlayerBanned.InvokeSafely(ev);
 
-    public static void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev) => PlayerDroppingItem?.Invoke(ev);
+    public static void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev) => PlayerDroppingItem.InvokeSafely(ev);
 
-    public static void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev) => PlayerPickingUpItem?.Invoke(ev);
+    public static void OnPlayerPickingUpItem(PlayerPickingUpItemEventArgs ev) => PlayerPickingUpItem.InvokeSafely(ev);
 
-    public static void OnPlayerChangingItem(PlayerChangingItemEventArgs ev) => PlayerChangingItem?.Invoke(ev);
+    public static void OnPlayerChangingItem(PlayerChangingItemEventArgs ev) => PlayerChangingItem.InvokeSafely(ev);
 
-    public static void OnPlayerShooting(PlayerShootingEventArgs ev) => PlayerShooting?.Invoke(ev);
+    public static void OnPlayerShooting(PlayerShootingEventArgs ev) => PlayerShooting.InvokeSafely(ev);
 
-    public static void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev) => PlayerReloadingWeapon?.Invoke(ev);
+    public static void OnPlayerReloadingWeapon(PlayerReloadingWeaponEventArgs ev) => PlayerReloadingWeapon.InvokeSafely(ev);
 
-    public static void OnPlayerUsingItem(PlayerUsingItemEventArgs ev) => PlayerUsingItem?.Invoke(ev);
+    public static void OnPlayerUsingItem(PlayerUsingItemEventArgs ev) => PlayerUsingItem.InvokeSafely(ev);
 
-    public static void OnPlayerUsedItem(PlayerUsedItemEventArgs ev) => PlayerUsedItem?.Invoke(ev);
+    public static void OnPlayerUsedItem(PlayerUsedItemEventArgs ev) => PlayerUsedItem.InvokeSafely(ev);
 
-    public static void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev) => PlayerCancelledUsingItem?.Invoke(ev);
+    public static void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev) => PlayerCancelledUsingItem.InvokeSafely(ev);
 
-    public static void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev) => PlayerThrowingItem?.Invoke(ev);
+    public static void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev) => PlayerThrowingItem.InvokeSafely(ev);
 
-    public static void OnPlayerThrownItem(PlayerThrownItemEventArgs ev) => PlayerThrownItem?.Invoke(ev);
+    public static void OnPlayerThrownItem(PlayerThrownItemEventArgs ev) => PlayerThrownItem.InvokeSafely(ev);
 
-    public static void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev) => PlayerCancelledThrowingItem?.Invoke(ev);
+    public static void OnPlayerCancelledThrowingItem(PlayerCancelledThrowingItemEventArgs ev) => PlayerCancelledThrowingItem.InvokeSafely(ev);
 
-    public static void OnPlayerMuting(PlayerMutingEventArgs ev) => PlayerMuting?.Invoke(ev);
+    public static void OnPlayerMuting(PlayerMutingEventArgs ev) => PlayerMuting.InvokeSafely(ev);
 
-    public static void OnPlayerMuted(PlayerMutedEventArgs ev) => PlayerMuted?.Invoke(ev);
+    public static void OnPlayerMuted(PlayerMutedEventArgs ev) => PlayerMuted.InvokeSafely(ev);
 
-    public static void OnPlayerUnmuting(PlayerUnmutingEventArgs ev) => PlayerUnmuting?.Invoke(ev);
+    public static void OnPlayerUnmuting(PlayerUnmutingEventArgs ev) => PlayerUnmuting.InvokeSafely(ev);
 
-    public static void OnPlayerUnmuted(PlayerUnmutedEventArgs ev) => PlayerUnmuted?.Invoke(ev);
+    public static void OnPlayerUnmuted(PlayerUnmutedEventArgs ev) => PlayerUnmuted.InvokeSafely(ev);
 
-    public static void OnInteractingDoor(InteractingDoorEventArgs ev) => InteractingDoor?.Invoke(ev);
+    public static void OnInteractingDoor(InteractingDoorEventArgs ev) => InteractingDoor.InvokeSafely(ev);
 
-    public static void OnInteractedDoor(InteractedDoorEventArgs ev) => InteractedDoor?.Invoke(ev);
+    public static void OnInteractedDoor(InteractedDoorEventArgs ev) => InteractedDoor.InvokeSafely(ev);
 
-    public static void OnPlayerHurting(PlayerHurtingEventArgs ev) => PlayerHurting?.Invoke(ev);
+    public static void OnPlayerHurting(PlayerHurtingEventArgs ev) => PlayerHurting.InvokeSafely(ev);
 
-    public static void OnPlayerHurt(PlayerHurtEventArgs ev) => PlayerHurt?.Invoke(ev);
+    public static void OnPlayerHurt(PlayerHurtEventArgs ev) => PlayerHurt.InvokeSafely(ev);
 
-    public static void OnPlayerDying(PlayerDyingEventArgs ev) => PlayerDying?.Invoke(ev);
+    public static void OnPlayerDying(PlayerDyingEventArgs ev) => PlayerDying.InvokeSafely(ev);
 
-    public static void OnPlayerDied(PlayerDiedEventArgs ev) => PlayerDied?.Invoke(ev);
+    public static void OnPlayerDied(PlayerDiedEventArgs ev) => PlayerDied.InvokeSafely(ev);
 
-    public static void OnPlayerChangingRole(PlayerChangingRoleEventArgs ev) => PlayerChangingRole?.Invoke(ev);
+    public static void OnPlayerChangingRole(PlayerChangingRoleEventArgs ev) => PlayerChangingRole.InvokeSafely(ev);
 
-    public static void OnPlayerChangedRole(PlayerChangedRoleEventArgs ev) => PlayerChangedRole?.Invoke(ev);
+    public static void OnPlayerChangedRole(PlayerChangedRoleEventArgs ev) => PlayerChangedRole.InvokeSafely(ev);
 
-    public static void OnPlayerEscaping(PlayerEscapingEventArgs ev) => PlayerEscaping?.Invoke(ev);
+    public static void OnPlayerEscaping(PlayerEscapingEventArgs ev) => PlayerEscaping.InvokeSafely(ev);
 
-    public static void OnPlayerEscaped(PlayerEscapedEventArgs ev) => PlayerEscaped?.Invoke(ev);
+    public static void OnPlayerEscaped(PlayerEscapedEventArgs ev) => PlayerEscaped.InvokeSafely(ev);
 
-    public static void OnInteractingElevator(InteractingElevatorEventArgs ev) => InteractingElevator?.Invoke(ev);
+    public static void OnInteractingElevator(InteractingElevatorEventArgs ev) => InteractingElevator.InvokeSafely(ev);
 
-    public static void OnInteractedElevator(InteractedElevatorEventArgs ev) => InteractedElevator?.Invoke(ev);
+    public static void OnInteractedElevator(InteractedElevatorEventArgs ev) => InteractedElevator.InvokeSafely(ev);
 
-    public static void OnTriggeringTesla(TriggeringTeslaEventArgs ev) => TriggeringTesla?.Invoke(ev);
+    public static void OnTriggeringTesla(TriggeringTeslaEventArgs ev) => TriggeringTesla.InvokeSafely(ev);
 
-    public static void OnTransmittingPosition(TransmittingPositionEventArgs ev) => TransmittingPosition?.Invoke(ev);
+    public static void OnTransmittingPosition(TransmittingPositionEventArgs ev) => TransmittingPosition.InvokeSafely(ev);
 
-    public static void OnSyncingPosition(SyncingPositionEventArgs ev) => SyncingPosition?.Invoke(ev);
+    public static void OnSyncingPosition(SyncingPositionEventArgs ev) => SyncingPosition.InvokeSafely(ev);
+
+    public static void OnPlayerConsoleCommandExecuting(PlayerConsoleCommandExecutingEventArgs ev) => PlayerConsoleCommandExecuting.InvokeSafely(ev);
+
+    public static void OnPlayerSpawning(PlayerSpawningEventArgs ev) => PlayerSpawning.InvokeSafely(ev);
 }

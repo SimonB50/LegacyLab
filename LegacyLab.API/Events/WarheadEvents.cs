@@ -22,19 +22,19 @@ public class WarheadEvents
 
     public static event Action<ChangingWarheadButtonEventArgs> ChangingButton;
 
-    public static void OnStarting(StartingWarheadEventArgs ev) => Starting?.Invoke(ev);
+    public static void OnStarting(StartingWarheadEventArgs ev) => Starting.InvokeSafely(ev);
 
-    public static void OnStarted(StartedWarheadEventArgs ev) => Started?.Invoke(ev);
+    public static void OnStarted(StartedWarheadEventArgs ev) => Started.InvokeSafely(ev);
 
-    public static void OnStopping(StoppingWarheadEventArgs ev) => Stopping?.Invoke(ev);
+    public static void OnStopping(StoppingWarheadEventArgs ev) => Stopping.InvokeSafely(ev);
 
-    public static void OnStopped(StoppedWarheadEventArgs ev) => Stopped?.Invoke(ev);
+    public static void OnStopped(StoppedWarheadEventArgs ev) => Stopped.InvokeSafely(ev);
 
-    public static void OnDetonating(DetonatingWarheadEventArgs ev) => Detonating?.Invoke(ev);
+    public static void OnDetonating(DetonatingWarheadEventArgs ev) => Detonating.InvokeSafely(ev);
 
-    public static void OnDetonated(DetonatedWarheadEventArgs ev) => Detonated?.Invoke(ev);
+    public static void OnDetonated(DetonatedWarheadEventArgs ev) => Detonated.InvokeSafely(ev);
 
-    public static void OnChangingLever(ChangingWarheadLeverEventArgs ev) => ChangingLever?.Invoke(ev);
+    public static void OnChangingLever(ChangingWarheadLeverEventArgs ev) => ChangingLever.InvokeSafely(ev);
 
-    public static void OnChangingButton(ChangingWarheadButtonEventArgs ev) => ChangingButton?.Invoke(ev);
+    public static void OnChangingButton(ChangingWarheadButtonEventArgs ev) => ChangingButton.InvokeSafely(ev);
 }

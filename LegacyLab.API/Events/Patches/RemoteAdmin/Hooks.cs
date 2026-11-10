@@ -5,6 +5,7 @@ using System.Linq;
 using HarmonyLib;
 
 using LegacyLab.API.Events.EventArgs.Player;
+using LegacyLab.API.Events.EventArgs.Server;
 
 using RemoteAdmin;
 
@@ -385,6 +386,38 @@ public static class Hooks
     }
 #endif
 
+    /// <summary>
+    /// Raises <see cref="ServerEvents.RemoteAdminCommandExecuting"/> for a split query.
+    /// </summary>
+    /// <returns><see langword="null"/> when the query may run, otherwise the event (blocked by a plugin) whose reply must be sent.</returns>
+    internal static RemoteAdminCommandExecutingEventArgs RaiseExecuting(PlayerWrapper sender, string rawQuery, string[] query)
+    {
+        if (query.Length == 0)
+            return null;
+
+        // The panel polls REQUEST_DATA ... SILENT every few seconds; reporting it would only spam plugins.
+        if (string.Equals(query[0], "REQUEST_DATA", StringComparison.OrdinalIgnoreCase) && IsSilent(query))
+            return null;
+
+        var ev = new RemoteAdminCommandExecutingEventArgs(sender, rawQuery, query[0].ToUpperInvariant(), CommandLine.Tail(query));
+        ServerEvents.OnRemoteAdminCommandExecuting(ev);
+        return ev.IsAllowed ? null : ev;
+    }
+
+#if SERVER_GE_9
+    internal static PlayerWrapper GetPlayer(CommandSender sender)
+    {
+        if (sender is not PlayerCommandSender playerSender)
+            return null;
+
+#if SERVER_LE_11
+        return playerSender.Processor != null ? PlayerWrapper.Get(playerSender.Processor.gameObject) : null;
+#else
+        return playerSender.ReferenceHub != null ? PlayerWrapper.Get(playerSender.ReferenceHub.gameObject) : null;
+#endif
+    }
+#endif
+
     internal static bool TryGetHandler(string program, out Action<RaContext> handler)
     {
         handler = null;
@@ -486,6 +519,15 @@ public static class RemoteAdminProcessQueryLegacyPatch
         }
 
         string command = query[0].ToUpper();
+
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(
+            __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null, q, query);
+        if (executing != null)
+        {
+            Hooks.ReplyLegacy(__instance, $"{command}#{executing.Response}", executing.IsSuccess);
+            return false;
+        }
+
 #if SERVER_LE_8
         if (command == "REQUEST_DATA" && query.Length >= 2)
         {
@@ -769,6 +811,14 @@ public static class RemoteAdminProcessQueryPatch
         }
 
         string command = query[0].ToUpper();
+
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(Hooks.GetPlayer(sender), q, query);
+        if (executing != null)
+        {
+            sender.RaReply($"{command}#{executing.Response}", executing.IsSuccess, true, string.Empty);
+            return false;
+        }
+
 #if SERVER_IS_9
         if (command == "REQUEST_DATA" && query.Length >= 2)
         {
@@ -924,6 +974,14 @@ public static class RemoteAdminProcessQueryPatch
         }
 
         string command = query[0].ToUpperInvariant();
+
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(Hooks.GetPlayer(sender), q, query);
+        if (executing != null)
+        {
+            sender.RaReply($"{command}#{executing.Response}", executing.IsSuccess, true, string.Empty);
+            return false;
+        }
+
         if (!Hooks.TryGetHandler(command, out var handler))
         {
             return true;

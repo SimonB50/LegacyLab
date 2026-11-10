@@ -12,9 +12,9 @@ public class DecontaminationEvents
 
     public static event Action<DecontaminationAnnouncingEventArgs> Announcing;
 
-    public static void OnDecontaminating(DecontaminatingEventArgs ev) => Decontaminating?.Invoke(ev);
+    public static void OnDecontaminating(DecontaminatingEventArgs ev) => Decontaminating.InvokeSafely(ev);
 
-    public static void OnDecontaminated(DecontaminatedEventArgs ev) => Decontaminated?.Invoke(ev);
+    public static void OnDecontaminated(DecontaminatedEventArgs ev) => Decontaminated.InvokeSafely(ev);
 
-    public static void OnAnnouncing(DecontaminationAnnouncingEventArgs ev) => Announcing?.Invoke(ev);
+    public static void OnAnnouncing(DecontaminationAnnouncingEventArgs ev) => Announcing.InvokeSafely(ev);
 }

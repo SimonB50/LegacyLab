@@ -25,19 +25,19 @@ public class Scp914Events
 
     public static event Action<UpgradingInventoryItemEventArgs> UpgradingInventoryItem;
 
-    public static void OnActivating(ActivatingScp914EventArgs ev) => Activating?.Invoke(ev);
+    public static void OnActivating(ActivatingScp914EventArgs ev) => Activating.InvokeSafely(ev);
 
-    public static void OnActivated(ActivatedScp914EventArgs ev) => Activated?.Invoke(ev);
+    public static void OnActivated(ActivatedScp914EventArgs ev) => Activated.InvokeSafely(ev);
 
-    public static void OnChangingKnobSetting(ChangingKnobSettingEventArgs ev) => ChangingKnobSetting?.Invoke(ev);
+    public static void OnChangingKnobSetting(ChangingKnobSettingEventArgs ev) => ChangingKnobSetting.InvokeSafely(ev);
 
-    public static void OnChangedKnobSetting(ChangedKnobSettingEventArgs ev) => ChangedKnobSetting?.Invoke(ev);
+    public static void OnChangedKnobSetting(ChangedKnobSettingEventArgs ev) => ChangedKnobSetting.InvokeSafely(ev);
 
-    public static void OnUpgrading(UpgradingScp914EventArgs ev) => Upgrading?.Invoke(ev);
+    public static void OnUpgrading(UpgradingScp914EventArgs ev) => Upgrading.InvokeSafely(ev);
 
-    public static void OnUpgradingPickup(UpgradingPickupEventArgs ev) => UpgradingPickup?.Invoke(ev);
+    public static void OnUpgradingPickup(UpgradingPickupEventArgs ev) => UpgradingPickup.InvokeSafely(ev);
 
-    public static void OnUpgradingPlayer(UpgradingPlayerEventArgs ev) => UpgradingPlayer?.Invoke(ev);
+    public static void OnUpgradingPlayer(UpgradingPlayerEventArgs ev) => UpgradingPlayer.InvokeSafely(ev);
 
-    public static void OnUpgradingInventoryItem(UpgradingInventoryItemEventArgs ev) => UpgradingInventoryItem?.Invoke(ev);
+    public static void OnUpgradingInventoryItem(UpgradingInventoryItemEventArgs ev) => UpgradingInventoryItem.InvokeSafely(ev);
 }

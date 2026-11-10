@@ -139,4 +139,12 @@ public partial class EventModule
     public virtual void OnSyncingPosition(SyncingPositionEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerConsoleCommandExecuting(PlayerConsoleCommandExecutingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerSpawning(PlayerSpawningEventArgs ev)
+    {
+    }
 }

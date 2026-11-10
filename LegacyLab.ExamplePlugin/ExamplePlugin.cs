@@ -125,6 +125,14 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
             usage: new[] { "status/shoot/reload/use/throw/mute/hurt/die/role/escape/all/clear", "[on/off]" },
             aliases: new[] { "eblock", "testblock" });
 
+        // Example: Test the PlayerSpawning event by moving every spawn to a stored position (v6+).
+        // Usage: SPAWNPOS <PlayerId> | SPAWNPOS clear
+        Hooks.Register(
+            "SPAWNPOS",
+            OnSpawnPosCommand,
+            description: "Moves every spawn to a player's current position (PlayerSpawning test), or 'clear' to undo.",
+            usage: new[] { "%player%/clear" });
+
         // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
         // Usage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]
         Hooks.Register(
@@ -290,6 +298,16 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockScp914 { get; set; }
 
     public static bool BlockBanning { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether every Remote Admin command except EVENTBLOCK is blocked (see <see cref="CommandTestEvents"/>).
+    /// </summary>
+    public static bool BlockRaCommands { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <see cref="ThrowingTestEvents"/> throws from command handlers.
+    /// </summary>
+    public static bool ThrowInHandlers { get; set; }
 
     public static bool AntiCheatTelemetryEnabled { get; set; } = true;
 }

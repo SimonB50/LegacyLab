@@ -20,17 +20,17 @@ public class RoundEvents
 
     public static event Action<RespawningTeamEventArgs> RespawningTeam;
 
-    public static void OnWaitingForPlayers() => WaitingForPlayers?.Invoke();
+    public static void OnWaitingForPlayers() => WaitingForPlayers.InvokeSafely();
 
-    public static void OnStarting(RoundStartingEventArgs ev) => Starting?.Invoke(ev);
+    public static void OnStarting(RoundStartingEventArgs ev) => Starting.InvokeSafely(ev);
 
-    public static void OnStarted(RoundStartedEventArgs ev) => Started?.Invoke(ev);
+    public static void OnStarted(RoundStartedEventArgs ev) => Started.InvokeSafely(ev);
 
-    public static void OnEnding(RoundEndingEventArgs ev) => Ending?.Invoke(ev);
+    public static void OnEnding(RoundEndingEventArgs ev) => Ending.InvokeSafely(ev);
 
-    public static void OnEnded(RoundEndedEventArgs ev) => Ended?.Invoke(ev);
+    public static void OnEnded(RoundEndedEventArgs ev) => Ended.InvokeSafely(ev);
 
-    public static void OnRestarting(RestartingRoundEventArgs ev) => Restarting?.Invoke(ev);
+    public static void OnRestarting(RestartingRoundEventArgs ev) => Restarting.InvokeSafely(ev);
 
-    public static void OnRespawningTeam(RespawningTeamEventArgs ev) => RespawningTeam?.Invoke(ev);
+    public static void OnRespawningTeam(RespawningTeamEventArgs ev) => RespawningTeam.InvokeSafely(ev);
 }
