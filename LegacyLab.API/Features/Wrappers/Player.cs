@@ -348,6 +348,30 @@ public class Player
 
     public bool IsDead => !IsAlive;
 
+    /// <summary>
+    /// Gets the player this spectator is watching, as last reported by their client, or <see langword="null"/>.
+    /// Always <see langword="null"/> before v11: older servers are never told who a spectator watches.
+    /// </summary>
+    public Player SpectatedPlayer
+    {
+        get
+        {
+#if SERVER_IS_11
+            if (ReferenceHub == null || ReferenceHub.spectatorManager == null)
+                return null;
+
+            return Get(ReferenceHub.spectatorManager.CurrentSpectatedPlayer);
+#elif SERVER_GE_12
+            if (ReferenceHub == null || ReferenceHub.roleManager.CurrentRole is not PlayerRoles.Spectating.SpectatorRole spectator)
+                return null;
+
+            return ReferenceHub.TryGetHubNetID(spectator.SyncedSpectatedNetId, out ReferenceHub target) ? Get(target) : null;
+#else
+            return null;
+#endif
+        }
+    }
+
     public bool IsScp => Team == Enums.Team.SCPs;
 
     public bool IsTutorial => RoleType == Enums.RoleType.Tutorial;

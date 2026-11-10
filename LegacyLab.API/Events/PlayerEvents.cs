@@ -78,6 +78,8 @@ public class PlayerEvents
 
     public static event Action<PlayerSpawningEventArgs> PlayerSpawning;
 
+    public static event Action<PlayerChangedSpectatedPlayerEventArgs> PlayerChangedSpectatedPlayer;
+
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
 
     internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
@@ -153,4 +155,6 @@ public class PlayerEvents
     public static void OnPlayerConsoleCommandExecuting(PlayerConsoleCommandExecutingEventArgs ev) => PlayerConsoleCommandExecuting.InvokeSafely(ev);
 
     public static void OnPlayerSpawning(PlayerSpawningEventArgs ev) => PlayerSpawning.InvokeSafely(ev);
+
+    public static void OnPlayerChangedSpectatedPlayer(PlayerChangedSpectatedPlayerEventArgs ev) => PlayerChangedSpectatedPlayer.InvokeSafely(ev);
 }

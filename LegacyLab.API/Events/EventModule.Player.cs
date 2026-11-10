@@ -147,4 +147,8 @@ public partial class EventModule
     public virtual void OnPlayerSpawning(PlayerSpawningEventArgs ev)
     {
     }
+
+    public virtual void OnPlayerChangedSpectatedPlayer(PlayerChangedSpectatedPlayerEventArgs ev)
+    {
+    }
 }

@@ -133,6 +133,12 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
             description: "Moves every spawn to a player's current position (PlayerSpawning test), or 'clear' to undo.",
             usage: new[] { "%player%/clear" });
 
+        // Example: List spectators and whom they watch (Player.SpectatedPlayer, v11+).
+        Hooks.Register(
+            "SPECTATORS",
+            OnSpectatorsCommand,
+            description: "Lists dead players and whom their client is spectating (v11+).");
+
         // Example: Register custom Remote Admin command to test player muting/unmuting wrapper API across all versions.
         // Usage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]
         Hooks.Register(

@@ -276,6 +276,15 @@ public partial class ExampleEvents
         }
     }
 
+    // PlayerChangedSpectatedPlayer (v11+): logs the switch and tells the spectator in their game console. See also SPECTATORS.
+    public override void OnPlayerChangedSpectatedPlayer(PlayerChangedSpectatedPlayerEventArgs ev)
+    {
+        string oldTarget = ev.OldTarget != null ? ev.OldTarget.Nickname : "nobody";
+        string newTarget = ev.NewTarget != null ? ev.NewTarget.Nickname : "nobody";
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Spectator {ev.Player?.Nickname} (ID: {ev.Player?.Id}) switched: {oldTarget} -> {newTarget}.");
+        ev.Player?.SendConsoleMessage($"[ExamplePlugin] You are now watching {newTarget} (was {oldTarget}).", "yellow");
+    }
+
     public override void OnSyncingPosition(SyncingPositionEventArgs ev)
     {
         if (!ExamplePlugin.AntiCheatTelemetryEnabled || ev.Player == null || !ev.Player.IsAlive)
