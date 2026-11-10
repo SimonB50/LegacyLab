@@ -225,6 +225,8 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `InteractingElevator` | `all` | `InteractingElevatorEventArgs` | `IsAllowed` | Fires when a player presses an elevator call or destination button. Contains `Elevator`. |
 | `InteractedElevator` | `all` | `InteractedElevatorEventArgs` | — | Fires after elevator movement has been initiated. |
 | `TriggeringTesla` | `all` *(except v6)* | `TriggeringTeslaEventArgs` | `IsAllowed` | Fires when a player approaches a Tesla gate. Setting `IsAllowed = false` prevents the gate from bursting. *(Not available on `v6` due to engine differences).* |
+| `InteractingLocker` | `all` | `PlayerInteractingLockerEventArgs` | `IsAllowed` | Fires before a player uses a locker. Contains `Player`, `Chamber` (`-1` on `v5`–`v8`) and `Position` (`PositionX/Y/Z`). `v5`–`v7`: taking the single item out of an old item locker; `v8`: opening an old locker; `v9+`: opening/closing a chamber (weapon lockers, SCP pedestals, ...). Raised after the game's range/cooldown checks. |
+| `InteractingGenerator` | `v8+` | `PlayerInteractingGeneratorEventArgs` | `IsAllowed` | Fires before a player uses an SCP-079 generator. Contains `Player`, `Position` and `Action` (`GeneratorAction.Door` = unlock/open/close, `Activate` = insert tablet (`v8`–`v10`) / pull lever (`v11+`), `Deactivate` = eject tablet / lever or cancel button while running). Generators do not exist before `v8`. |
 
 ### Network Hooks (Advanced)
 
@@ -302,6 +304,7 @@ Static container: `LegacyLab.API.Events.MapEvents`
 | Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
 | :--- | :---: | :--- | :--- | :--- |
 | `ExplodingGrenade` | `all` | `ExplodingGrenadeEventArgs` | `IsAllowed` | Fires on the server when a frag or flash grenade explodes. Contains `Thrower` (`null` on `v5` or if the thrower left), `ThrowerRole`, `Position` (`PositionX/Y/Z`) and `Type` (`GrenadeType.Frag` / `Flash`). |
+| `GeneratorActivated` | `v8+` | `GeneratorActivatedEventArgs` | — | Fires when an SCP-079 generator finishes activating. Contains `Position`. Informational. |
 
 > [!WARNING]
 > **What cancelling `ExplodingGrenade` stops depends on the version:**

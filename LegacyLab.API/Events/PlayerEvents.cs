@@ -88,6 +88,10 @@ public class PlayerEvents
 
     public static event Action<PlayerFlashedEventArgs> PlayerFlashed;
 
+    public static event Action<PlayerInteractingLockerEventArgs> InteractingLocker;
+
+    public static event Action<PlayerInteractingGeneratorEventArgs> InteractingGenerator;
+
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
 
     internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
@@ -173,4 +177,8 @@ public class PlayerEvents
     public static void OnPlayerSpawningRagdoll(PlayerSpawningRagdollEventArgs ev) => PlayerSpawningRagdoll.InvokeSafely(ev);
 
     public static void OnPlayerFlashed(PlayerFlashedEventArgs ev) => PlayerFlashed.InvokeSafely(ev);
+
+    public static void OnInteractingLocker(PlayerInteractingLockerEventArgs ev) => InteractingLocker.InvokeSafely(ev);
+
+    public static void OnInteractingGenerator(PlayerInteractingGeneratorEventArgs ev) => InteractingGenerator.InvokeSafely(ev);
 }

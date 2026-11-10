@@ -170,6 +170,19 @@ public partial class ExamplePlugin
                 ctx.Reply($"[EVENTBLOCK] Block Flashbang Blinding (v11+): {(BlockFlash ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
                 break;
 
+            case "locker":
+            case "lockers":
+                BlockLockers = ParseToggle(toggle, BlockLockers);
+                ctx.Reply($"[EVENTBLOCK] Block Lockers: {(BlockLockers ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
+            case "generator":
+            case "generators":
+            case "gen":
+                BlockGenerators = ParseToggle(toggle, BlockGenerators);
+                ctx.Reply($"[EVENTBLOCK] Block Generators (v8+): {(BlockGenerators ? "ON (BLOCKED)" : "OFF (ALLOWED)")}", true);
+                break;
+
             case "ragdoll":
             case "body":
                 BlockRagdolls = ParseToggle(toggle, BlockRagdolls);
@@ -227,6 +240,8 @@ public partial class ExamplePlugin
                 BlockRagdolls = false;
                 BlockGrenades = false;
                 BlockFlash = false;
+                BlockLockers = false;
+                BlockGenerators = false;
                 ctx.Reply("[EVENTBLOCK] All blocks CLEARED (all actions allowed).", true);
                 break;
 
@@ -255,8 +270,10 @@ public partial class ExamplePlugin
                     $"  Uncuffing (manual): {(BlockUncuffing ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Ragdolls: {(BlockRagdolls ? "BLOCKED" : "ALLOWED")}\n" +
                     $"  Grenade explosions: {(BlockGrenades ? "BLOCKED" : "ALLOWED")}\n" +
-                    $"  Flashbang blinding (v11+): {(BlockFlash ? "BLOCKED" : "ALLOWED")}\n\n" +
-                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|cuff|uncuff|ragdoll|grenade|flash|all|clear> [on|off]",
+                    $"  Flashbang blinding (v11+): {(BlockFlash ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Lockers: {(BlockLockers ? "BLOCKED" : "ALLOWED")}\n" +
+                    $"  Generators (v8+): {(BlockGenerators ? "BLOCKED" : "ALLOWED")}\n\n" +
+                    $"Usage: EVENTBLOCK <status|shoot|reload|use|throw|pickup|drop|mute|hurt|die|role|escape|elevator|tesla|respawn|914|ban|racmd|exception|cuff|uncuff|ragdoll|grenade|flash|locker|generator|all|clear> [on|off]",
                     true);
                 break;
         }

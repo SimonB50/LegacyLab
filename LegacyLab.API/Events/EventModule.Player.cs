@@ -167,4 +167,12 @@ public partial class EventModule
     public virtual void OnPlayerFlashed(PlayerFlashedEventArgs ev)
     {
     }
+
+    public virtual void OnInteractingLocker(PlayerInteractingLockerEventArgs ev)
+    {
+    }
+
+    public virtual void OnInteractingGenerator(PlayerInteractingGeneratorEventArgs ev)
+    {
+    }
 }

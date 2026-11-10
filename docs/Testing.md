@@ -22,6 +22,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [6. Network Hot Paths (Performance Regression Checks)](#6-network-hot-paths-performance-regression-checks)
   - [7. Ragdolls (All Versions)](#7-ragdolls-all-versions)
   - [8. Grenades & Flashbangs](#8-grenades--flashbangs)
+  - [9. Lockers & Generators](#9-lockers--generators)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -100,6 +101,8 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `PlayerSpawningRagdoll` (`EVENTBLOCK ragdoll`) | | | | | | | | | |
 | `ExplodingGrenade` (`EVENTBLOCK grenade`) | | | | | | | | | |
 | `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | |
+| `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | |
+| `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | |
 
 ---
 
@@ -259,6 +262,19 @@ Give yourself grenades with `INV <id> give <item>` (frag / flash).
 
 ---
 
+### 9. Lockers & Generators
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | Use a locker (`v5`–`v7`: take the item from an item locker; `v8+`: open a locker or weapon chamber) | Console logs: `<nick> is using a locker (chamber <n>) at (x, y, z)` (`chamber -1` on `v5`–`v8`). |
+| **2** | `EVENTBLOCK locker on`, try again | Nothing happens; console logs `Blocked locker use`. |
+| **3** | `v8+`: unlock/open a generator, insert the tablet (`v8`–`v10`) or pull the lever (`v11+`) | Console logs `<nick> generator action: Door` / `Activate`. |
+| **4** | `v8+`: let the generator finish | Console logs `Generator at (x, y, z) finished activating.` |
+| **5** | `v8+`: `EVENTBLOCK generator on`, try to open or start a generator | Nothing happens; console logs `Blocked generator <action>`. |
+| **6** | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
 ## EVENTBLOCK Diagnostic Command Reference
 
 `EVENTBLOCK` is a diagnostic tool provided by `LegacyLab.ExamplePlugin` to toggle event cancellation in real time without recompilation.
@@ -298,6 +314,8 @@ EVENTBLOCK <toggle> [on|off]
 | `ragdoll` | Cancels `PlayerSpawningRagdoll` (no body after death). |
 | `grenade` | Cancels `MapEvents.ExplodingGrenade` (what that stops depends on the version, see the Events reference). |
 | `flash` | Cancels `PlayerFlashed` for every player (`v11+`). |
+| `locker` | Cancels `InteractingLocker`. |
+| `generator` | Cancels `InteractingGenerator` (`v8+`). |
 | `racmd` | Intercepts all Remote Admin commands (except `EVENTBLOCK` and `REQUEST_DATA`). |
 | `exception` | Instructs `ThrowingTestEvents` to throw simulated unhandled exceptions for fault testing. |
 | `all` | Toggles all combat, item, role, and map interaction blocks simultaneously. |

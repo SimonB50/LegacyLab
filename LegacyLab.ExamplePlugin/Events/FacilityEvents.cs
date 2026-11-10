@@ -203,4 +203,31 @@ public partial class ExampleEvents
             ConsoleLogger.Warn("[ExamplePlugin] Blocked grenade explosion (EVENTBLOCK active).");
         }
     }
+
+    // InteractingLocker (all versions). EVENTBLOCK locker blocks it.
+    public override void OnInteractingLocker(PlayerInteractingLockerEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Player?.Nickname} is using a locker (chamber {ev.Chamber}) at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}).");
+        if (ExamplePlugin.BlockLockers)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked locker use by {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    // InteractingGenerator / GeneratorActivated (v8+). EVENTBLOCK generator blocks interactions.
+    public override void OnInteractingGenerator(PlayerInteractingGeneratorEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) {ev.Player?.Nickname} generator action: {ev.Action} at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}).");
+        if (ExamplePlugin.BlockGenerators)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked generator {ev.Action} by {ev.Player?.Nickname} (EVENTBLOCK active).");
+        }
+    }
+
+    public override void OnGeneratorActivated(GeneratorActivatedEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Generator at ({ev.PositionX:0.0}, {ev.PositionY:0.0}, {ev.PositionZ:0.0}) finished activating.");
+    }
 }

@@ -330,4 +330,8 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockGrenades { get; set; }
 
     public static bool BlockFlash { get; set; }
+
+    public static bool BlockLockers { get; set; }
+
+    public static bool BlockGenerators { get; set; }
 }
