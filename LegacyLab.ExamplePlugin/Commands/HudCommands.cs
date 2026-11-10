@@ -1,6 +1,7 @@
 using System;
 
 using LegacyLab.API.Events.Patches.RemoteAdmin;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Hud;
 using LegacyLab.API.Features.Wrappers;
 
@@ -40,9 +41,12 @@ public partial class ExamplePlugin
     /// Usage: TESTHUD &lt;PlayerId&gt; &lt;demo|text|timed|dynamic|global|gamehint|remove|clear|status&gt; [Text]
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin context.</param>
-    private void OnTestHudCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("TESTHUD", CommandType.RemoteAdmin, Aliases = new[] { "thud" }, Permission = "exampleplugin.hud", Description = "Tests the HUD hint framework (demo, text, timed, dynamic, global, gamehint, remove, clear, status, debug, raw, plain, probe).", Usage = "%player% demo/text/timed/dynamic/global/gamehint/remove/clear/status/debug/raw/plain/probe [Text]")]
+    private void OnTestHudCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string usage =
             "Usage: TESTHUD <PlayerId> <Subcommand> [Text]\n" +
             "  demo              - Adds sample elements in three screen corners\n" +

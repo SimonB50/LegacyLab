@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -51,9 +52,12 @@ public partial class ExamplePlugin
     ///   <item><description>KILLWITH 1 Struck by divine lightning (custom death reason)</description></item>
     /// </list>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnKillWithCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("KILLWITH", CommandType.RemoteAdmin, Aliases = new[] { "kw" }, Description = "Kills a player with a specific DamageType or custom reason.", Usage = "%player% DamageType/CustomReason")]
+    private void OnKillWithCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count == 0)
         {
             ctx.Reply("Usage: KILLWITH <PlayerId> [DamageType|CustomReason]\nExamples:\n  KILLWITH 1 falldown\n  KILLWITH 1 tesla\n  KILLWITH 1 nuke\n  KILLWITH 1 scp049\n  KILLWITH 1 Custom Reason Here", false);
@@ -106,9 +110,12 @@ public partial class ExamplePlugin
     ///   <item><description>HURTWITH 1 15 Stung by angry bees</description></item>
     /// </list>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnHurtWithCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("HURTWITH", CommandType.RemoteAdmin, Aliases = new[] { "hw" }, Description = "Deals damage to a player with a specific DamageType or custom reason.", Usage = "%player% Amount DamageType/CustomReason")]
+    private void OnHurtWithCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count == 0 || !float.TryParse(ctx.XValue, out float amount) || amount <= 0f)
         {
             ctx.Reply("Usage: HURTWITH <PlayerId> <Amount> [DamageType|CustomReason]\nExamples:\n  HURTWITH 1 25 falldown\n  HURTWITH 1 50 e11\n  HURTWITH 1 15 Stung by angry bees", false);
@@ -140,8 +147,11 @@ public partial class ExamplePlugin
         ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
     }
 
-    private void OnTestPlayerCommand(RaContext ctx)
+    [Command("TESTPLAYER", CommandType.RemoteAdmin, Aliases = new[] { "tply" }, Description = "Tests Player wrapper properties (info, scale, hp, god, bypass, noclip, role, badge, nick).", Usage = "%player% info/scale/hp/god/bypass/noclip/role/badge/nick [Value]")]
+    private void OnTestPlayerCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count == 0)
         {
             ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|god|bypass|noclip|role|badge|nick> [Value]", false);
@@ -263,9 +273,12 @@ public partial class ExamplePlugin
     /// Usage: TESTMUTE &lt;PlayerId&gt; &lt;status|mute|unmute|imute|iunmute&gt; [temp|persistent]
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin context.</param>
-    private void OnTestMuteCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("TESTMUTE", CommandType.RemoteAdmin, Aliases = new[] { "tmute" }, Description = "Tests player muting/unmuting wrapper API (works on all versions including v5/v6).", Usage = "%player% status/mute/unmute/imute/iunmute [temp/persistent]")]
+    private void OnTestMuteCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count == 0)
         {
             ctx.Reply("No valid target players specified!\nUsage: TESTMUTE <PlayerId> <status|mute|unmute|imute|iunmute> [temp|persistent]", false);

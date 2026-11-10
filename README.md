@@ -6,6 +6,7 @@
 
 **Documentation:** [Events reference](docs/Events.md) (every event, its supported versions and caveats) ·
 [Scheduler](docs/Timing.md) (delayed/periodic tasks and coroutines) ·
+[Commands](docs/Commands.md) (`[Command]` attribute commands and game-command hooks) ·
 [In-game testing](docs/Testing.md) (ExamplePlugin test scenarios and verification status).
 
 ---
@@ -419,6 +420,21 @@ ghostCard.Resync(targetPlayer); // or ghostCard.ResyncToAll();
 
 ---
 
+## Commands
+
+Own commands: put `[Command]` on a `void Method(CommandContext ctx)` — registered automatically, for Remote Admin, the server console and/or the player console, with permissions and aliases. Intercepting the game's own Remote Admin commands: `Hooks.Register`. Full guide: **[docs/Commands.md](docs/Commands.md)**.
+
+```csharp
+[Command("heal", CommandType.RemoteAdmin | CommandType.ServerConsole, Permission = "myplugin.heal", Usage = "<players>")]
+public static void Heal(CommandContext ctx)
+{
+    foreach (Player player in ctx.GetPlayers(0)) player.Heal();
+    ctx.Reply("Done!");
+}
+```
+
+---
+
 ## Scheduler (Timing)
 
 `LegacyLab.API.Features.Timing` runs code later on the main thread, identically on every version. Full guide: **[docs/Timing.md](docs/Timing.md)**.
@@ -513,7 +529,7 @@ player.Hud.Clear();
 
 ## ExamplePlugin Built-In Remote Admin Commands
 
-When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing.
+When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing. They are registered with the `[Command]` attribute (see [docs/Commands.md](docs/Commands.md)); only the `GOD` hook uses `Hooks.Register`.
 Step-by-step event test scenarios and the per-version verification status are in **[docs/Testing.md](docs/Testing.md)**.
 It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in a player console (v8+).
 
@@ -545,3 +561,4 @@ It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in 
 | `SPECTATORS` | `SPECTATORS` | Lists dead players and whom they spectate (`Player.SpectatedPlayer`, v11+). |
 | `CUFFS` | `CUFFS` | Lists handcuffed players and their cuffers (`Player.Cuffer`). |
 | `TIMING` | `TIMING <delay [sec]\|repeat [interval] [count]\|countdown [n]\|thread\|throw\|restart\|status\|cancel>` | Tests the `Timing` scheduler: delayed, periodic and coroutine tasks, cross-thread scheduling, exception isolation and round-restart cancellation. |
+| `llping` / `llheal` / `.llme` / `llthrow` | `llping` (any source), `llheal <players>` (RA/console, permission `exampleplugin.heal`), `.llme` (player console), `llthrow` | `[Command]` attribute examples: sources, permissions, aliases (`llhp`), instance state, exception handling. |

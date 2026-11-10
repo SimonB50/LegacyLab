@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -26,8 +27,11 @@ namespace LegacyLab.ExamplePlugin;
 
 public partial class ExamplePlugin
 {
-    private void OnTestMapCommand(RaContext ctx)
+    [Command("TESTMAP", CommandType.RemoteAdmin, Aliases = new[] { "tmap" }, Description = "Tests Map wrapper methods (seed, rooms, clearpickups, clearragdolls, status).", Usage = "seed/rooms/clearpickups/clearragdolls/status")]
+    private void OnTestMapCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
         switch (action)
         {
@@ -57,8 +61,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestRoomCommand(RaContext ctx)
+    [Command("TESTROOM", CommandType.RemoteAdmin, Aliases = new[] { "troom" }, Description = "Tests Room wrapper and RelativePosition (list, tp, info, relpos).", Usage = "list/tp/info/relpos [RoomType|PlayerId]")]
+    private void OnTestRoomCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "info";
         switch (action)
         {

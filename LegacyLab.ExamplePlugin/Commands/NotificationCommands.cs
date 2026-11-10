@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -33,9 +34,12 @@ public partial class ExamplePlugin
     /// Usage: NOTIFY &lt;Hint|BC|Console|Clear&gt; &lt;Message&gt; &lt;Time&gt;
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnNotifyCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("NOTIFY", CommandType.RemoteAdmin, Aliases = new[] { "notifyall" }, Description = "Sends a global Hint, Broadcast, or Console message to the entire server.", Usage = "Hint/BC/Console/Clear Message Time")]
+    private void OnNotifyCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string usageText =
             "Usage: NOTIFY <Hint|BC|Console|Clear> <Message> <Time>\nExamples:\n" +
             "  NOTIFY BC Hello entire server! 5\n" +
@@ -104,9 +108,12 @@ public partial class ExamplePlugin
     /// Usage: PBC &lt;PlayerID&gt; &lt;Hint|BC|Console|Clear&gt; &lt;Message&gt; &lt;Time&gt;
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnPbcCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("PBC", CommandType.RemoteAdmin, Aliases = new[] { "playernotify" }, Description = "Sends a Hint, Broadcast, or Console message to specific player(s).", Usage = "%player% Hint/BC/Console/Clear Message Time")]
+    private void OnPbcCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string usageText =
             "Usage: PBC <PlayerID> <Hint|BC|Console|Clear> <Message> <Time>\nExamples:\n" +
             "  PBC 1 BC Hello Player 1! 5\n" +

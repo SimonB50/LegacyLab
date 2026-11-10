@@ -1,6 +1,7 @@
 using System.Text;
 
 using LegacyLab.API.Events.Patches.RemoteAdmin;
+using LegacyLab.API.Features.Commands;
 
 using Player = LegacyLab.API.Features.Wrappers.Player;
 
@@ -11,9 +12,12 @@ public partial class ExamplePlugin
     /// <summary>
     /// Tests <see cref="Player.SpectatedPlayer"/>: lists every dead player and whom their client says it is watching (v11+).
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnSpectatorsCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("SPECTATORS", CommandType.RemoteAdmin, Description = "Lists dead players and whom their client is spectating (v11+).")]
+    private void OnSpectatorsCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         StringBuilder sb = new("[SPECTATORS] (Player.SpectatedPlayer, v11+; always 'nobody' on older versions)\n");
         int count = 0;
         foreach (Player player in Player.List)
@@ -35,9 +39,12 @@ public partial class ExamplePlugin
     /// <summary>
     /// Tests <see cref="Player.Cuffer"/> / <see cref="Player.IsCuffed"/>: lists handcuffed players and their cuffers (all versions).
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnCuffsCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("CUFFS", CommandType.RemoteAdmin, Description = "Lists handcuffed players and who cuffed them.")]
+    private void OnCuffsCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         StringBuilder sb = new("[CUFFS] (Player.Cuffer / IsCuffed)\n");
         int count = 0;
         foreach (Player player in Player.List)

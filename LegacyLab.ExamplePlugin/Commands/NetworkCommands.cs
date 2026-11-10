@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -26,8 +27,11 @@ namespace LegacyLab.ExamplePlugin;
 
 public partial class ExamplePlugin
 {
-    private void OnTestNetCommand(RaContext ctx)
+    [Command("TESTNET", CommandType.RemoteAdmin, Aliases = new[] { "tnet", "desync" }, Description = "Tests networking & desync (hide, show, fakeapp, fakenick, fakebadge, fakescale, ghostpickup, fakedoor, resync).", Usage = "%player% hide/show/fakeapp/fakenick/fakebadge/fakescale/ghostpickup/fakedoor/resync [Args]")]
+    private void OnTestNetCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string usage =
             "Usage: TESTNET <PlayerId> <Subcommand> [Args]\n" +
             "Subcommands:\n" +

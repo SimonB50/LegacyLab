@@ -6,6 +6,7 @@ using System.Reflection;
 
 using LegacyLab.API.Events;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 
 namespace LegacyLab.API.Loader.Plugin;
 
@@ -27,6 +28,7 @@ public static class PluginLoader
     public static void LoadAll()
     {
         Timing.Initialize();
+
         Permissions.Initialize();
         DependencyLoader.LoadFrom(PathManager.GlobalDependencies);
         LoadFrom(PathManager.GlobalPlugins);
@@ -56,6 +58,9 @@ public static class PluginLoader
             if (plugin.AutoRegisterModules)
                 RegisterModules(plugin);
 
+            if (plugin.AutoRegisterCommands)
+                RegisterCommands(plugin);
+
             ConsoleLogger.Info($"Enabled: {plugin.Name}");
         }
         catch (Exception e)
@@ -76,6 +81,7 @@ public static class PluginLoader
                 UnregisterModules(plugin);
                 plugin.OnDisabled();
                 Timing.CancelOwnedBy(plugin);
+                CommandManager.UnregisterOwnedBy(plugin);
             }
             catch (Exception e)
             {
@@ -134,6 +140,16 @@ public static class PluginLoader
 
         if (modules.Count > 0)
             PluginModules[plugin] = modules;
+    }
+
+    private static void RegisterCommands(Plugin plugin)
+    {
+        if (!Plugins.TryGetValue(plugin, out Assembly assembly) || assembly == null)
+            assembly = plugin.GetType().Assembly;
+
+        int count = CommandManager.RegisterAll(assembly, plugin);
+        if (count > 0)
+            ConsoleLogger.Info($"[{plugin.Name}] Registered {count} command(s).");
     }
 
     private static void UnregisterModules(Plugin plugin)

@@ -2,6 +2,7 @@
 using HarmonyLib;
 
 using LegacyLab.API.Events.EventArgs.Player;
+using LegacyLab.API.Features.Commands;
 
 using RemoteAdmin;
 
@@ -23,13 +24,22 @@ public static class ConsoleCommandExecutingPatch
         var ev = new PlayerConsoleCommandExecutingEventArgs(player, query, parts[0], CommandLine.Tail(parts));
         PlayerEvents.OnPlayerConsoleCommandExecuting(ev);
 
-        if (ev.IsAllowed)
-            return true;
+        if (!ev.IsAllowed)
+        {
+            if (!string.IsNullOrEmpty(ev.Response))
+                player.SendConsoleMessage(ev.Response, ev.IsSuccess ? "green" : "red");
 
-        if (!string.IsNullOrEmpty(ev.Response))
-            player.SendConsoleMessage(ev.Response, ev.IsSuccess ? "green" : "red");
+            return false;
+        }
 
-        return false;
+        // [Command] commands run after the event, so plugins blocking the command also block them.
+        if (CommandManager.TryExecute(CommandType.PlayerConsole, player, parts[0], ev.Arguments, query, out string response, out bool success))
+        {
+            player.SendConsoleMessage(response, success ? "green" : "red");
+            return false;
+        }
+
+        return true;
     }
 }
 #endif

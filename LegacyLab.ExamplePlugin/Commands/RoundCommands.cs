@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -26,8 +27,11 @@ namespace LegacyLab.ExamplePlugin;
 
 public partial class ExamplePlugin
 {
-    private void OnTestRoundCommand(RaContext ctx)
+    [Command("TESTROUND", CommandType.RemoteAdmin, Aliases = new[] { "tround" }, Description = "Tests Round wrapper methods (start, end, restart, lock, unlock, llock, lunlock, status).", Usage = "start/end/restart/lock/unlock/llock/lunlock/status")]
+    private void OnTestRoundCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
         switch (action)
         {
@@ -72,8 +76,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestRespawnCommand(RaContext ctx)
+    [Command("TESTRESPAWN", CommandType.RemoteAdmin, Aliases = new[] { "trespawn" }, Description = "Tests Respawn wrapper methods (mtf, chaos, time, status).", Usage = "mtf/chaos/time/status [seconds]")]
+    private void OnTestRespawnCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
         switch (action)
         {
@@ -108,8 +115,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestCassieCommand(RaContext ctx)
+    [Command("TESTCASSIE", CommandType.RemoteAdmin, Aliases = new[] { "tcassie" }, Description = "Tests Cassie wrapper methods (say, glitch, clear, status).", Usage = "say/glitch/clear/status [words]")]
+    private void OnTestCassieCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = ctx.Arguments != null && ctx.Arguments.Length > 1
             ? ctx.Arguments[1].Trim().ToLowerInvariant()
             : "status";

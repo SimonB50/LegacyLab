@@ -47,6 +47,12 @@ public abstract class Plugin
     public virtual bool AutoRegisterModules { get; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether <see cref="Features.Commands.CommandAttribute"/> methods in this plugin's
+    /// assembly should be registered automatically when the plugin is enabled. Defaults to <see langword="true"/>.
+    /// </summary>
+    public virtual bool AutoRegisterCommands { get; } = true;
+
+    /// <summary>
     /// Called when the plugin is enabled, after its config has been loaded.
     /// </summary>
     public abstract void OnEnabled();

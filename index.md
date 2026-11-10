@@ -16,6 +16,7 @@ Explore the documentation guides and API references:
 | :--- | :--- |
 | **[Events Reference](docs/Events.md)** | Complete guide to all server, round, player, facility, and network events, including version availability, writable arguments, and handler conventions. |
 | **[Scheduler (Timing)](docs/Timing.md)** | Delayed, periodic and coroutine tasks on the main thread, with automatic cancellation on round restart and plugin disable. Identical on every game version. |
+| **[Commands](docs/Commands.md)** | `[Command]` attribute commands for Remote Admin, server console and player console with permissions and aliases, and `Hooks.Register` for intercepting game commands. |
 | **[In-Game Testing](docs/Testing.md)** | Instructions for testing plugins and patches in real servers, covering the `ExamplePlugin` test suite, verification matrices, and the `EVENTBLOCK` test command. |
 | **[API Reference](xref:LegacyLab.API.Events)** | Full .NET API reference documentation for the `LegacyLab.API` assembly, including wrappers, enums, events, and loader systems. |
 

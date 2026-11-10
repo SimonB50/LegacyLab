@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -32,9 +33,12 @@ public partial class ExamplePlugin
     /// Usage: EVENTBLOCK &lt;status|shoot|reload|use|throw|all|clear&gt; [on|off]
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnEventBlockCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("EVENTBLOCK", CommandType.RemoteAdmin, Aliases = new[] { "eblock", "testblock" }, Description = "Toggles event cancellation for testing: shoot, reload, use, throw, mute, hurt, die, role, escape, all, or status.", Usage = "status/shoot/reload/use/throw/mute/hurt/die/role/escape/all/clear [on/off]")]
+    private void OnEventBlockCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string subCommand = ctx.Arguments != null && ctx.Arguments.Length > 1
             ? ctx.Arguments[1].Trim().ToLowerInvariant()
             : "status";

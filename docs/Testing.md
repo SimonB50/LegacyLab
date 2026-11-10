@@ -24,6 +24,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [8. Grenades & Flashbangs](#8-grenades--flashbangs)
   - [9. Lockers & Generators](#9-lockers--generators)
   - [10. Scheduler (Timing)](#10-scheduler-timing)
+  - [11. Attribute Commands](#11-attribute-commands)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -105,6 +106,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | |
 | `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
+| `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
 ---
 
@@ -290,6 +292,23 @@ All steps use the Remote Admin `TIMING` command; results are logged to the serve
 | **5** | `TIMING throw` | A red error log for the delayed task (with the `ExamplePlugin` prefix); the periodic task logs runs 1, 2 (plus an error) and 3 – it keeps running after the exception. |
 | **6** | `TIMING restart`, then restart the round | After 60 s only `OK: the cancelOnRoundRestart = false task survived` appears. |
 | **7** | `TIMING repeat 1 100`, then `TIMING cancel` | The periodic messages stop; `TIMING status` shows no tasks from this command. |
+
+---
+
+### 11. Attribute Commands
+
+On startup the console shows `[ExamplePlugin] Registered 4 command(s).`
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | `llping a b` in Remote Admin, `llping` in the server console, `.llping` in a player console (`v8+`) | `Pong! Source: RemoteAdmin / ServerConsole / PlayerConsole, sender: ..., 2 argument(s)` (each from its source). |
+| **2** | `llheal` without arguments | Red `Usage: llheal <players: ...>`. |
+| **3** | As an admin **without** `exampleplugin.heal`: `llheal *` | Red `You don't have permission to use llheal (exampleplugin.heal).` (check with `PERMS check <id> exampleplugin.heal`). |
+| **4** | With the permission (or from the server console): `llhp 2` | `Healed 1 player(s).` – alias works. |
+| **5** | `.llme` twice in a player console (`v8+`) | Counter goes 1 → 2 (instance command keeps state). |
+| **6** | `llthrow` | Red `Command failed: Intentional test exception...` to the sender, plus an error log with the `ExamplePlugin` prefix. |
+| **7** | `v11+`: open the Remote Admin command list / `HELP` | `llping`, `llheal`, `llthrow` and the `TEST*` commands appear with their descriptions. |
+| **8** | `EVENTBLOCK racmd on`, then `llping` and `TESTMAP` in Remote Admin | Both are blocked (`... is blocked by ExamplePlugin`): commands run after the event. `EVENTBLOCK racmd off` to restore. |
 
 ---
 

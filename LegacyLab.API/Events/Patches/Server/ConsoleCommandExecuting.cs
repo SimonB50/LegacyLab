@@ -1,6 +1,7 @@
 using HarmonyLib;
 
 using LegacyLab.API.Events.EventArgs.Server;
+using LegacyLab.API.Features.Commands;
 
 namespace LegacyLab.API.Events.Patches.Server;
 
@@ -16,10 +17,19 @@ public static class ConsoleCommandExecutingPatch
         var ev = new ConsoleCommandExecutingEventArgs(cmds, parts[0], CommandLine.Tail(parts));
         ServerEvents.OnConsoleCommandExecuting(ev);
 
-        if (ev.IsAllowed)
-            return true;
+        if (!ev.IsAllowed)
+        {
+            __result = ev.Response ?? string.Empty;
+            return false;
+        }
 
-        __result = ev.Response ?? string.Empty;
-        return false;
+        // [Command] commands run after the event, so plugins blocking the command also block them.
+        if (CommandManager.TryExecute(CommandType.ServerConsole, null, parts[0], ev.Arguments, cmds, out string response, out _))
+        {
+            __result = response;
+            return false;
+        }
+
+        return true;
     }
 }

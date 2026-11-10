@@ -1,4 +1,5 @@
 using LegacyLab.API.Events.Patches.RemoteAdmin;
+using LegacyLab.API.Features.Commands;
 
 namespace LegacyLab.ExamplePlugin;
 
@@ -13,9 +14,12 @@ public partial class ExamplePlugin
     /// Tests <c>PlayerSpawning</c>: <c>SPAWNPOS &lt;PlayerId&gt;</c> stores that player's position as the spawn for everyone,
     /// <c>SPAWNPOS clear</c> restores normal spawns, <c>SPAWNPOS</c> shows the current state.
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnSpawnPosCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("SPAWNPOS", CommandType.RemoteAdmin, Description = "Moves every spawn to a player's current position (PlayerSpawning test), or 'clear' to undo.", Usage = "%player%/clear")]
+    private void OnSpawnPosCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count > 0)
         {
             var target = ctx.Targets[0];

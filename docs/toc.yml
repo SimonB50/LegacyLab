@@ -2,5 +2,7 @@
   href: Events.md
 - name: Scheduler (Timing)
   href: Timing.md
+- name: Commands
+  href: Commands.md
 - name: In-Game Testing
   href: Testing.md

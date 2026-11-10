@@ -4,6 +4,7 @@ using System.Threading;
 
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 
 using Player = LegacyLab.API.Features.Wrappers.Player;
 
@@ -18,9 +19,12 @@ public partial class ExamplePlugin
     /// <c>TIMING delay [sec]</c>, <c>repeat [interval] [count]</c>, <c>countdown [n]</c>, <c>thread</c>, <c>throw</c>,
     /// <c>restart</c>, <c>status</c>, <c>cancel</c>.
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnTimingCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("TIMING", CommandType.RemoteAdmin, Description = "Tests the Timing scheduler.", Usage = "delay/repeat/countdown/thread/throw/restart/status/cancel [args]")]
+    private void OnTimingCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string[] args = ctx.Arguments ?? new string[0];
         string sub = args.Length > 1 ? args[1].ToLowerInvariant() : "status";
         Player sender = ctx.Sender;

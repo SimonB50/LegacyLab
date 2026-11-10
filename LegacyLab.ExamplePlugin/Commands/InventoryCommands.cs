@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -32,9 +33,12 @@ public partial class ExamplePlugin
     /// Usage: INV &lt;PlayerId&gt; [list|give &lt;Item&gt;|clear|drop|loadout]
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnInventoryCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("INV", CommandType.RemoteAdmin, Aliases = new[] { "invinfo", "loadout" }, Description = "Inspects or modifies a player's inventory and ammo (list, give, clear, drop, loadout).", Usage = "%player% list/give/clear/drop/loadout [ItemNameOrId]")]
+    private void OnInventoryCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         if (ctx.Targets.Count == 0)
         {
             ctx.Reply(
@@ -262,9 +266,12 @@ public partial class ExamplePlugin
     /// Usage: PICKUP &lt;PlayerId&gt; [count|spawn &lt;Item&gt;|clear [Item]]
     /// </para>
     /// </summary>
-    /// <param name="ctx">The Remote Admin command context.</param>
-    private void OnPickupCommand(RaContext ctx)
+    /// <param name="context">The command context.</param>
+    [Command("PICKUP", CommandType.RemoteAdmin, Aliases = new[] { "pk", "pickups" }, Description = "Spawns, counts, or clears item pickups on the map.", Usage = "%player% count/spawn/clear [ItemNameOrId]")]
+    private void OnPickupCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string pickupUsage =
             "Usage: PICKUP <PlayerId> [count|spawn <Item> [Scale|X Y Z]|scale <Scale|X Y Z>|clear [Item]]\nExamples:\n" +
             "  PICKUP count\n" +

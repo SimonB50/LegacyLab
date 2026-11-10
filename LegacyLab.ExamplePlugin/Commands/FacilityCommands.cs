@@ -8,6 +8,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.Patches.RemoteAdmin;
 using LegacyLab.API.Features;
+using LegacyLab.API.Features.Commands;
 using LegacyLab.API.Features.Wrappers;
 using LegacyLab.API.Loader.Plugin;
 
@@ -26,8 +27,11 @@ namespace LegacyLab.ExamplePlugin;
 
 public partial class ExamplePlugin
 {
-    private void OnTestDoorsCommand(RaContext ctx)
+    [Command("TESTDOORS", CommandType.RemoteAdmin, Aliases = new[] { "tdoors" }, Description = "Tests Door wrapper methods across the map (open, close, lock, unlock, count).", Usage = "open/close/lock/unlock/count")]
+    private void OnTestDoorsCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.ToLower() : "count";
         List<Door> doors = Door.List;
 
@@ -83,8 +87,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestWarheadCommand(RaContext ctx)
+    [Command("TESTWARHEAD", CommandType.RemoteAdmin, Aliases = new[] { "twarhead" }, Description = "Tests Warhead wrapper methods (start, stop, detonate, lever, button, status).", Usage = "start/stop/detonate/lever/button/status")]
+    private void OnTestWarheadCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
         switch (action)
         {
@@ -120,8 +127,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestIntercomCommand(RaContext ctx)
+    [Command("TESTINTERCOM", CommandType.RemoteAdmin, Aliases = new[] { "ticom" }, Description = "Tests Intercom wrapper methods (reset, text, status).", Usage = "reset/text/status [message]")]
+    private void OnTestIntercomCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
         switch (action)
         {
@@ -143,8 +153,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestDecontCommand(RaContext ctx)
+    [Command("TESTDECONT", CommandType.RemoteAdmin, Aliases = new[] { "tdecont" }, Description = "Tests LCZ Decontamination wrapper methods (force, enable, disable, status).", Usage = "force/enable/disable/status")]
+    private void OnTestDecontCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = string.IsNullOrEmpty(ctx.XValue) ? "status" : ctx.XValue.Trim().ToLowerInvariant();
         switch (action)
         {
@@ -170,8 +183,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestElevatorCommand(RaContext ctx)
+    [Command("TESTELEVATOR", CommandType.RemoteAdmin, Aliases = new[] { "telv", "tlift" }, Description = "Tests Elevator wrapper methods (use, lock, unlock, status).", Usage = "use/lock/unlock/status")]
+    private void OnTestElevatorCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
         List<Elevator> elevators = Elevator.List;
 
@@ -210,8 +226,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTestTeslaCommand(RaContext ctx)
+    [Command("TESTTESLA", CommandType.RemoteAdmin, Aliases = new[] { "ttesla" }, Description = "Tests TeslaGate wrapper methods (trigger, burst, status).", Usage = "trigger/burst/status")]
+    private void OnTestTeslaCommand(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         string action = !string.IsNullOrEmpty(ctx.XValue) ? ctx.XValue.Trim().ToLowerInvariant() : "status";
         List<TeslaGate> gates = TeslaGate.List;
 
@@ -236,8 +255,11 @@ public partial class ExamplePlugin
         }
     }
 
-    private void OnTest914Command(RaContext ctx)
+    [Command("TEST914", CommandType.RemoteAdmin, Aliases = new[] { "t914", "scp914" }, Description = "Tests SCP-914 Manager API (status, start, knob, mode, lock, unlock, open, close, upgradenow, tpintake, tpoutput, recipe).", Usage = "status/start/knob/mode/lock/unlock/open/close/upgradenow/tpintake/tpoutput/recipe [Args]")]
+    private void OnTest914Command(CommandContext context)
     {
+        var ctx = new RaStyleArgs(context);
+
         const string usage =
             "Usage: TEST914 <status|start|knob [Rough|Coarse|OneToOne|Fine|VeryFine]|mode [Dropped|Inventory|DroppedAndInventory|DroppedAndPlayerTeleport|Held|DroppedAndHeld]|lock|unlock|open|close|upgradenow|tpintake [PlayerId]|tpoutput [PlayerId]|recipe <Item> [Knob]>";
 

@@ -6,6 +6,7 @@ using HarmonyLib;
 
 using LegacyLab.API.Events.EventArgs.Player;
 using LegacyLab.API.Events.EventArgs.Server;
+using LegacyLab.API.Features.Commands;
 
 using RemoteAdmin;
 
@@ -287,6 +288,28 @@ public static class Hooks
     }
 
 #if SERVER_GE_11
+    /// <summary>
+    /// Removes a command registered with <see cref="RegisterCommandMetadata"/> from the Remote Admin command list,
+    /// restoring the vanilla command it wrapped (if any).
+    /// </summary>
+    /// <param name="program">The command name.</param>
+    internal static void UnregisterCommandMetadata(string program)
+    {
+        if (program == null || !CustomCommands.TryGetValue(program, out var existing))
+            return;
+
+        CustomCommands.Remove(program);
+        var cmdHandler = CommandProcessor.RemoteAdminCommandHandler;
+        if (cmdHandler == null)
+            return;
+
+        cmdHandler.UnregisterCommand(existing);
+        if (existing.InnerCommand != null)
+            cmdHandler.RegisterCommand(existing.InnerCommand);
+
+        RefreshSyncedCommandCache();
+    }
+
     internal static void RegisterCommandMetadata(
         string program,
         string description,
@@ -520,11 +543,17 @@ public static class RemoteAdminProcessQueryLegacyPatch
 
         string command = query[0].ToUpper();
 
-        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(
-            __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null, q, query);
+        PlayerWrapper raSender = __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null;
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(raSender, q, query);
         if (executing != null)
         {
             Hooks.ReplyLegacy(__instance, $"{command}#{executing.Response}", executing.IsSuccess);
+            return false;
+        }
+
+        if (CommandManager.TryExecute(CommandType.RemoteAdmin, raSender, query[0], CommandLine.Tail(query), q, out string commandResponse, out bool commandSuccess))
+        {
+            Hooks.ReplyLegacy(__instance, $"{command}#{commandResponse}", commandSuccess);
             return false;
         }
 
@@ -812,10 +841,18 @@ public static class RemoteAdminProcessQueryPatch
 
         string command = query[0].ToUpper();
 
-        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(Hooks.GetPlayer(sender), q, query);
+        PlayerWrapper raSender = Hooks.GetPlayer(sender);
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(raSender, q, query);
         if (executing != null)
         {
             sender.RaReply($"{command}#{executing.Response}", executing.IsSuccess, true, string.Empty);
+            return false;
+        }
+
+        // [Command] commands run after the event, so plugins blocking the query also block them.
+        if (CommandManager.TryExecute(CommandType.RemoteAdmin, raSender, query[0], CommandLine.Tail(query), q, out string commandResponse, out bool commandSuccess))
+        {
+            sender.RaReply($"{command}#{commandResponse}", commandSuccess, true, string.Empty);
             return false;
         }
 
@@ -975,10 +1012,18 @@ public static class RemoteAdminProcessQueryPatch
 
         string command = query[0].ToUpperInvariant();
 
-        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(Hooks.GetPlayer(sender), q, query);
+        PlayerWrapper raSender = Hooks.GetPlayer(sender);
+        RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(raSender, q, query);
         if (executing != null)
         {
             sender.RaReply($"{command}#{executing.Response}", executing.IsSuccess, true, string.Empty);
+            return false;
+        }
+
+        // [Command] commands run after the event, so plugins blocking the query also block them.
+        if (CommandManager.TryExecute(CommandType.RemoteAdmin, raSender, query[0], CommandLine.Tail(query), q, out string commandResponse, out bool commandSuccess))
+        {
+            sender.RaReply($"{command}#{commandResponse}", commandSuccess, true, string.Empty);
             return false;
         }
 
