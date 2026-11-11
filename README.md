@@ -339,9 +339,11 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - `Pickup.List`, `Pickup.CreateAndSpawn(...)`, `Pickup.SpawnFor(ItemType, Player/IEnumerable<Player>, ...)` (per-player ghost pickup), `HideFrom(Player)`, `HideFromAll()`, `ShowTo(Player)`, `ShowToAll()`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
 - **`Map`**:
   - `Seed` (random seed sync across `v5`–`v13`), `Rooms` (`Room.List`), `GetRoom(RoomType)`, `GetRoom(string)`, `GetRoomAt(Vector3)`, `GetZone(Vector3)`.
+  - Lights (facility or one zone): `Blackout(seconds, zone)` (`v8`: HCZ only, 10 s steps; `v9`: HCZ or whole facility; `v10+`: any zone), `SetLightsEnabled(bool, zone)` (`v10+`), `SetLightIntensity(x, zone)` (`v10`–`v12`), `SetLightColor(r, g, b / "#hex", zone)`, `ResetLightColor(zone)` (`v11+`), `SupportsRoomLights` / `SupportsLightIntensity` / `SupportsLightColor`. Unsupported calls return `false` and log a warning once.
   - `ClearPickups()` (clears all item pickups), `ClearPickups(ItemType)`, `ClearRagdolls()` (server-wide despawn and cleanup of player ragdolls across all versions).
 - **`Room`**:
   - `Room.List`, `Room.Get(...)`, `Type` (`RoomType`), `Zone` (`ZoneType`), `Name`, `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `TransformPoint(Vector3)`, `InverseTransformPoint(Vector3)`, `Players`, `Doors`, `Pickups`.
+  - Lights: `HasLights`, `LightsEnabled` (`v10+`), `Blackout(seconds)` (`v10+`), `LightIntensity` / `SetLightIntensity(x)` (`v10`–`v12`; the game removed intensity in `v13`), `SetLightColor(r, g, b)` / `SetLightColor("#hex")` / `ResetLightColor()` (`v11+`; on `v11`–`v12` it uses the warhead light override, so the warhead can replace it).
 - **`RelativePosition` (`LegacyLab.API.Features`)**:
   - Represents spatial coordinates relative to a facility room or room type (`RelativePosition(Room, offset)`, `RelativePosition(RoomType, offset)`, `RelativePosition(Vector3)`).
   - Automatically translates to world `Vector3` coordinates across any procedural seed and layout. Valid across round restarts and plugin static initializers.

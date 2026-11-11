@@ -11,7 +11,7 @@ namespace LegacyLab.API.Features.Wrappers;
 /// Cross-version facility map wrapper.
 /// Provides access to map seed, rooms, zone lookups, and world cleanup methods.
 /// </summary>
-public static class Map
+public static partial class Map
 {
     /// <summary>
     /// Gets the current map seed.

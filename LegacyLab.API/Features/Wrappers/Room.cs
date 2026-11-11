@@ -16,7 +16,7 @@ namespace LegacyLab.API.Features.Wrappers;
 /// <summary>
 /// Cross-version wrapper for facility rooms.
 /// </summary>
-public class Room : IEquatable<Room>
+public partial class Room : IEquatable<Room>
 {
     private static readonly List<Room> CachedList = new();
     private static readonly Dictionary<RoomType, Room> CachedByType = new();

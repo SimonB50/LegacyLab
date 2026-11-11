@@ -28,6 +28,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [12. SCP Events & Pocket Dimension](#12-scp-events--pocket-dimension)
   - [13. SCP-079 Events](#13-scp-079-events)
   - [14. SCP Abilities](#14-scp-abilities)
+  - [15. Map Lights](#15-map-lights)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -125,6 +126,8 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `Scp173PlacingTantrum` / `UsingBreakneck` / `Blinking` (`173tantrum`, `173breakneck`, `173blink`) | — | — | — | — | — | — | | | |
 | `Scp939PlacingAmnesticCloud` / `Lunging` (`939cloud`, `939lunge`) | — | — | — | — | — | — | — | | |
 | `Scp049UsingSense` / `UsingCall` (`049sense`, `049call`) | — | — | — | — | — | — | — | | |
+| Lights: blackout (`LIGHTS blackout`) | — | — | — | | | | | | |
+| Lights: on/off, intensity, color (`LIGHTS on/off/intensity/color`) | — | — | — | — | — | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -391,6 +394,22 @@ Each ability is logged as `SCP-xxx <nick> is ...`; enable the toggle and repeat 
 | **12** | `v12+` | SCP-939: lunge at a human (`939lunge`) | Lunge animation, no damage. |
 | **13** | `v12+` | SCP-049: Sense on a visible human (`049sense`) / Call (`049call`) | No mark / no call. |
 | **14** | all | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
+### 15. Map Lights
+
+`LIGHTS` (ExamplePlugin) drives `Room` / `Map` light control. Target: `all` (default), `here` (your room), `lcz`, `hcz`, `ez`, `surface`. `LIGHTS status` shows what the running version supports.
+
+| Step | Versions | Command | Expected |
+| :---: | :---: | :--- | :--- |
+| **1** | `v8+` | `LIGHTS blackout 15 hcz` | HCZ goes dark for ~15 s (`v8`: 20 s, 10 s steps). |
+| **2** | `v9` / `v10+` | `LIGHTS blackout 10` | Whole facility dark for 10 s. |
+| **3** | `v10+` | `LIGHTS off here`, then `LIGHTS on here` | Your room stays dark until turned on. Rejoin while off: still dark. |
+| **4** | `v10`–`v12` | `LIGHTS intensity 0.3 here`, `LIGHTS intensity 2 here` | Dimmer / brighter. `v10`: rejoin and check that the value is resent. |
+| **5** | `v11+` | `LIGHTS color 1 0 0 here`, `LIGHTS color #00FF00 ez` | Red room / green Entrance Zone. |
+| **6** | `v11+` | `LIGHTS color 1 1 1 here` vs `LIGHTS color 0.3 0.3 0.3 here` vs `LIGHTS color 2 2 2 here` | Check how the client treats white, grey and values above 1 (brightness). Please report the result, especially on `v13`. |
+| **7** | all | `LIGHTS reset` | Original color, intensity 1, lights on. Unsupported versions reply `not supported` and log one warning. |
 
 ---
 
