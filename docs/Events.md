@@ -29,6 +29,7 @@ For in-game verification steps, testing commands, and verification matrices, see
 - [IntercomEvents](#intercomevents)
 - [Scp914Events](#scp914events)
 - [MapEvents](#mapevents)
+- [ScpEvents](#scpevents)
 - [Player Wrapper State Used by Events](#player-wrapper-state-used-by-events)
 - [Adding a New Event (Contributors)](#adding-a-new-event-contributors)
 
@@ -64,7 +65,7 @@ public class MyPlayerEvents : EventModule
 
 ### Subscribing via Static Delegates
 
-Every category is exposed as a static class containing standard C# events (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`, `MapEvents`). You can subscribe to them directly:
+Every category is exposed as a static class containing standard C# events (`ServerEvents`, `RoundEvents`, `PlayerEvents`, `WarheadEvents`, `DecontaminationEvents`, `IntercomEvents`, `Scp914Events`, `MapEvents`, `ScpEvents`). You can subscribe to them directly:
 
 ```csharp
 using LegacyLab.API.Events;
@@ -227,6 +228,9 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `TriggeringTesla` | `all` *(except v6)* | `TriggeringTeslaEventArgs` | `IsAllowed` | Fires when a player approaches a Tesla gate. Setting `IsAllowed = false` prevents the gate from bursting. *(Not available on `v6` due to engine differences).* |
 | `InteractingLocker` | `all` | `PlayerInteractingLockerEventArgs` | `IsAllowed` | Fires before a player uses a locker. Contains `Player`, `Chamber` (`-1` on `v5`–`v8`) and `Position` (`PositionX/Y/Z`). `v5`–`v7`: taking the single item out of an old item locker; `v8`: opening an old locker; `v9+`: opening/closing a chamber (weapon lockers, SCP pedestals, ...). Raised after the game's range/cooldown checks. |
 | `InteractingGenerator` | `v8+` | `PlayerInteractingGeneratorEventArgs` | `IsAllowed` | Fires before a player uses an SCP-079 generator. Contains `Player`, `Position` and `Action` (`GeneratorAction.Door` = unlock/open/close, `Activate` = insert tablet (`v8`–`v10`) / pull lever (`v11+`), `Deactivate` = eject tablet / lever or cancel button while running). Generators do not exist before `v8`. |
+| `EnteringPocketDimension` | `all` | `PlayerEnteringPocketDimensionEventArgs` | `IsAllowed` | Fires when SCP-106 catches a player and is about to send them to the pocket dimension. Contains `Player` and `Scp106`. Raised after the game's range/line-of-sight checks; cancelling stops the whole attack (no damage, no teleport). `v5`–`v11`: not raised while SCP-106 is recontained (the attack kills then). `v13`: the first hit only applies corrosion; the event fires for the hit that teleports. |
+| `EscapingPocketDimension` | `v6+` | `PlayerEscapingPocketDimensionEventArgs` | `IsAllowed` | Fires when a player walks through the pocket dimension exit and is about to be teleported out. Cancelling keeps the player inside. `v5` handles the exits on the client. |
+| `FailingEscapePocketDimension` | `v6+` | `PlayerFailingEscapePocketDimensionEventArgs` | `IsAllowed` | Fires when a player walks through a wrong pocket dimension exit and is about to die (also for the right exit when the game kills anyway: SCP-106 recontained on `v6`–`v11`, warhead detonated on `v12+`). Cancelling keeps the player alive inside. |
 
 ### Network Hooks (Advanced)
 
@@ -313,6 +317,50 @@ Static container: `LegacyLab.API.Events.MapEvents`
 > - **`v9`–`v10`:** the fuse runs on the server; damage, doors, windows, chains and (`v10`) server-side blinding are cancelled, and the grenade object is removed. Whether clients still show the explosion visual depends on client code (verify in game).
 > - **`v11`–`v12`:** the server's part of the explosion (damage, doors, blinding) is cancelled; clients still play the visual when the projectile disappears.
 > - **`v13`:** the grenade is removed without exploding at all (no damage, no visual).
+
+---
+
+## ScpEvents
+
+Static container: `LegacyLab.API.Events.ScpEvents`
+
+SCP mechanics were rewritten twice (old `ScpXXXPlayerScript` on `v5`–`v9`, `PlayableScps` on `v10`–`v11`, `PlayerRoles` abilities on `v12+`); these events give the same meaning on every version where the mechanic exists. SCP attacks themselves are covered by `PlayerHurting` / `PlayerDying` with the SCP's `DamageType`; SCP-106's pocket dimension attack by `PlayerEvents.EnteringPocketDimension`.
+
+| Event | Versions | EventArgs Type | Writable Properties | Notes & Behavior |
+| :--- | :---: | :--- | :--- | :--- |
+| `Scp049Reviving` | `all` | `Scp049RevivingEventArgs` | `IsAllowed` | Fires when SCP-049 finishes reviving a body, right before the player becomes SCP-049-2. Contains `Scp049` and `Target`. Raised after the game's checks; cancelling leaves the player dead and the body in place. |
+| `Scp096Enraging` | `all` | `Scp096EnragingEventArgs` | `IsAllowed` | Fires when SCP-096 starts to enrage. Contains `Scp096`. `v5`–`v9`: the rage meter fills up (cancel resets it); `v10`–`v11`: the wind-up starts, also from the RA command (cancel clears its targets); `v12+`: SCP-096 enrages after being looked at. Looking at it again raises the event again. |
+| `Scp096RageEnded` | `all` | `Scp096RageEndedEventArgs` | — | Fires when the rage ends and SCP-096 starts calming down. Contains `Scp096`. Informational; not raised when SCP-096 dies or changes role while enraged. |
+| `Scp106Containing` | `v5`–`v11` | `Scp106ContainingEventArgs` | `IsAllowed` | Fires when a player presses the femur breaker. Contains `Player` (who pressed). Raised after the game's checks (someone in the lure cage, breaker not used yet, range); cancelling prevents the recontainment and the button can be pressed again. `v7+`: not raised when every SCP-106 is in god mode (the game does nothing then). The femur breaker was removed in `v12`. |
+| `Scp079GainingExperience` | `v8+` | `Scp079GainingExperienceEventArgs` | `Amount`, `IsAllowed` | Fires for every experience gain of SCP-079 (kills, interactions, generators, ...). Contains `Scp079` and `Amount`. `v12+`: the game uses whole numbers, `Amount` is rounded. |
+| `Scp079GainingLevel` | `v8+` | `Scp079GainingLevelEventArgs` | `IsAllowed` | Fires when an experience gain is about to level SCP-079 up (raised right after `Scp079GainingExperience`, with its final amount). Contains `Scp079`, `CurrentLevel` and `NewLevel` (access tiers, 1 = first; when one gain skips levels `NewLevel` is the last one). Cancelling keeps the level and caps the experience just below the next threshold. Forced level changes (RA, plugins) are not reported. |
+| `Scp079InteractingDoor` | `v8+` | `Scp079InteractingDoorEventArgs` | `IsAllowed` | Fires when SCP-079 opens or closes a door, after the game's checks (energy, door not moving or locked against SCP-079). Contains `Scp079` and `Door`. Cancelling leaves the door and spends no energy. `v10+`: `PlayerEvents.InteractingDoor` is raised afterwards too, with SCP-079 as the player. |
+| `Scp079LockingDoor` | `v8+` | `Scp079LockingDoorEventArgs` | `IsAllowed` | Fires when SCP-079 locks a door, after the game's checks. Contains `Scp079` and `Door`. Cancelling leaves the door unlocked and spends no energy. Unlocking is not reported. `v12+`: chained after the NW `Scp079LockDoor` event. |
+| `Scp079InteractingTesla` | `v8+` | `Scp079InteractingTeslaEventArgs` | `IsAllowed` | Fires when SCP-079 triggers the tesla gate in its room, after the game's checks. Contains `Scp079` and `TeslaGate`. Cancelling prevents the burst and spends no energy. `v12+`: chained after the NW `Scp079UseTesla` event. |
+| `Scp079InteractingElevator` | `v8+` | `Scp079InteractingElevatorEventArgs` | `IsAllowed` | Fires when SCP-079 sends an elevator, after its energy check. Contains `Scp079` and `Elevator`. Cancelling keeps the elevator in place and spends no energy. Raised before the elevator's own checks (like `PlayerEvents.InteractingElevator`). |
+| `Scp079LockingDown` | `v8+` | `Scp079LockingDownEventArgs` | `IsAllowed` | Fires when SCP-079 locks down the room it is looking at, after the game's checks (energy, no destroyed doors, cooldown). Contains `Scp079` and `Room` (may be `null`). Cancelling prevents the lockdown and spends no energy. `v12+`: chained after the NW `Scp079LockdownRoom` event. |
+| `Scp079UsingSpeaker` | `v8`–`v11` | `Scp079UsingSpeakerEventArgs` | `IsAllowed` | Fires when SCP-079 starts talking through a room speaker, after the game's checks. Contains `Scp079` and `Room` (may be `null`). Cancelling keeps SCP-079 silent and spends no energy. `v12+` has no server request for this (SCP-079 talks through the nearest speaker). |
+| `Scp106CreatingPortal` | `v5`–`v11` | `Scp106CreatingPortalEventArgs` | `IsAllowed` | Contains `Scp106`, `PositionX/Y/Z`. Fires when SCP-106 places its portal, after the game's checks. Cancelling keeps the previous portal (`v6` refunds the 100 points). |
+| `Scp106Teleporting` | `v6`–`v11` | `Scp106TeleportingEventArgs` | `IsAllowed` | Contains `Scp106`, `PositionX/Y/Z` (portal). Fires when SCP-106 starts teleporting to its portal, after the game's checks. Cancelling keeps SCP-106 in place (`v6` refunds the points). `v5` teleports on the client. |
+| `Scp106UsingHuntersAtlas` | `v12+` | `Scp106UsingHuntersAtlasEventArgs` | `IsAllowed` | Contains `Scp106`, `PositionX/Y/Z`, `Room`. Fires when SCP-106 submerges to travel with the Hunter's Atlas, after the game's checks (cooldown, vigor for the distance). Cancelling keeps SCP-106 above ground. |
+| `Scp106Stalking` | `v12+` | `Scp106StalkingEventArgs` | `IsAllowed` | Contains `Scp106`. Fires when SCP-106 enters the stalk, after the game's checks. Cancelling keeps it above ground. Leaving the stalk is not reported. |
+| `Scp096AddingTarget` | `v10+` | `Scp096AddingTargetEventArgs` | `IsAllowed` | Contains `Scp096`, `Target`. Fires when a player becomes a target (looked at the face or attacked). Cancelling keeps the player off the list; targets are checked every frame, so a cancelled player is reported again while still looking. `v5`–`v9` have no target list. `v12+`: chained after the NW `Scp096AddingTarget` event. |
+| `Scp096Charging` | `v10+` | `Scp096ChargingEventArgs` | `IsAllowed` | Contains `Scp096`. Fires when SCP-096 starts a charge, after the game's checks. Cancelling prevents the charge. `v12+`: chained after the NW `Scp096Charging` event. |
+| `Scp096PryingGate` | `v10+` | `Scp096PryingGateEventArgs` | `IsAllowed` | Contains `Scp096`, `Gate`. Fires when SCP-096 pries a gate open, after the game's checks (enraged, gate closed and not locked against prying). Cancelling keeps the gate closed. `v12+`: chained after the NW `Scp096PryingGate` event. |
+| `Scp173PlacingTantrum` | `v11+` | `Scp173PlacingTantrumEventArgs` | `IsAllowed` | Contains `Scp173`. Fires when SCP-173 places a tantrum, after the game's checks (cooldown, not observed). Cancelling prevents it and its cooldown. |
+| `Scp173UsingBreakneck` | `v11+` | `Scp173UsingBreakneckEventArgs` | `IsAllowed` | Contains `Scp173`. Fires when SCP-173 activates Breakneck Speeds (after the cooldown check). Cancelling keeps it off. Deactivating is not reported. |
+| `Scp173Blinking` | `v11+` | `Scp173BlinkingEventArgs` | `IsAllowed` | Contains `Scp173`, `PositionX/Y/Z`. Fires when SCP-173 blinks, after the game's checks (ready, distance, free space). Cancelling keeps SCP-173 in place with the blink still ready. `v5`–`v10` blink on the client. |
+| `Scp939PlacingAmnesticCloud` | `v12+` | `Scp939PlacingAmnesticCloudEventArgs` | `IsAllowed` | Contains `Scp939`. Fires when SCP-939 starts creating an amnestic cloud (ability ready). Cancelling prevents the cloud; the game still applies its short "failed" cooldown. |
+| `Scp939Lunging` | `v12+` | `Scp939LungingEventArgs` | `IsAllowed` | Contains `Scp939`, `Target` (may be `null`). Fires when SCP-939's lunge reaches the server (ready or already triggered), before the hit checks. Cancelling turns it into a miss (no damage); the client-predicted lunge animation still plays. |
+| `Scp049UsingSense` | `v12+` | `Scp049UsingSenseEventArgs` | `IsAllowed` | Contains `Scp049`, `Target`. Fires when SCP-049 marks a target, after the vision check. Cancelling prevents the mark; the ability stays ready. |
+| `Scp049UsingCall` | `v12+` | `Scp049UsingCallEventArgs` | `IsAllowed` | Contains `Scp049`. Fires when SCP-049 uses Call, after the cooldown check. Cancelling prevents it. |
+
+> [!NOTE]
+> The prefixes replaying the game's checks skip the network rate limits (`v9+`), so in rare spam cases an event can be raised for a request the game then drops.
+>
+> SCP ability events on `v12+` that wrap a game call or insert a check (Hunter's Atlas, stalk, breakneck, blink, amnestic cloud, lunge, sense, and the events chained after NW events) are IL patches; if a game update moves the anchor, the console logs `Failed to patch the <event> SCP event.` and only that event stops working.
+>
+> SCP-079 exists since `v6`, but `v6`–`v7` have no interactions or experience, so its events start at `v8`. On `v8`–`v11` every interaction is one `CmdInteract` command; door lock, tesla, lockdown and speaker replay its checks, door and elevator are raised from the game methods the command calls.
 
 ---
 

@@ -25,6 +25,9 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [9. Lockers & Generators](#9-lockers--generators)
   - [10. Scheduler (Timing)](#10-scheduler-timing)
   - [11. Attribute Commands](#11-attribute-commands)
+  - [12. SCP Events & Pocket Dimension](#12-scp-events--pocket-dimension)
+  - [13. SCP-079 Events](#13-scp-079-events)
+  - [14. SCP Abilities](#14-scp-abilities)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -105,6 +108,23 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | |
 | `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | |
 | `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | |
+| `Scp049Reviving` (`EVENTBLOCK revive`) | | | | | | | | | |
+| `Scp096Enraging` / `Scp096RageEnded` (`EVENTBLOCK enrage`) | | | | | | | | | |
+| `Scp106Containing` (`EVENTBLOCK contain`) | | | | | | | | — | — |
+| `EnteringPocketDimension` (`EVENTBLOCK pocket`) | | | | | | | | | |
+| `Escaping`/`FailingEscapePocketDimension` (`pdescape`, `pddeath`) | — | | | | | | | | |
+| `Scp079GainingExperience` / `Scp079GainingLevel` (`079exp`, `079boost`, `079level`) | — | — | — | | | | | | |
+| `Scp079InteractingDoor` / `Scp079LockingDoor` (`079door`, `079lock`) | — | — | — | | | | | | |
+| `Scp079InteractingTesla` / `Scp079InteractingElevator` (`079tesla`, `079elevator`) | — | — | — | | | | | | |
+| `Scp079LockingDown` (`079lockdown`) | — | — | — | | | | | | |
+| `Scp079UsingSpeaker` (`079speaker`) | — | — | — | | | | | — | — |
+| `Scp106CreatingPortal` (`106portal`) | | | | | | | | — | — |
+| `Scp106Teleporting` / `Scp106UsingHuntersAtlas` (`106tp`) | — | | | | | | | | |
+| `Scp106Stalking` (`106stalk`) | — | — | — | — | — | — | — | | |
+| `Scp096AddingTarget` / `Charging` / `PryingGate` (`096target`, `096charge`, `096pry`) | — | — | — | — | — | | | | |
+| `Scp173PlacingTantrum` / `UsingBreakneck` / `Blinking` (`173tantrum`, `173breakneck`, `173blink`) | — | — | — | — | — | — | | | |
+| `Scp939PlacingAmnesticCloud` / `Lunging` (`939cloud`, `939lunge`) | — | — | — | — | — | — | — | | |
+| `Scp049UsingSense` / `UsingCall` (`049sense`, `049call`) | — | — | — | — | — | — | — | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -312,6 +332,68 @@ On startup the console shows `[ExamplePlugin] Registered 4 command(s).`
 
 ---
 
+### 12. SCP Events & Pocket Dimension
+
+Needs two players (or one player plus `FORCECLASS` on yourself). Useful roles: `FORCECLASS <id> 5` = SCP-049, `9` = SCP-096, `3` = SCP-106 on `v5`–`v11`; use the RA role list on `v12+`.
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | As SCP-049, kill a human and revive the body | Console logs `SCP-049 <nick> is reviving <target>.` and the target becomes SCP-049-2. |
+| **2** | `EVENTBLOCK revive on`, revive another body | The revive finishes but the player stays dead; console logs `Blocked SCP-049 revive`. |
+| **3** | Look at SCP-096's face (`v10+`: until it screams) | Console logs `SCP-096 <nick> is enraging.`; after the rage `SCP-096 <nick> calmed down (rage ended).` |
+| **4** | `EVENTBLOCK enrage on`, look at SCP-096 again | SCP-096 stays calm; console logs `Blocked SCP-096 rage` (repeatedly while you keep looking). |
+| **5** | As SCP-106, catch a human | Console logs `SCP-106 <nick> is sending <target> to the pocket dimension.` and the target lands in the pocket dimension (`v13`: on the second hit). |
+| **6** | `EVENTBLOCK pocket on`, catch the human again | No damage and no teleport; console logs `Blocked SCP-106 attack`. |
+| **7** | `v6+`: in the pocket dimension, walk through exits | Correct exit: `<nick> is escaping the pocket dimension.`; wrong exit: `<nick> took a wrong pocket dimension exit.` |
+| **8** | `v6+`: `EVENTBLOCK pdescape on` / `EVENTBLOCK pddeath on`, walk through the exits again | The player stays in the pocket dimension / survives the wrong exit. |
+| **9** | `v5`–`v11`: put a human in the lure cage, then press the femur breaker | Console logs `<nick> pressed the femur breaker` and SCP-106 is recontained. |
+| **10** | `v5`–`v11`: do this before step 9 (the breaker works once per round): `EVENTBLOCK contain on`, press the femur breaker | Nothing happens; console logs `Blocked SCP-106 recontainment`. |
+| **11** | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
+### 13. SCP-079 Events
+
+`v8+` only. Become SCP-079 (`FORCECLASS <id> 7` on `v8`–`v11`; the RA role list on `v12+`). Every action is logged as `SCP-079 <nick> is ...`; when blocked, the action does not happen and the energy bar stays the same.
+
+| Step | Action | Expected Output |
+| :---: | :--- | :--- |
+| **1** | `EVENTBLOCK 079boost on`, then let SCP-079 gain experience (interact with doors, or have a human die nearby) | `is gaining <amount> experience` with 10x the usual amount; soon `is leveling up: 1 -> 2`. |
+| **2** | `EVENTBLOCK 079level on`, keep gaining experience | `Blocked SCP-079 level up`; the tier stays and the experience bar stops just below the next tier. `079level off`: next gain levels up. |
+| **3** | `EVENTBLOCK 079exp on`, gain experience | `Blocked SCP-079 experience`; the experience bar does not move. |
+| **4** | Open/close a door as SCP-079, then `EVENTBLOCK 079door on` and try again | Log `is toggling door <name>`; when blocked the door stays and no energy is spent. |
+| **5** | Lock a door with SCP-079's door lock action, then `EVENTBLOCK 079lock on` | Log `is locking door <name>`; when blocked the door stays unlocked. |
+| **6** | In a room with a tesla gate (HCZ), trigger it; then `EVENTBLOCK 079tesla on` | Log `is triggering a tesla gate`; when blocked no burst. |
+| **7** | Send an elevator; then `EVENTBLOCK 079elevator on` | Log `is sending an elevator`; when blocked it stays. |
+| **8** | Lock down a room (a room with doors and a lockdown icon); then `EVENTBLOCK 079lockdown on` (wait for the cooldown) | Log `is locking down room <name>`; when blocked doors stay open and lights do not flicker. |
+| **9** | `v8`–`v11`: use the room speaker; then `EVENTBLOCK 079speaker on` | Log `is using the speaker in <room>`; when blocked SCP-079 cannot be heard. |
+| **10** | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
+### 14. SCP Abilities
+
+Each ability is logged as `SCP-xxx <nick> is ...`; enable the toggle and repeat the action to check that it is blocked (`Blocked ... (EVENTBLOCK active)`). Roles on `v5`–`v11`: `FORCECLASS <id> 3` = SCP-106, `9` = SCP-096, `0` = SCP-173; use the RA role list on `v12+`.
+
+| Step | Versions | Action | Expected when blocked |
+| :---: | :---: | :--- | :--- |
+| **1** | `v5`–`v11` | SCP-106: create a portal (`106portal`) | The old portal stays (`v6`: points are refunded). |
+| **2** | `v6`–`v11` | SCP-106: teleport to the portal (`106tp`) | SCP-106 stays in place. |
+| **3** | `v12+` | SCP-106: Hunter's Atlas to a room on the map (`106tp`) | SCP-106 does not submerge. |
+| **4** | `v12+` | SCP-106: stalk (`106stalk`) | SCP-106 stays above ground. |
+| **5** | `v10+` | Look at SCP-096 (`096target`) | You do not become a target (log repeats while you look); SCP-096 does not enrage because of you. |
+| **6** | `v10+` | Enraged SCP-096: charge (`096charge`) | No charge. |
+| **7** | `v10+` | Enraged SCP-096: pry a closed gate (`096pry`; `v10`–`v11`: while charging) | The gate stays closed. |
+| **8** | `v11+` | SCP-173: tantrum (`173tantrum`) | No tantrum, no cooldown. |
+| **9** | `v11+` | SCP-173: Breakneck Speeds (`173breakneck`) | Stays off. |
+| **10** | `v11+` | SCP-173: blink (`173blink`) | SCP-173 does not move (the client may snap back). |
+| **11** | `v12+` | SCP-939: amnestic cloud (`939cloud`) | No cloud. |
+| **12** | `v12+` | SCP-939: lunge at a human (`939lunge`) | Lunge animation, no damage. |
+| **13** | `v12+` | SCP-049: Sense on a visible human (`049sense`) / Call (`049call`) | No mark / no call. |
+| **14** | all | `EVENTBLOCK clear` | Normal behaviour. |
+
+---
+
 ## EVENTBLOCK Diagnostic Command Reference
 
 `EVENTBLOCK` is a diagnostic tool provided by `LegacyLab.ExamplePlugin` to toggle event cancellation in real time without recompilation.
@@ -353,6 +435,28 @@ EVENTBLOCK <toggle> [on|off]
 | `flash` | Cancels `PlayerFlashed` for every player (`v11+`). |
 | `locker` | Cancels `InteractingLocker`. |
 | `generator` | Cancels `InteractingGenerator` (`v8+`). |
+| `revive` | Cancels `ScpEvents.Scp049Reviving`. |
+| `enrage` | Cancels `ScpEvents.Scp096Enraging`. |
+| `contain` | Cancels `ScpEvents.Scp106Containing` (`v5`–`v11`). |
+| `pocket` | Cancels `EnteringPocketDimension` (SCP-106's attack). |
+| `pdescape` | Cancels `EscapingPocketDimension` (`v6+`). |
+| `pddeath` | Cancels `FailingEscapePocketDimension` (`v6+`). |
+| `079exp` | Cancels `ScpEvents.Scp079GainingExperience` (`v8+`). |
+| `079boost` | Not a block: multiplies SCP-079's experience gains by 10 (tests the writable `Amount`). |
+| `079level` | Cancels `ScpEvents.Scp079GainingLevel` (`v8+`). |
+| `079door` | Cancels `ScpEvents.Scp079InteractingDoor` (`v8+`). |
+| `079lock` | Cancels `ScpEvents.Scp079LockingDoor` (`v8+`). |
+| `079tesla` | Cancels `ScpEvents.Scp079InteractingTesla` (`v8+`). |
+| `079elevator` | Cancels `ScpEvents.Scp079InteractingElevator` (`v8+`). |
+| `079lockdown` | Cancels `ScpEvents.Scp079LockingDown` (`v8+`). |
+| `079speaker` | Cancels `ScpEvents.Scp079UsingSpeaker` (`v8`–`v11`). |
+| `106portal` | Cancels `Scp106CreatingPortal` (`v5`–`v11`). |
+| `106tp` | Cancels `Scp106Teleporting` (`v6`–`v11`) and `Scp106UsingHuntersAtlas` (`v12+`). |
+| `106stalk` | Cancels `Scp106Stalking` (`v12+`). |
+| `096target` / `096charge` / `096pry` | Cancel `Scp096AddingTarget` / `Scp096Charging` / `Scp096PryingGate` (`v10+`). |
+| `173tantrum` / `173breakneck` / `173blink` | Cancel `Scp173PlacingTantrum` / `Scp173UsingBreakneck` / `Scp173Blinking` (`v11+`). |
+| `939cloud` / `939lunge` | Cancel `Scp939PlacingAmnesticCloud` / `Scp939Lunging` (`v12+`). |
+| `049sense` / `049call` | Cancel `Scp049UsingSense` / `Scp049UsingCall` (`v12+`). |
 | `racmd` | Intercepts all Remote Admin commands (except `EVENTBLOCK` and `REQUEST_DATA`). |
 | `exception` | Instructs `ThrowingTestEvents` to throw simulated unhandled exceptions for fault testing. |
 | `all` | Toggles all combat, item, role, and map interaction blocks simultaneously. |

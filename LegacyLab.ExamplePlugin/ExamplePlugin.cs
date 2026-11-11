@@ -126,4 +126,60 @@ public partial class ExamplePlugin : Plugin<ExampleConfig>
     public static bool BlockLockers { get; set; }
 
     public static bool BlockGenerators { get; set; }
+
+    public static bool BlockReviving { get; set; }
+
+    public static bool BlockEnraging { get; set; }
+
+    public static bool BlockContaining { get; set; }
+
+    public static bool BlockPocketEntering { get; set; }
+
+    public static bool BlockPocketEscaping { get; set; }
+
+    public static bool BlockPocketDeath { get; set; }
+
+    public static bool Block079Experience { get; set; }
+
+    public static bool Boost079Experience { get; set; }
+
+    public static bool Block079Level { get; set; }
+
+    public static bool Block079Door { get; set; }
+
+    public static bool Block079DoorLock { get; set; }
+
+    public static bool Block079Tesla { get; set; }
+
+    public static bool Block079Elevator { get; set; }
+
+    public static bool Block079Lockdown { get; set; }
+
+    public static bool Block079Speaker { get; set; }
+
+    public static bool Block106Portal { get; set; }
+
+    public static bool Block106Teleport { get; set; }
+
+    public static bool Block106Stalk { get; set; }
+
+    public static bool Block096Target { get; set; }
+
+    public static bool Block096Charge { get; set; }
+
+    public static bool Block096Pry { get; set; }
+
+    public static bool Block173Tantrum { get; set; }
+
+    public static bool Block173Breakneck { get; set; }
+
+    public static bool Block173Blink { get; set; }
+
+    public static bool Block939Cloud { get; set; }
+
+    public static bool Block939Lunge { get; set; }
+
+    public static bool Block049Sense { get; set; }
+
+    public static bool Block049Call { get; set; }
 }

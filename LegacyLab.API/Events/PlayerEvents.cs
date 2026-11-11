@@ -92,6 +92,12 @@ public class PlayerEvents
 
     public static event Action<PlayerInteractingGeneratorEventArgs> InteractingGenerator;
 
+    public static event Action<PlayerEnteringPocketDimensionEventArgs> EnteringPocketDimension;
+
+    public static event Action<PlayerEscapingPocketDimensionEventArgs> EscapingPocketDimension;
+
+    public static event Action<PlayerFailingEscapePocketDimensionEventArgs> FailingEscapePocketDimension;
+
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
 
     internal static bool HasSyncingPositionSubscribers => SyncingPosition != null;
@@ -181,4 +187,10 @@ public class PlayerEvents
     public static void OnInteractingLocker(PlayerInteractingLockerEventArgs ev) => InteractingLocker.InvokeSafely(ev);
 
     public static void OnInteractingGenerator(PlayerInteractingGeneratorEventArgs ev) => InteractingGenerator.InvokeSafely(ev);
+
+    public static void OnEnteringPocketDimension(PlayerEnteringPocketDimensionEventArgs ev) => EnteringPocketDimension.InvokeSafely(ev);
+
+    public static void OnEscapingPocketDimension(PlayerEscapingPocketDimensionEventArgs ev) => EscapingPocketDimension.InvokeSafely(ev);
+
+    public static void OnFailingEscapePocketDimension(PlayerFailingEscapePocketDimensionEventArgs ev) => FailingEscapePocketDimension.InvokeSafely(ev);
 }

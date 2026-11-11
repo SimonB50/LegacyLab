@@ -98,6 +98,18 @@ public static class DoorVariantServerInteractPatch
 #endif
         }
 
+        // SCP-079's door command / ability (the only way SCP-079 reaches ServerInteract) spends energy only when the
+        // door state changed.
+#if SERVER_LE_11
+        if (canOpen && ply.characterClassManager.CurClass == RoleType.Scp079
+#else
+        if (canOpen && ply.GetRoleId() == RoleTypeId.Scp079
+#endif
+            && !Scp.Scp079Events.RaiseInteractingDoor(player, door))
+        {
+            return false;
+        }
+
         var ev = new InteractingDoorEventArgs(player, door, canOpen);
         PlayerEvents.OnInteractingDoor(ev);
 

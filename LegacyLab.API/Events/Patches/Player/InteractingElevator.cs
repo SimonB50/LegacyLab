@@ -67,6 +67,13 @@ public static class InteractingElevatorUseLiftPatch
 {
     public static bool Prefix(global::Lift __instance)
     {
+#if SERVER_GE_8
+        // SCP-079's elevator command (v8-v11) calls UseLift after its energy check; energy is spent only when it returns true.
+        Scp079PlayerScript scp079 = Scp.Scp079InteractContext.Current;
+        if (scp079 != null && __instance != null)
+            return Scp.Scp079Events.RaiseInteractingElevator(PlayerWrapper.Get(scp079.gameObject), ElevatorWrapper.Get(__instance));
+#endif
+
         PlayerWrapper player = InteractingElevatorContext.CurrentPlayer;
         if (player == null || __instance == null)
             return true;

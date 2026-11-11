@@ -175,4 +175,16 @@ public partial class EventModule
     public virtual void OnInteractingGenerator(PlayerInteractingGeneratorEventArgs ev)
     {
     }
+
+    public virtual void OnEnteringPocketDimension(PlayerEnteringPocketDimensionEventArgs ev)
+    {
+    }
+
+    public virtual void OnEscapingPocketDimension(PlayerEscapingPocketDimensionEventArgs ev)
+    {
+    }
+
+    public virtual void OnFailingEscapePocketDimension(PlayerFailingEscapePocketDimensionEventArgs ev)
+    {
+    }
 }
