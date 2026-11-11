@@ -30,6 +30,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [14. SCP Abilities](#14-scp-abilities)
   - [15. Map Lights](#15-map-lights)
   - [16. Artificial Health](#16-artificial-health)
+  - [17. Lockers, Generators, Ragdolls](#17-lockers-generators-ragdolls)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -130,6 +131,9 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | Lights: blackout (`LIGHTS blackout`) | — | — | — | | | | | | |
 | Lights: on/off, intensity, color (`LIGHTS on/off/intensity/color`) | — | — | — | — | — | | | | |
 | Artificial health (`TESTPLAYER <id> ahp`) | — | — | — | — | | | | | |
+| Lockers (`LOCKERS`) | | | | | | | | | |
+| Generators (`GENERATORS`) | — | — | — | | | | | | |
+| Ragdolls (`RAGDOLLS`) | | | | | | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -428,6 +432,25 @@ Each ability is logged as `SCP-xxx <nick> is ...`; enable the toggle and repeat 
 | **5** | `v9+` | `TESTPLAYER <id> ahp set 30` | AHP is exactly 30 (replaces everything). |
 | **6** | `v9+` | `TESTPLAYER <id> ahp clear` | AHP bar disappears. |
 | **7** | `v9`–`v10` | After step 3, use painkillers/adrenaline | The item uses the limit/efficacy set in step 3 (single AHP pool, documented). |
+
+---
+
+### 17. Lockers, Generators, Ragdolls
+
+Commands from ExamplePlugin; `near` targets act on the object closest to you (within 5 m), so stand next to it.
+
+| Step | Versions | Action | Expected |
+| :---: | :---: | :--- | :--- |
+| **1** | all | `LOCKERS list` | Lockers with room names and chamber states (`v5`–`v8`: one chamber each). |
+| **2** | all | Next to a locker: `LOCKERS open`, then `LOCKERS close` | Doors open/close with sound (`v5`–`v7`: the spot becomes "searched" / searchable again). Items inside become takeable after opening. |
+| **3** | `v9+` | `LOCKERS open 0`, `LOCKERS near` | Only chamber 0 opens; `near` shows `[O--...]`. |
+| **4** | `v8+` | `GENERATORS list` | 5 generators (`v8`–`v10`) / 3 (`v11+`), states and time left. |
+| **5** | `v8+` | Next to a generator: `GENERATORS unlock`, `GENERATORS open` | Door unlocks (no keycard) and opens. |
+| **6** | `v8+` | `GENERATORS activate`, then `GENERATORS time 10` | Countdown starts (`v8`–`v10`: tablet appears inside) and finishes in ~10 s with the normal CASSIE message. |
+| **7** | `v8+` | `GENERATORS activate 1`, then `GENERATORS stop 1` | Countdown stops (`v8`–`v10`: tablet ejected as a pickup). |
+| **8** | `v8+` | `GENERATORS engage all` | All generators engage, SCP-079 recontainment starts like after the last real generator. |
+| **9** | all | Kill a few players (`KILLWITH <id> Falldown`), `RAGDOLLS list` | Bodies with nickname, owner, role and cause (`v9`: nickname only while the owner is online). |
+| **10** | all | Next to a body: `RAGDOLLS destroy`; `RAGDOLLS mine`; `RAGDOLLS clear` | The body disappears; `mine` lists your bodies; `clear` removes all. |
 
 ---
 

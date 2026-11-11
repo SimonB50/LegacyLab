@@ -15,7 +15,7 @@
 
 | Project | Description |
 | :--- | :--- |
-| **`LegacyLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
+| **`LegacyLab.API`** | Core plugin loader, YAML configuration manager, Harmony event system, Remote Admin command hooks, version-agnostic smart enums, networking/desync helpers (`NetworkHelper`), and high-level wrappers (`Player`, `Server`, `Round`, `Respawn`, `Cassie`, `Warhead`, `Decontamination`, `Intercom`, `Scp914`, `Door`, `Elevator`, `TeslaGate`, `Locker`, `Generator`, `Ragdoll`, `Item`, `Pickup`, `Map`, `Room`, `RelativePosition`). |
 | **`LegacyLab.Bootstrap`** | Lightweight bootstrapper injected into `ServerConsole.Start`. Initializes the `%AppData%/LegacyLab/global` directory structure, preloads `0Harmony.dll` and `LegacyLab.API.dll`, migrates a pre-rebrand `%AppData%/MistakenLab` directory, and starts the loader. |
 | **`LegacyLab.Patcher`** | `dnlib`-based IL patcher executed automatically during the `LegacyLab.Bootstrap` post-build step to inject `Bootstrap.Load()` into `Assembly-CSharp.dll`. |
 | **`LegacyLab.ExamplePlugin`** | Reference plugin showcasing configuration, `EventModule` & static event handlers, wrapper APIs, and custom Remote Admin test commands. |
@@ -336,6 +336,13 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
 - **`TeslaGate`**:
   - `TeslaGate.List`, `TeslaGate.Get(...)`, `InProgress`, `InactiveTime` (`v11+`), `Position` (`PositionX`/`Y`/`Z`), `Rotation`.
   - `Trigger(bool isInstant = false)`, `IsPlayerInRange(Player)`.
+- **`Locker`** *(all versions)*:
+  - `Locker.List`, `Locker.Get(...)`, `Locker.GetClosest(x, y, z, maxDistance)`, `Position` (`PositionX`/`Y`/`Z`), `Room`, `ChamberCount`, `IsChamberOpen(int)`, `SetChamberOpen(int, bool)` (skips keycard checks; sound/animation like a player), `IsOpen` (any chamber; setting opens/closes all).
+  - `v5`–`v7`: lockers are search spots with one item and one "chamber" (open = already searched). `v8`: one door. `v9+`: several chambers.
+- **`Generator`** *(v8+; `Generator.IsSupported`, empty list before v8)*:
+  - `Generator.List`, `Generator.EngagedCount`, `Generator.GetClosest(...)`, `Position`, `Room`, `IsOpen`, `IsUnlocked`, `IsActivating` (`v8`–`v10`: tablet inserted, setting it inserts/ejects a tablet; `v11+`: lever), `IsEngaged`, `TimeLeft` (get/set), `ActivationTime`, `Engage()` (counts for SCP-079 recontainment and CASSIE; `v8`–`v10` finish after ~2 s with the tablet ejected).
+- **`Ragdoll`** *(all versions)*:
+  - `Ragdoll.List`, `Ragdoll.Get(...)`, `Ragdoll.GetBy(Player)`, `Owner` (`null` after they left), `Nickname` (`v9`: from the owner only), `Role` (`v9`–`v10`: found from the body model; `v9` MTF ranks share one), `DamageType`, `Position`, `Rotation`, `Room`, `Destroy()`.
 - **`Item` & `Pickup`**:
   - `Pickup.List`, `Pickup.CreateAndSpawn(...)`, `Pickup.SpawnFor(ItemType, Player/IEnumerable<Player>, ...)` (per-player ghost pickup), `HideFrom(Player)`, `HideFromAll()`, `ShowTo(Player)`, `ShowToAll()`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`, `ClearAll()`, `ClearAll(ItemType)`, `Destroy()`, `Type`, `Serial`, `Durability`, `Ammo`, `MaxAmmo`, `AttachmentsCode`, `SightAttachment`, `BarrelAttachment`, `OtherAttachment`, `Position`, `Rotation`, `Scale`, `Room`, `IsLocked`, `InUse`.
 - **`Map`**:
@@ -549,6 +556,9 @@ It also answers `lltest` in the server console and `.lltest` / `.lltestfail` in 
 | `TESTDECONT` | `TESTDECONT <force\|enable\|disable\|status>` | Tests `Decontamination` timer, phases, and instant disable/force. |
 | `TESTINTERCOM` | `TESTINTERCOM <reset\|text\|status> [message]` | Tests `Intercom` speaker state, cooldowns, and custom text. |
 | `TEST914` | `TEST914 <status\|start\|knob\|mode\|lock\|unlock\|open\|close\|upgradenow\|tpintake\|tpoutput\|recipe> [arg]` | Tests `Scp914` knob settings, upgrade modes, instant upgrades, door control, chamber teleports, and recipe lookups. |
+| `LOCKERS` | `LOCKERS <list\|near\|open [chamber\|all]\|close [chamber\|all]>` | Tests `Locker` on the locker nearest to you (5 m). |
+| `GENERATORS` | `GENERATORS <list\|open\|close\|unlock\|lock\|activate\|stop\|engage> [near\|all\|index]`, `GENERATORS time <s> [target]` | Tests `Generator` (`v8+`). |
+| `RAGDOLLS` | `RAGDOLLS <list\|near\|destroy\|mine\|clear>` | Tests `Ragdoll` listing, owners and removal. |
 | `TESTDOORS` | `TESTDOORS <open\|close\|lock\|unlock\|count>` | Tests `Door` wrapper queries and actions across the map. |
 | `INV` | `INV <id> <list\|give\|mag\|mods\|clear\|drop\|loadout>` | Tests `Player` inventory management, ammo, attachments, and `Item` wrappers. |
 | `PICKUP` | `PICKUP [id] <count\|spawn\|scale\|clear>` | Tests `Pickup` spawning, clearing, and scaling. |
