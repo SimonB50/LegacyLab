@@ -36,7 +36,7 @@ using Mirror;
 
 namespace LegacyLab.API.Features.Wrappers;
 
-public class Player
+public partial class Player
 {
 #if SERVER_GE_9
     private static readonly MethodInfo SendSpawnMessageMethod =

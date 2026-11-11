@@ -83,8 +83,14 @@ public static class Scp173BlinkingPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        return ScpTranspilers.GuardAfterLastCheck(instructions, generator, method => method.Name == "ForcePosition",
-            AccessTools.Method(typeof(Scp173BlinkingPatch), nameof(OnBlinking)), "Scp173Blinking", OpCodes.Ldarg_0, OpCodes.Ldarg_1);
+        return ScpTranspilers.GuardAfterLastCheck(
+            instructions,
+            generator,
+            method => method.Name == "ForcePosition",
+            AccessTools.Method(typeof(Scp173BlinkingPatch), nameof(OnBlinking)),
+            "Scp173Blinking",
+            OpCodes.Ldarg_0,
+            OpCodes.Ldarg_1);
     }
 
     public static bool OnBlinking(global::PlayableScps.Scp173 scp173, Vector3 blinkPos)
@@ -116,8 +122,11 @@ public static class Scp173UsingBreakneckPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "set_IsActive",
-            AccessTools.Method(typeof(Scp173UsingBreakneckPatch), nameof(SetActive)), "Scp173UsingBreakneck");
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "set_IsActive",
+            AccessTools.Method(typeof(Scp173UsingBreakneckPatch), nameof(SetActive)),
+            "Scp173UsingBreakneck");
     }
 
     public static void SetActive(global::PlayerRoles.PlayableScps.Scp173.Scp173BreakneckSpeedsAbility ability, bool value)
@@ -135,8 +144,12 @@ public static class Scp173BlinkingPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "TryGetTeleportPos",
-            AccessTools.Method(typeof(Scp173BlinkingPatch), nameof(TryGetTeleportPos)), "Scp173Blinking", OpCodes.Ldarg_0);
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "TryGetTeleportPos",
+            AccessTools.Method(typeof(Scp173BlinkingPatch), nameof(TryGetTeleportPos)),
+            "Scp173Blinking",
+            OpCodes.Ldarg_0);
     }
 
     public static bool TryGetTeleportPos(global::PlayerRoles.PlayableScps.Scp173.Scp173MovementModule module, float maxDis, out Vector3 position, out float distance, global::PlayerRoles.PlayableScps.Scp173.Scp173TeleportAbility ability)

@@ -20,8 +20,11 @@ public static class Scp939PlacingAmnesticCloudPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "set_TargetState",
-            AccessTools.Method(typeof(Scp939PlacingAmnesticCloudPatch), nameof(SetTargetState)), "Scp939PlacingAmnesticCloud");
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "set_TargetState",
+            AccessTools.Method(typeof(Scp939PlacingAmnesticCloudPatch), nameof(SetTargetState)),
+            "Scp939PlacingAmnesticCloud");
     }
 
     public static void SetTargetState(global::PlayerRoles.PlayableScps.Scp939.Scp939AmnesticCloudAbility ability, bool value)
@@ -49,8 +52,12 @@ public static class Scp939LungingPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "ReadReferenceHub",
-            AccessTools.Method(typeof(Scp939LungingPatch), nameof(ReadReferenceHub)), "Scp939Lunging", OpCodes.Ldarg_0);
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "ReadReferenceHub",
+            AccessTools.Method(typeof(Scp939LungingPatch), nameof(ReadReferenceHub)),
+            "Scp939Lunging",
+            OpCodes.Ldarg_0);
     }
 
     public static ReferenceHub ReadReferenceHub(NetworkReader reader, global::PlayerRoles.PlayableScps.Scp939.Scp939LungeAbility ability)
@@ -78,8 +85,13 @@ public static class Scp049UsingSensePatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        return ScpTranspilers.GuardAfterLastCheck(instructions, generator, method => method.Name == "set_HasTarget",
-            AccessTools.Method(typeof(Scp049UsingSensePatch), nameof(OnSensing)), "Scp049UsingSense", OpCodes.Ldarg_0);
+        return ScpTranspilers.GuardAfterLastCheck(
+            instructions,
+            generator,
+            method => method.Name == "set_HasTarget",
+            AccessTools.Method(typeof(Scp049UsingSensePatch), nameof(OnSensing)),
+            "Scp049UsingSense",
+            OpCodes.Ldarg_0);
     }
 
     public static bool OnSensing(global::PlayerRoles.PlayableScps.Scp049.Scp049SenseAbility ability)

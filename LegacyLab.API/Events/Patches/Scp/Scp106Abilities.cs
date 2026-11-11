@@ -24,7 +24,7 @@ internal static class Scp106PortalContext
     /// The SCP-106 whose portal command is being processed. SetPortalPosition is also the portalPosition SyncVar hook,
     /// so only calls made by the command raise the event.
     /// </summary>
-    internal static Scp106PlayerScript Creating;
+    internal static Scp106PlayerScript Creating { get; set; }
 
 #if SERVER_IS_6
     /// <summary>
@@ -110,8 +110,11 @@ public static class Scp106UsingHuntersAtlasPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "SetSubmerged",
-            AccessTools.Method(typeof(Scp106UsingHuntersAtlasPatch), nameof(SetSubmerged)), "Scp106UsingHuntersAtlas");
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "SetSubmerged",
+            AccessTools.Method(typeof(Scp106UsingHuntersAtlasPatch), nameof(SetSubmerged)),
+            "Scp106UsingHuntersAtlas");
     }
 
     public static void SetSubmerged(global::PlayerRoles.PlayableScps.Scp106.Scp106HuntersAtlasAbility ability, bool value)
@@ -140,8 +143,11 @@ public static class Scp106StalkingPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        return ScpTranspilers.ReplaceCalls(instructions, method => method.Name == "set_IsActive",
-            AccessTools.Method(typeof(Scp106StalkingPatch), nameof(SetActive)), "Scp106Stalking");
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == "set_IsActive",
+            AccessTools.Method(typeof(Scp106StalkingPatch), nameof(SetActive)),
+            "Scp106Stalking");
     }
 
     public static void SetActive(global::PlayerRoles.PlayableScps.Scp106.Scp106StalkAbility ability, bool value)

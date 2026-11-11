@@ -21,7 +21,7 @@ public partial class ExamplePlugin
         {
             case "on":
             case "off":
-                ApplyLights(ctx, ctx.GetArgument(1), room => { room.LightsEnabled = action == "on"; return Map.SupportsRoomLights; }, zone => Map.SetLightsEnabled(action == "on", zone), $"lights {action}");
+                ApplyLights(ctx, ctx.GetArgument(1), room => SetLights(room, action == "on"), zone => Map.SetLightsEnabled(action == "on", zone), $"lights {action}");
                 break;
 
             case "blackout":
@@ -63,7 +63,7 @@ public partial class ExamplePlugin
                 break;
 
             case "reset":
-                ApplyLights(ctx, ctx.GetArgument(1), room => room.ResetLightColor() | room.SetLightIntensity(1f) | SetOn(room), zone => Map.ResetLightColor(zone) | Map.SetLightIntensity(1f, zone) | Map.SetLightsEnabled(true, zone), "reset (color, intensity, on)");
+                ApplyLights(ctx, ctx.GetArgument(1), room => room.ResetLightColor() | room.SetLightIntensity(1f) | SetLights(room, true), zone => Map.ResetLightColor(zone) | Map.SetLightIntensity(1f, zone) | Map.SetLightsEnabled(true, zone), "reset (color, intensity, on)");
                 break;
 
             default:
@@ -71,14 +71,15 @@ public partial class ExamplePlugin
                 ctx.Reply(
                     $"[LIGHTS] Supported here: room on/off={Map.SupportsRoomLights}, intensity={Map.SupportsLightIntensity}, color={Map.SupportsLightColor}\n" +
                     (current != null ? $"Your room: {current.Name} ({current.Zone}), has lights={current.HasLights}, enabled={current.LightsEnabled}, intensity={current.LightIntensity}\n" : string.Empty) +
-                    "Usage: LIGHTS " + LightsUsage, true);
+                    "Usage: LIGHTS " + LightsUsage,
+                    true);
                 break;
         }
     }
 
-    private static bool SetOn(Room room)
+    private static bool SetLights(Room room, bool enabled)
     {
-        room.LightsEnabled = true;
+        room.LightsEnabled = enabled;
         return Map.SupportsRoomLights;
     }
 

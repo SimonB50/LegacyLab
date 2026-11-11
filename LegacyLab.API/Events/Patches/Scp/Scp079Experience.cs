@@ -74,7 +74,10 @@ public static class Scp079GainingExperiencePatch
         int current = __instance.Lvl;
         float exp = __instance.Exp;
 
-        return Scp079ExperienceEvents.Raise(player, ref amount, current,
+        return Scp079ExperienceEvents.Raise(
+            player,
+            ref amount,
+            current,
             gained =>
             {
                 int level = current;
@@ -111,7 +114,10 @@ public static class Scp079GainingExperiencePatch
         int total = __instance.TotalExp;
 
         float value = amount;
-        bool allowed = Scp079ExperienceEvents.Raise(player, ref value, current,
+        bool allowed = Scp079ExperienceEvents.Raise(
+            player,
+            ref value,
+            current,
             gained =>
             {
                 int level = 0;

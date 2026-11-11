@@ -147,14 +147,14 @@ public partial class ExamplePlugin
         ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
     }
 
-    [Command("TESTPLAYER", CommandType.RemoteAdmin, Aliases = new[] { "tply" }, Description = "Tests Player wrapper properties (info, scale, hp, god, bypass, noclip, role, badge, nick).", Usage = "%player% info/scale/hp/god/bypass/noclip/role/badge/nick [Value]")]
+    [Command("TESTPLAYER", CommandType.RemoteAdmin, Aliases = new[] { "tply" }, Description = "Tests Player wrapper properties (info, scale, hp, ahp, god, bypass, noclip, role, badge, nick).", Usage = "%player% info/scale/hp/ahp/god/bypass/noclip/role/badge/nick [Value]")]
     private void OnTestPlayerCommand(CommandContext context)
     {
         var ctx = new RaStyleArgs(context);
 
         if (ctx.Targets.Count == 0)
         {
-            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|god|bypass|noclip|role|badge|nick> [Value]", false);
+            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|ahp|god|bypass|noclip|role|badge|nick> [Value]", false);
             return;
         }
 
@@ -193,6 +193,54 @@ public partial class ExamplePlugin
                     target.Health = hp;
 
                 ctx.Reply($"Set Health of {ctx.Targets.Count} player(s) to {hp}!", true);
+                break;
+            }
+
+            case "ahp":
+            {
+                // ahp <amount> [limit] [decay] [efficacy] [sustain]  |  ahp set <amount>  |  ahp clear
+                string[] parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (!Player.SupportsArtificialHealth)
+                {
+                    ctx.Reply("AHP does not exist on this game version (v9+).", false);
+                    return;
+                }
+
+                if (parts.Length >= 1 && parts[0].Equals("clear", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (Player target in ctx.Targets)
+                        target.ClearArtificialHealth();
+
+                    ctx.Reply($"Cleared AHP of {ctx.Targets.Count} player(s).", true);
+                    return;
+                }
+
+                if (parts.Length >= 2 && parts[0].Equals("set", StringComparison.OrdinalIgnoreCase) && TryParseAhp(parts[1], out float setValue))
+                {
+                    foreach (Player target in ctx.Targets)
+                        target.ArtificialHealth = setValue;
+
+                    ctx.Reply($"Set AHP of {ctx.Targets.Count} player(s) to {setValue}.", true);
+                    return;
+                }
+
+                if (parts.Length == 0 || !TryParseAhp(parts[0], out float amount))
+                {
+                    Player first = ctx.Targets[0];
+                    ctx.Reply($"{first.Nickname}: AHP {first.ArtificialHealth:0.#}/{first.MaxArtificialHealth:0.#}. Usage: TESTPLAYER <PlayerId> ahp <amount> [limit] [decay] [efficacy 0-1] [sustain] | ahp set <amount> | ahp clear", false);
+                    return;
+                }
+
+                float? limit = parts.Length > 1 && TryParseAhp(parts[1], out float l) ? l : null;
+                float? decay = parts.Length > 2 && TryParseAhp(parts[2], out float d) ? d : null;
+                float? efficacy = parts.Length > 3 && TryParseAhp(parts[3], out float e) ? e : null;
+                float sustain = parts.Length > 4 && TryParseAhp(parts[4], out float s) ? s : 0f;
+
+                foreach (Player target in ctx.Targets)
+                    target.AddArtificialHealth(amount, limit, decay, efficacy, sustain);
+
+                Player shown = ctx.Targets[0];
+                ctx.Reply($"Added {amount} AHP to {ctx.Targets.Count} player(s) (limit={limit?.ToString() ?? "default"}, decay={decay?.ToString() ?? "default"}, efficacy={efficacy?.ToString() ?? "default"}, sustain={sustain}). {shown.Nickname} now has {shown.ArtificialHealth:0.#}/{shown.MaxArtificialHealth:0.#}.", true);
                 break;
             }
 
@@ -260,7 +308,7 @@ public partial class ExamplePlugin
             {
                 Player p = ctx.Targets[0];
                 ctx.Reply(
-                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
+                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, AHP={p.ArtificialHealth:0.#}/{p.MaxArtificialHealth:0.#}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
                     true);
                 break;
             }
@@ -331,5 +379,10 @@ public partial class ExamplePlugin
         }
 
         ctx.Reply(sb.ToString().TrimEnd(), true);
+    }
+
+    private static bool TryParseAhp(string text, out float value)
+    {
+        return float.TryParse(text?.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
     }
 }

@@ -97,7 +97,7 @@ internal static class Scp079Events
 /// </summary>
 internal static class Scp079InteractContext
 {
-    internal static Scp079PlayerScript Current;
+    internal static Scp079PlayerScript Current { get; set; }
 }
 
 // v8-v11: every SCP-079 interaction is one command (v8-v10: "ACTION:args" string, v11: Command079 enum); the body is in
@@ -222,7 +222,7 @@ public static class Scp079InteractingPatch
         // Checkpoints (they have a warning sound) cannot be locked. The field is read by reflection: its AudioClip type
         // lives in UnityEngine.AudioModule, which is not referenced.
         global::Door door = target.GetComponent<global::Door>();
-        if (door == null || CheckpointWarningField?.GetValue(door) is UnityEngine.Object warning && warning != null)
+        if (door == null || (CheckpointWarningField?.GetValue(door) is UnityEngine.Object warning && warning != null))
             return false;
 
 #if SERVER_IS_8

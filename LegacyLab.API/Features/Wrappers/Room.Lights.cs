@@ -159,7 +159,10 @@ public partial class Room
 #endif
         }
 
-        set => SetLightIntensity(value);
+        set
+        {
+            SetLightIntensity(value);
+        }
     }
 
     /// <summary>

@@ -29,6 +29,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [13. SCP-079 Events](#13-scp-079-events)
   - [14. SCP Abilities](#14-scp-abilities)
   - [15. Map Lights](#15-map-lights)
+  - [16. Artificial Health](#16-artificial-health)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -128,6 +129,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | `Scp049UsingSense` / `UsingCall` (`049sense`, `049call`) | — | — | — | — | — | — | — | | |
 | Lights: blackout (`LIGHTS blackout`) | — | — | — | | | | | | |
 | Lights: on/off, intensity, color (`LIGHTS on/off/intensity/color`) | — | — | — | — | — | | | | |
+| Artificial health (`TESTPLAYER <id> ahp`) | — | — | — | — | | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -410,6 +412,22 @@ Each ability is logged as `SCP-xxx <nick> is ...`; enable the toggle and repeat 
 | **5** | `v11+` | `LIGHTS color 1 0 0 here`, `LIGHTS color #00FF00 ez` | Red room / green Entrance Zone. |
 | **6** | `v11+` | `LIGHTS color 1 1 1 here` vs `LIGHTS color 0.3 0.3 0.3 here` vs `LIGHTS color 2 2 2 here` | Check how the client treats white, grey and values above 1 (brightness). Please report the result, especially on `v13`. |
 | **7** | all | `LIGHTS reset` | Original color, intensity 1, lights on. Unsupported versions reply `not supported` and log one warning. |
+
+---
+
+### 16. Artificial Health
+
+`TESTPLAYER <id> ahp ...` (ExamplePlugin). `TESTPLAYER <id>` (info) also shows `AHP=current/max`. `v5`–`v8` reply that AHP does not exist.
+
+| Step | Versions | Action | Expected |
+| :---: | :---: | :--- | :--- |
+| **1** | `v9+` | `TESTPLAYER <id> ahp 50` | AHP bar shows 50 and slowly decays (`v9`: 0.75/s). |
+| **2** | `v9+` | `HURTWITH <id> 20 Falldown` with AHP | Most of the damage (70% by default) is taken from AHP, the rest from HP. |
+| **3** | `v9+` | `TESTPLAYER <id> ahp 150 200 0 1` | 150 AHP that does not decay (`v9` still decays) and absorbs the whole hit (efficacy 1). |
+| **4** | `v11+` | `TESTPLAYER <id> ahp 40 75 2 0.7 10` | AHP stays at 40 for 10 s, then decays at 2/s. |
+| **5** | `v9+` | `TESTPLAYER <id> ahp set 30` | AHP is exactly 30 (replaces everything). |
+| **6** | `v9+` | `TESTPLAYER <id> ahp clear` | AHP bar disappears. |
+| **7** | `v9`–`v10` | After step 3, use painkillers/adrenaline | The item uses the limit/efficacy set in step 3 (single AHP pool, documented). |
 
 ---
 
