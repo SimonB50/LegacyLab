@@ -247,11 +247,11 @@ Verifies cuffing, uncuffing, inventory dropping, and automatic release mechanics
 | :---: | :--- | :--- |
 | **1** | Disarm a player (e.g. MTF holding disarmer on a Class-D) | Console logs: `<Cuffer> is handcuffing <Target>`.<br>Remote Admin `CUFFS` lists the active cuff pair. |
 | **2** | Release the player manually | Console logs: `<Target> is being released (cuffer: <Cuffer>, automatic: False)`. |
-| **3** | `v9+`: Cuffer dies or walks away while target is cuffed | Automatic release triggered: `<Target> is being released (cuffer: <Cuffer>, automatic: True)`. |
+| **3** | Cuffer dies, drops the disarmer or walks away while target is cuffed (`v5`–`v8`: >200 m) | Automatic release triggered: `<Target> is being released (cuffer: <Cuffer>, automatic: True)`. |
 | **4** | `v9+`: Force-class the cuffed player (`forceclass <id> <role>`) | Automatic release: `automatic: True`. |
 | **5** | `v10+`: Remote Admin `release <id>` | Release with `automatic: False`; blocked while `EVENTBLOCK uncuff on`. |
 | **6** | Block cuffing: `EVENTBLOCK cuff on`, then attempt to cuff | Handcuffing is denied. On `v5`–`v8`, the target retains their inventory items rather than dropping them. |
-| **7** | Block uncuffing: `EVENTBLOCK uncuff on`, then attempt manual release | Manual release fails. Automatic releases still occur. |
+| **7** | Block uncuffing: `EVENTBLOCK uncuff on`, then attempt manual release | Manual release fails (`v5`–`v8`: the rescuer's progress circle keeps refilling, the client retries every cycle). Automatic releases still occur. |
 | **8** | Clean up: `EVENTBLOCK clear` | Restores normal server mechanics. |
 
 > [!NOTE]

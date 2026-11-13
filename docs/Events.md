@@ -201,7 +201,7 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 > [!NOTE]
 > **Cancelling `PlayerShooting`:** Cancelling stops everything other players would see or hear (`v5` `RpcSyncAudio`/`RpcSyncAnim`, `v6`–`v10` `RpcConfirmShot`, `v11+` `GunAudioMessage`), the damage, and the ammo use (`v11+` resends the firearm status). The shooter's **own** first-person animation, sound, and recoil can never be cancelled on any version: the client plays them before the shot reaches the server. NW's PluginAPI `PlayerShotWeaponEvent` (`v12+`) runs later (after ammo and sound) and only skips the hit. To keep the shot but skip the damage, cancel `PlayerHurting` instead.
 >
-> **Automatic Uncuffing on v9+:** When a cuffer dies, drops their disarmer, moves out of range, or the handcuffed player changes role, the game releases the target on its own. Setting `IsAllowed = false` on automatic releases (`IsAutomatic == true`) is ignored because the game engine continuously re-evaluates the condition every tick. `v5`–`v8` have no automatic release.
+> **Automatic Uncuffing on v9+:** When a cuffer dies, drops their disarmer, moves out of range, or the handcuffed player changes role, the game releases the target on its own. Setting `IsAllowed = false` on automatic releases (`IsAutomatic == true`) is ignored because the game engine continuously re-evaluates the condition every tick. `v5`–`v8`: the cuffer's own client releases the target when it loses its disarmer (death, role change, dropped) or the target is over 200 m away; the server reports those as `IsAutomatic` too (a cuffer releasing on purpose with the aim key is manual).
 
 ### Inventory & Items
 

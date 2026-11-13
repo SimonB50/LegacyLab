@@ -32,6 +32,9 @@ internal static class HandcuffEvents
     [ThreadStatic]
     private static bool _blocked;
 
+    [ThreadStatic]
+    private static bool _automatic;
+
     /// <summary>
     /// Gets or sets a value indicating whether the current change comes from a command: v5-v8 CmdTarget, v9-v10 the
     /// players' CallCmd* handcuff commands / RA "release", v11+ the RA "disarm" command.
@@ -49,6 +52,16 @@ internal static class HandcuffEvents
     {
         get => _blocked;
         set => _blocked = value;
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the release done by the current command is automatic (v5-v8: the
+    /// cuffer's client lost its handcuffs or the target).
+    /// </summary>
+    internal static bool Automatic
+    {
+        get => _automatic;
+        set => _automatic = value;
     }
 
 #if SERVER_GE_11
@@ -106,40 +119,89 @@ internal static class HandcuffEvents
 
 #if SERVER_LE_8
 // v5-v8: the cuffer's Handcuffs.cuffTarget holds the handcuffed player. CmdTarget sets it and then drops the target's
-// inventory; CmdResetTarget (another player freeing them) clears it. There is no automatic release.
+// inventory; CmdResetTarget (another player freeing them) clears it. Automatic releases also come through
+// CmdTarget(null): the cuffer's own client sends it when it no longer has handcuffs (death, class change, dropped) or
+// the target is over 200 m away - the same command as releasing on purpose (aim key), so the server tells them apart
+// by checking those conditions.
 [HarmonyPatch(typeof(Handcuffs), nameof(Handcuffs.NetworkcuffTarget), MethodType.Setter)]
 public static class HandcuffingPatch
 {
-    public static bool Prefix(Handcuffs __instance, GameObject value)
+    [ThreadStatic]
+    private static bool _inSetter;
+
+    public static bool Prefix(Handcuffs __instance, GameObject value, out bool __state)
     {
-        if (!NetworkServer.active || __instance == null)
+        __state = false;
+
+        // On the server the setter runs the SyncVar hook, which calls the setter again: raise the events only once.
+        if (_inSetter || !NetworkServer.active || __instance == null)
             return true;
 
         GameObject old = __instance.cuffTarget;
         if (old == value)
             return true;
 
+        _inSetter = true;
+        __state = true;
+
         PlayerWrapper cuffer = PlayerWrapper.Get(__instance.gameObject);
-        if (old != null && !HandcuffEvents.OnChange(PlayerWrapper.Get(old), cuffer, true, null, false, false))
+        if (old != null && !HandcuffEvents.OnChange(PlayerWrapper.Get(old), cuffer, true, null, false, HandcuffEvents.Automatic))
             return false;
 
         return value == null || HandcuffEvents.OnChange(PlayerWrapper.Get(value), null, false, cuffer, true, false);
+    }
+
+    public static void Finalizer(bool __state)
+    {
+        if (__state)
+            _inSetter = false;
     }
 }
 
 [HarmonyPatch(typeof(Handcuffs), nameof(Handcuffs.CmdTarget))]
 public static class HandcuffingCommandPatch
 {
-    public static void Prefix()
+    // ItemType.Disarmer on v5-v8.
+    private const int HandcuffsItemId = 27;
+
+    // The client gives up on a target 200 m away; a little less here, positions on the server lag behind.
+    private const float LostDistance = 190f;
+
+    public static void Prefix(Handcuffs __instance, GameObject t)
     {
         HandcuffEvents.InCommand = true;
         HandcuffEvents.Blocked = false;
+        HandcuffEvents.Automatic = t == null && __instance != null && IsAutomaticRelease(__instance);
     }
 
     public static void Finalizer()
     {
         HandcuffEvents.InCommand = false;
         HandcuffEvents.Blocked = false;
+        HandcuffEvents.Automatic = false;
+    }
+
+    private static bool IsAutomaticRelease(Handcuffs handcuffs)
+    {
+        GameObject target = handcuffs.cuffTarget;
+        if (target == null)
+            return false;
+
+        Inventory inventory = handcuffs.GetComponent<Inventory>();
+        bool hasHandcuffs = false;
+        if (inventory != null)
+        {
+            foreach (Inventory.SyncItemInfo item in inventory.items)
+            {
+                if (item.id == HandcuffsItemId)
+                {
+                    hasHandcuffs = true;
+                    break;
+                }
+            }
+        }
+
+        return !hasHandcuffs || Vector3.Distance(handcuffs.transform.position, target.transform.position) > LostDistance;
     }
 }
 
