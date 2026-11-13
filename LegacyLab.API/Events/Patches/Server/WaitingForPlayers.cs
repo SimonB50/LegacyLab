@@ -127,6 +127,7 @@ public static class WaitingForPlayersPatch
         Features.Wrappers.Locker.ClearCache();
         Features.Wrappers.Generator.ClearCache();
         Features.Wrappers.Ragdoll.ClearCache();
+        Features.Wrappers.Dummy.ClearCache();
         Features.Wrappers.Warhead.OnWaitingForPlayers();
         Features.Wrappers.Decontamination.OnWaitingForPlayers();
         Features.Wrappers.Scp914.OnWaitingForPlayers();

@@ -33,6 +33,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [17. Lockers, Generators, Ragdolls](#17-lockers-generators-ragdolls)
   - [18. Status Effects](#18-status-effects)
   - [19. Stamina](#19-stamina)
+  - [20. Dummies](#20-dummies)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -138,6 +139,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | Ragdolls (`RAGDOLLS`) | | | | | | | | | |
 | Status effects (`EFFECTS`) | — | — | — | — | | | | | |
 | Stamina (`TESTPLAYER <id> stamina`) | — | — | — | — | — | | | | |
+| Dummies (`DUMMY`) | — | — | — | — | — | — | — | — | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -487,6 +489,22 @@ As a human class (SCPs have no stamina). On `v5`–`v9` the command replies that
 | **3** | `v10+` | `TESTPLAYER <id> stamina 100` | The bar is full again. |
 | **4** | `v10+` | `EFFECTS <id> enable Invigorated`, sprint | Stamina does not drop. |
 | **5** | `v10+` | `TESTPLAYER <id> info` | `Stamina=…%` is shown. |
+
+---
+
+### 20. Dummies
+
+`v13` only for now; other versions reply that dummies are not supported.
+
+| Step | Action | Expected |
+| :---: | :--- | :--- |
+| **1** | `DUMMY spawn Bob` | A Tutorial named Bob appears next to you after ~0.5 s; it is in the RA player list and the console logs a player join. Nobody gets kicked after the auth timeout (~30 s). |
+| **2** | `DUMMY info <id>` | `IsDummy=True`, a `dummy-N@dummy` user id, full HP. |
+| **3** | `DUMMY role <id> ClassD`, shoot it | It takes damage and dies like a player (ragdoll, death event). |
+| **4** | `DUMMY spawn Ann NtfCaptain`, `TESTPLAYER <id> god`, `EFFECTS <id> enable Ensnared` | The normal Player API works on the dummy. |
+| **5** | Restart the round with dummies alive | No dummy gets an SCP or human role at round start (they stay out of role assignment); they are gone after the restart. |
+| **6** | As a spectator, wait for a respawn wave with a dead dummy | The dummy is not respawned. |
+| **7** | RA `kick` a dummy; `DUMMY destroy all` | The dummy leaves (console logs a player leaving); the server player count on the server list never included dummies. |
 
 ---
 
