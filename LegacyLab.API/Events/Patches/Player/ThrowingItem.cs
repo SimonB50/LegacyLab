@@ -23,24 +23,26 @@ public class ThrowingItemPatch
     public static bool Prefix(GrenadeManager __instance, int gId, int itemIndex, out Features.Wrappers.Item __state)
     {
         __state = null;
-        if (__instance == null)
+        if (__instance == null || __instance.inv == null || __instance.grenades == null || gId < 0 || gId >= __instance.grenades.Length)
             return true;
 
         var player = Features.Wrappers.Player.Get(__instance.gameObject);
         if (player == null)
             return true;
 
-        __state = player.CurrentItem;
+        // The client empties its hand before sending the throw, so the grenade comes from the inventory.
+        __state = FindGrenade(player, __instance.inv, __instance.grenades[gId].inventoryID, itemIndex);
+        if (__state == null)
+            return true;
+
         var ev = new PlayerThrowingItemEventArgs(player, __state, isFullForce: true);
         PlayerEvents.OnPlayerThrowingItem(ev);
 
         if (!ev.IsAllowed)
         {
-            if (__instance.inv != null)
-            {
-                __instance.inv.NetworkcurItem = __instance.inv.curItem;
-            }
-
+            // Give the grenade back to the hand the client already emptied.
+            __instance.inv.NetworkcurItem = __instance.grenades[gId].inventoryID;
+            __state = null;
             return false;
         }
 
@@ -62,25 +64,27 @@ public class ThrowingItemPatch
     public static bool Prefix(GrenadeManager __instance, int id, int ti, Vector3 direction, bool slowThrow, out Features.Wrappers.Item __state)
     {
         __state = null;
-        if (__instance == null)
+        if (__instance == null || __instance.inv == null || __instance.availableGrenades == null || id < 0 || id >= __instance.availableGrenades.Length)
             return true;
 
         var player = Features.Wrappers.Player.Get(__instance.gameObject);
         if (player == null)
             return true;
 
-        __state = player.CurrentItem;
+        // The client empties its hand before sending the throw, so the grenade comes from the inventory.
+        __state = FindGrenade(player, __instance.inv, __instance.availableGrenades[id].inventoryID, -1);
+        if (__state == null)
+            return true;
+
         bool isFullForce = !slowThrow;
         var ev = new PlayerThrowingItemEventArgs(player, __state, isFullForce);
         PlayerEvents.OnPlayerThrowingItem(ev);
 
         if (!ev.IsAllowed)
         {
-            if (__instance.inv != null)
-            {
-                __instance.inv.NetworkcurItem = __instance.inv.curItem;
-            }
-
+            // Give the grenade back to the hand the client already emptied.
+            __instance.inv.NetworkcurItem = __instance.availableGrenades[id].inventoryID;
+            __state = null;
             return false;
         }
 
@@ -209,6 +213,22 @@ public class ThrowingItemPatch
             return;
 
         PlayerEvents.OnPlayerThrownItem(new PlayerThrownItemEventArgs(player, __state));
+    }
+#endif
+
+#if SERVER_LE_8
+    private static Features.Wrappers.Item FindGrenade(Features.Wrappers.Player player, Inventory inventory, int inventoryId, int preferredIndex)
+    {
+        if (preferredIndex >= 0 && preferredIndex < inventory.items.Count && inventory.items[preferredIndex].id == inventoryId)
+            return new Features.Wrappers.Item(player, inventory.items[preferredIndex]);
+
+        for (int i = 0; i < inventory.items.Count; i++)
+        {
+            if (inventory.items[i].id == inventoryId)
+                return new Features.Wrappers.Item(player, inventory.items[i]);
+        }
+
+        return null;
     }
 #endif
 }
