@@ -14,8 +14,6 @@ namespace LegacyLab.API.Features.Wrappers;
 /// </summary>
 public static partial class Map
 {
-    private static readonly HashSet<string> WarnedFeatures = new();
-
     /// <summary>
     /// Gets whether rooms can be turned on/off individually (v10+).
     /// </summary>
@@ -73,7 +71,7 @@ public static partial class Map
     {
 #if SERVER_IS_8
         if (zone != ZoneType.Unknown && zone != ZoneType.HeavyContainment)
-            return Unsupported("Map.Blackout outside Heavy Containment", "v9+ (facility) / v10+ (any zone)");
+            return VersionSupport.Unsupported("Map.Blackout outside Heavy Containment", "v9+ (facility) / v10+ (any zone)");
 
         if (Generator079.mainGenerator == null || seconds <= 0f)
             return false;
@@ -91,7 +89,7 @@ public static partial class Map
         return true;
 #elif SERVER_IS_9
         if (zone != ZoneType.Unknown && zone != ZoneType.HeavyContainment)
-            return Unsupported("Map.Blackout of a single zone other than Heavy Containment", "v10+");
+            return VersionSupport.Unsupported("Map.Blackout of a single zone other than Heavy Containment", "v10+");
 
         if (Generator079.mainGenerator == null)
             return false;
@@ -104,7 +102,7 @@ public static partial class Map
 
         return true;
 #else
-        return Unsupported("Map.Blackout", "v8+");
+        return VersionSupport.Unsupported("Map.Blackout", "v8+");
 #endif
     }
 
@@ -120,7 +118,7 @@ public static partial class Map
 
         return true;
 #else
-        return Unsupported("Map.SetLightsEnabled", "v10+");
+        return VersionSupport.Unsupported("Map.SetLightsEnabled", "v10+");
 #endif
     }
 
@@ -131,7 +129,7 @@ public static partial class Map
     public static bool SetLightIntensity(float multiplier, ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightIntensity)
-            return Unsupported("Map.SetLightIntensity", "v10-v12");
+            return VersionSupport.Unsupported("Map.SetLightIntensity", "v10-v12");
 
         foreach (Room room in RoomsIn(zone))
             room.SetLightIntensity(multiplier);
@@ -146,7 +144,7 @@ public static partial class Map
     public static bool SetLightColor(float r, float g, float b, ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightColor)
-            return Unsupported("Map.SetLightColor", "v11+");
+            return VersionSupport.Unsupported("Map.SetLightColor", "v11+");
 
         foreach (Room room in RoomsIn(zone))
             room.SetLightColor(r, g, b);
@@ -170,7 +168,7 @@ public static partial class Map
     public static bool ResetLightColor(ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightColor)
-            return Unsupported("Map.ResetLightColor", "v11+");
+            return VersionSupport.Unsupported("Map.ResetLightColor", "v11+");
 
         foreach (Room room in RoomsIn(zone))
             room.ResetLightColor();
@@ -194,17 +192,5 @@ public static partial class Map
             value = "#" + value;
 
         return ColorUtility.TryParseHtmlString(value, out color);
-    }
-
-    /// <summary>
-    /// Logs (once per feature) that the running game version cannot do something.
-    /// </summary>
-    /// <returns>Always <see langword="false"/>.</returns>
-    internal static bool Unsupported(string feature, string versions)
-    {
-        if (WarnedFeatures.Add(feature))
-            ConsoleLogger.Warn($"[LegacyLab] {feature} is not supported on this game version (needs {versions}).");
-
-        return false;
     }
 }

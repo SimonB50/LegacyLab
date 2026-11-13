@@ -119,7 +119,7 @@ public partial class Room
                 controller.NetworkLightsEnabled = value;
             }
 #else
-            Map.Unsupported("Room.LightsEnabled", "v10+");
+            VersionSupport.Unsupported("Room.LightsEnabled", "v10+");
 #endif
         }
     }
@@ -136,7 +136,7 @@ public partial class Room
 
         return true;
 #else
-        return Map.Unsupported("Room.Blackout", "v10+");
+        return VersionSupport.Unsupported("Room.Blackout", "v10+");
 #endif
     }
 
@@ -182,7 +182,7 @@ public partial class Room
 
         return true;
 #else
-        return Map.Unsupported("Room.LightIntensity", "v10-v12");
+        return VersionSupport.Unsupported("Room.LightIntensity", "v10-v12");
 #endif
     }
 
@@ -209,7 +209,7 @@ public partial class Room
 
         return true;
 #else
-        return Map.Unsupported("Room.SetLightColor", "v11+");
+        return VersionSupport.Unsupported("Room.SetLightColor", "v11+");
 #endif
     }
 
@@ -242,7 +242,7 @@ public partial class Room
 
         return true;
 #else
-        return Map.Unsupported("Room.ResetLightColor", "v11+");
+        return VersionSupport.Unsupported("Room.ResetLightColor", "v11+");
 #endif
     }
 }

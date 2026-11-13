@@ -31,6 +31,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [15. Map Lights](#15-map-lights)
   - [16. Artificial Health](#16-artificial-health)
   - [17. Lockers, Generators, Ragdolls](#17-lockers-generators-ragdolls)
+  - [18. Status Effects](#18-status-effects)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -134,6 +135,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | Lockers (`LOCKERS`) | | | | | | | | | |
 | Generators (`GENERATORS`) | — | — | — | | | | | | |
 | Ragdolls (`RAGDOLLS`) | | | | | | | | | |
+| Status effects (`EFFECTS`) | — | — | — | — | | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -451,6 +453,24 @@ Commands from ExamplePlugin; `near` targets act on the object closest to you (wi
 | **8** | `v8+` | `GENERATORS engage all` | All generators engage, SCP-079 recontainment starts like after the last real generator. |
 | **9** | all | Kill a few players (`KILLWITH <id> Falldown`), `RAGDOLLS list` | Bodies with nickname, owner, role and cause (`v9`: nickname only while the owner is online). |
 | **10** | all | Next to a body: `RAGDOLLS destroy`; `RAGDOLLS mine`; `RAGDOLLS clear` | The body disappears; `mine` lists your bodies; `clear` removes all. |
+
+---
+
+### 18. Status Effects
+
+Commands from ExamplePlugin; without player ids `EFFECTS` targets you. On `v5`–`v8` it replies that effects do not exist.
+
+| Step | Versions | Action | Expected |
+| :---: | :---: | :--- | :--- |
+| **1** | `v9+` | `EFFECTS list` | All effects of the version (`v9`: Scp207, Scp268, Corroding, SinkHole). Any marked "not in EffectType" are effects the enum does not cover yet (they still work by class name); note them. |
+| **2** | `v9+` | `EFFECTS enable Scp207` | Faster movement, the SCP-207 screen effect; `active` shows `Scp207 x1`. |
+| **3** | `v9+` | `EFFECTS enable Invisible` | Others stop seeing you (SCP-268). |
+| **4** | `v10+` | `EFFECTS enable Ensnared 5` | You cannot move; after ~5 s it ends by itself, `active` shows the countdown. |
+| **5** | `v10+` | `EFFECTS enable Blinded 5`, then `EFFECTS time Blinded 10 add` | The time left grows to ~15 s. |
+| **6** | `v11+` | `EFFECTS set MovementBoost 50` | 50% faster movement. |
+| **7** | `v9+` | `EFFECTS <id> enable Sinkhole` on another player, then `EFFECTS <id> disable Sinkhole` | The player is slowed, then back to normal. |
+| **8** | `v9` | `EFFECTS enable Scp207 10` | Enabled, a one-time warning that durations need `v10+`; the effect stays on. |
+| **9** | `v9+` | `EFFECTS clear` | All effects off; `active` shows none. |
 
 ---
 

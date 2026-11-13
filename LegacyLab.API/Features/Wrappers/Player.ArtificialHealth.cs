@@ -79,7 +79,7 @@ public partial class Player
 
             SetArtificialHealthRaw(value);
 #else
-            Map.Unsupported("Player.ArtificialHealth", "v9+");
+            VersionSupport.Unsupported("Player.ArtificialHealth", "v9+");
 #endif
         }
     }
@@ -153,7 +153,7 @@ public partial class Player
         SetArtificialHealthRaw(Mathf.Clamp(PlayerStats.unsyncedArtificialHealth + amount, 0f, max));
         return true;
 #else
-        return Map.Unsupported("Player.AddArtificialHealth", "v9+");
+        return VersionSupport.Unsupported("Player.AddArtificialHealth", "v9+");
 #endif
     }
 
@@ -164,7 +164,7 @@ public partial class Player
     public bool ClearArtificialHealth()
     {
         if (!SupportsArtificialHealth)
-            return Map.Unsupported("Player.ClearArtificialHealth", "v9+");
+            return VersionSupport.Unsupported("Player.ClearArtificialHealth", "v9+");
 
         ArtificialHealth = 0f;
         return true;
