@@ -452,7 +452,7 @@ Commands from ExamplePlugin; `near` targets act on the object closest to you (wi
 | **5** | `v8+` | Next to a generator: `GENERATORS unlock`, `GENERATORS open` | Door unlocks (no keycard) and opens. |
 | **6** | `v8+` | `GENERATORS activate`, then `GENERATORS time 10` | Countdown starts (`v8`–`v10`: tablet appears inside) and finishes in ~10 s with the normal CASSIE message. |
 | **7** | `v8+` | `GENERATORS activate 1`, then `GENERATORS stop 1` | Countdown stops (`v8`–`v10`: tablet ejected as a pickup). |
-| **8** | `v8+` | `GENERATORS engage all` | All generators engage, SCP-079 recontainment starts like after the last real generator. |
+| **8** | `v8+` | `GENERATORS engage all` | All generators engage (`v8`–`v10`: one by one, 3 s apart, CASSIE counts 1/5 … 4/5), SCP-079 recontainment and the overcharge start once, like after the last real generator. |
 | **9** | all | Kill a few players (`KILLWITH <id> Falldown`), `RAGDOLLS list` | Bodies with nickname, owner, role and cause (`v9`: nickname only while the owner is online). |
 | **10** | all | Next to a body: `RAGDOLLS destroy`; `RAGDOLLS mine`; `RAGDOLLS clear` | The body disappears; `mine` lists your bodies; `clear` removes all. |
 

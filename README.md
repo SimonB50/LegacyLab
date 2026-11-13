@@ -342,7 +342,7 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - `Locker.List`, `Locker.Get(...)`, `Locker.GetClosest(x, y, z, maxDistance)`, `Position` (`PositionX`/`Y`/`Z`), `Room`, `ChamberCount`, `IsChamberOpen(int)`, `SetChamberOpen(int, bool)` (skips keycard checks; sound/animation like a player), `IsOpen` (any chamber; setting opens/closes all).
   - `v5`–`v7`: lockers are search spots with one item and one "chamber" (open = already searched). `v8`: one door. `v9+`: several chambers.
 - **`Generator`** *(v8+; `Generator.IsSupported`, empty list before v8)*:
-  - `Generator.List`, `Generator.EngagedCount`, `Generator.GetClosest(...)`, `Position`, `Room`, `IsOpen`, `IsUnlocked`, `IsActivating` (`v8`–`v10`: tablet inserted, setting it inserts/ejects a tablet; `v11+`: lever), `IsEngaged`, `TimeLeft` (get/set), `ActivationTime`, `Engage()` (counts for SCP-079 recontainment and CASSIE; `v8`–`v10` finish after ~2 s with the tablet ejected).
+  - `Generator.List`, `Generator.EngagedCount`, `Generator.GetClosest(...)`, `Position`, `Room`, `IsOpen`, `IsUnlocked`, `IsActivating` (`v8`–`v10`: tablet inserted, setting it inserts/ejects a tablet; `v11+`: lever), `IsEngaged`, `TimeLeft` (get/set), `ActivationTime`, `Engage()` (counts for SCP-079 recontainment and CASSIE; `v8`–`v10` finish after ~2 s with the tablet ejected; several engaged at once finish 3 s apart so each is announced once).
 - **`Ragdoll`** *(all versions)*:
   - `Ragdoll.List`, `Ragdoll.Get(...)`, `Ragdoll.GetBy(Player)`, `Owner` (`null` after they left), `Nickname` (`v9`: from the owner only), `Role` (`v9`–`v10`: found from the body model; `v9` MTF ranks share one), `DamageType`, `Position`, `Rotation`, `Room`, `Destroy()`.
 - **`Item` & `Pickup`**:

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 using HarmonyLib;
 
@@ -506,6 +507,77 @@ public static class Hooks
     }
 
 #if SERVER_LE_8
+    /// <summary>
+    /// Sends the RA player list like the game does (same line format, role colors, overwatch and staff markers), but
+    /// with the nicknames the sender is allowed to see.
+    /// </summary>
+    internal static void SendLegacyPlayerList(global::RemoteAdmin.QueryProcessor qp, string[] query, string q)
+    {
+        if (qp == null)
+            return;
+
+#if SERVER_GE_6
+        bool staff = q.ToUpper().Contains("STAFF");
+#endif
+#if SERVER_IS_8
+        // The client colors players by role only when it has this flag; the game sets it on every list request.
+        qp.GameplayData = qp.CheckPermissions(query[0].ToUpper(), PlayerPermissions.GameplayData, string.Empty, false);
+#elif SERVER_IS_7
+        qp.NetworkGameplayData = qp.CheckPermissions(query[0].ToUpper(), PlayerPermissions.GameplayData, string.Empty, false);
+#elif SERVER_IS_6
+        qp.NetworkGameplayData = qp.CheckPermissions(query[0].ToUpper(), PlayerPermissions.GameplayData, false);
+#endif
+
+        PlayerWrapper senderPlayer = PlayerWrapper.Get(qp.gameObject);
+        StringBuilder list = new("\n");
+        foreach (PlayerWrapper p in PlayerWrapper.List)
+        {
+            if (p == null || p.GameObject == null)
+                continue;
+
+            string nick = p.GetRemoteAdminNickname(senderPlayer) ?? string.Empty;
+#if SERVER_GE_6
+            if (staff)
+            {
+                list.Append(p.Id).Append(';').Append(nick).Append('\n');
+                continue;
+            }
+#endif
+
+#if SERVER_GE_7
+            ServerRoles roles = p.ServerRoles;
+            if (roles != null)
+                list.Append(roles.RaEverywhere ? "[~] " : roles.Staff ? "[@] " : roles.RemoteAdmin ? "[RA] " : string.Empty);
+#endif
+            list.Append('(').Append(p.Id).Append(") ");
+#if SERVER_GE_6
+            list.Append(nick.Replace("\n", string.Empty).Replace("<", string.Empty).Replace(">", string.Empty));
+            if (p.ServerRoles != null && p.ServerRoles.OverwatchEnabled)
+                list.Append("<OVRM>");
+#else
+            list.Append(nick);
+#endif
+            list.Append('\n');
+        }
+
+        string text = list.ToString();
+#if SERVER_IS_8
+        if (staff)
+        {
+            ReplyLegacy(qp, "StaffPlayerListReply#" + text, true, !IsSilent(query));
+            return;
+        }
+#elif SERVER_GE_6
+        if (staff)
+        {
+            qp.CallTargetStaffPlayerListResponse(qp.connectionToClient, text);
+            return;
+        }
+#endif
+
+        ReplyLegacy(qp, "REQUEST_DATA:PLAYER_LIST#" + text, true, !IsSilent(query));
+    }
+
     internal static void ReplyLegacy(global::RemoteAdmin.QueryProcessor qp, string message, bool success, bool logToConsole = true)
     {
         if (qp == null)
@@ -562,20 +634,7 @@ public static class RemoteAdminProcessQueryLegacyPatch
         {
             if (query[1].Equals("PLAYER_LIST", StringComparison.OrdinalIgnoreCase))
             {
-                string listText = "\n";
-                PlayerWrapper senderPlayer = __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null;
-                foreach (PlayerWrapper p in PlayerWrapper.List)
-                {
-                    if (p == null || p.GameObject == null)
-                    {
-                        continue;
-                    }
-
-                    string displayNick = p.GetRemoteAdminNickname(senderPlayer);
-                    listText += $"({p.Id}) {displayNick}\n";
-                }
-
-                Hooks.ReplyLegacy(__instance, $"REQUEST_DATA:PLAYER_LIST#{listText}", true, !Hooks.IsSilent(query));
+                Hooks.SendLegacyPlayerList(__instance, query, q);
                 return false;
             }
 

@@ -21,8 +21,21 @@ namespace LegacyLab.API.Features.Wrappers;
 /// </remarks>
 public class Generator : IEquatable<Generator>
 {
+#if SERVER_GE_8 && SERVER_LE_10
+    // Seconds between generators finished through Engage(). Each generator counts the engaged ones when it finishes,
+    // so several finishing in the same frame would all announce "5 out of 5" and start the overcharge several times.
+    private const float EngageSpacing = 3f;
+#endif
+
 #if SERVER_GE_8
     private static readonly Dictionary<GeneratorBase, Generator> Cache = new();
+#endif
+
+#if SERVER_GE_8 && SERVER_LE_10
+    private static float _lastEngageFinish;
+#endif
+
+#if SERVER_GE_8
 
     internal Generator(GeneratorBase generator)
     {
@@ -324,7 +337,8 @@ public class Generator : IEquatable<Generator>
     /// <summary>
     /// Finishes the generator the way the game does (counts towards SCP-079's recontainment, CASSIE announces it).
     /// v11+: engages immediately. v8-v10: unlocks and opens it, inserts a tablet and lets the last second run out
-    /// (about 2 s, the tablet is ejected at the end like after a normal activation).
+    /// (about 2 s, the tablet is ejected at the end like after a normal activation); several generators engaged at
+    /// once finish 3 s apart, so each is announced once (1/5, 2/5, ...) and the overcharge starts once.
     /// </summary>
     /// <returns>Whether the generator exists and was not engaged yet.</returns>
     public bool Engage()
@@ -340,7 +354,12 @@ public class Generator : IEquatable<Generator>
         Base.NetworkisDoorUnlocked = true;
         Base.NetworkisDoorOpen = true;
         Base.NetworkisTabletConnected = true;
-        Base.NetworkremainingPowerup = Mathf.Min(Base.remainingPowerup, 1f);
+
+        // Finish at least EngageSpacing after the previous Engage() (the tablet animation adds up to 1 s on top).
+        float now = Time.time;
+        float finishAt = Mathf.Max(now + 1f, _lastEngageFinish + EngageSpacing);
+        _lastEngageFinish = finishAt;
+        Base.NetworkremainingPowerup = Mathf.Clamp(finishAt - now, 0.01f, Base.startDuration);
 #endif
         return true;
     }
