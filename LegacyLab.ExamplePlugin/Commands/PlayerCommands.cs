@@ -147,14 +147,14 @@ public partial class ExamplePlugin
         ConsoleLogger.Info($"[{Name}] Executed HURTWITH on {count} player(s) ({amount} dmg, {typeDisplay}) by {ctx.Sender?.Nickname ?? "Server"}.");
     }
 
-    [Command("TESTPLAYER", CommandType.RemoteAdmin, Aliases = new[] { "tply" }, Description = "Tests Player wrapper properties (info, scale, hp, ahp, god, bypass, noclip, role, badge, nick).", Usage = "%player% info/scale/hp/ahp/god/bypass/noclip/role/badge/nick [Value]")]
+    [Command("TESTPLAYER", CommandType.RemoteAdmin, Aliases = new[] { "tply" }, Description = "Tests Player wrapper properties (info, scale, hp, ahp, stamina, god, bypass, noclip, role, badge, nick).", Usage = "%player% info/scale/hp/ahp/stamina/god/bypass/noclip/role/badge/nick [Value]")]
     private void OnTestPlayerCommand(CommandContext context)
     {
         var ctx = new RaStyleArgs(context);
 
         if (ctx.Targets.Count == 0)
         {
-            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|ahp|god|bypass|noclip|role|badge|nick> [Value]", false);
+            ctx.Reply("Usage: TESTPLAYER <PlayerId> <info|scale|hp|ahp|stamina|god|bypass|noclip|role|badge|nick> [Value]", false);
             return;
         }
 
@@ -193,6 +193,33 @@ public partial class ExamplePlugin
                     target.Health = hp;
 
                 ctx.Reply($"Set Health of {ctx.Targets.Count} player(s) to {hp}!", true);
+                break;
+            }
+
+            case "stamina":
+            {
+                if (!Player.SupportsStamina)
+                {
+                    ctx.Reply("Stamina does not exist on this game version (v10+; sprint is unlimited).", false);
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(arg))
+                {
+                    ctx.Reply($"{ctx.Targets[0].Nickname}: stamina {ctx.Targets[0].Stamina:0.#}%. Usage: TESTPLAYER <PlayerId> stamina <0-100>", true);
+                    return;
+                }
+
+                if (!float.TryParse(arg.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float stamina))
+                {
+                    ctx.Reply("Usage: TESTPLAYER <PlayerId> stamina <0-100>", false);
+                    return;
+                }
+
+                foreach (Player target in ctx.Targets)
+                    target.Stamina = stamina;
+
+                ctx.Reply($"Set stamina of {ctx.Targets.Count} player(s) to {stamina}% (first now {ctx.Targets[0].Stamina:0.#}%).", true);
                 break;
             }
 
@@ -308,7 +335,7 @@ public partial class ExamplePlugin
             {
                 Player p = ctx.Targets[0];
                 ctx.Reply(
-                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, AHP={p.ArtificialHealth:0.#}/{p.MaxArtificialHealth:0.#}, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
+                    $"Player {p.Nickname} (ID={p.Id}, Display='{p.DisplayNickname}'): Role={p.RoleType} (Team={p.Team}), HP={p.Health}/{p.MaxHP}, AHP={p.ArtificialHealth:0.#}/{p.MaxArtificialHealth:0.#}, Stamina={p.Stamina:0.#}%, Alive={p.IsAlive}, Pos=({p.PositionX:0.0}, {p.PositionY:0.0}, {p.PositionZ:0.0}), Scale=({p.ScaleX:0.##}, {p.ScaleY:0.##}, {p.ScaleZ:0.##}), God={p.IsGodModeEnabled}, Bypass={p.IsBypassModeEnabled}, Noclip={p.IsNoclipEnabled}, Badge='{p.BadgeText}' ({p.BadgeColor})",
                     true);
                 break;
             }

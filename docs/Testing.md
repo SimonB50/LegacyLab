@@ -32,6 +32,7 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [16. Artificial Health](#16-artificial-health)
   - [17. Lockers, Generators, Ragdolls](#17-lockers-generators-ragdolls)
   - [18. Status Effects](#18-status-effects)
+  - [19. Stamina](#19-stamina)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -136,6 +137,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | Generators (`GENERATORS`) | — | — | — | | | | | | |
 | Ragdolls (`RAGDOLLS`) | | | | | | | | | |
 | Status effects (`EFFECTS`) | — | — | — | — | | | | | |
+| Stamina (`TESTPLAYER <id> stamina`) | — | — | — | — | — | | | | |
 | Scheduler (`TIMING`) | | | | | | | | | |
 | `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
 
@@ -471,6 +473,20 @@ Commands from ExamplePlugin; without player ids `EFFECTS` targets you. On `v5`�
 | **7** | `v9+` | `EFFECTS <id> enable Sinkhole` on another player, then `EFFECTS <id> disable Sinkhole` | The player is slowed, then back to normal. |
 | **8** | `v9` | `EFFECTS enable Scp207 10` | Enabled, a one-time warning that durations need `v10+`; the effect stays on. |
 | **9** | `v9+` | `EFFECTS clear` | All effects off; `active` shows none. |
+
+---
+
+### 19. Stamina
+
+As a human class (SCPs have no stamina). On `v5`–`v9` the command replies that stamina does not exist.
+
+| Step | Versions | Action | Expected |
+| :---: | :---: | :--- | :--- |
+| **1** | `v10+` | Sprint a few seconds, then `TESTPLAYER <id> stamina` | Shows the stamina left (below 100%), matching the bar on screen. |
+| **2** | `v10+` | `TESTPLAYER <id> stamina 0` | The stamina bar empties at once and you cannot sprint until it regenerates. |
+| **3** | `v10+` | `TESTPLAYER <id> stamina 100` | The bar is full again. |
+| **4** | `v10+` | `EFFECTS <id> enable Invigorated`, sprint | Stamina does not drop. |
+| **5** | `v10+` | `TESTPLAYER <id> info` | `Stamina=…%` is shown. |
 
 ---
 
