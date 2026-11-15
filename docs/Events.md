@@ -213,6 +213,8 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `PlayerUsingItem` | `all` | `PlayerUsingItemEventArgs` | `IsAllowed` | Fires when a player starts consuming or using a usable item (medkit, adrenaline, SCP item). |
 | `PlayerUsedItem` | `all` | `PlayerUsedItemEventArgs` | — | Fires after an item has been successfully consumed/used. |
 | `PlayerCancelledUsingItem` | `v9+` | `PlayerCancelledUsingItemEventArgs` | — | Fires if item consumption is aborted. Not available on `v5`–`v8` as older clients did not support cancellation. |
+| `PlayerUsingCoin` | `v11+` | `PlayerUsingCoinEventArgs` | `IsAllowed`, `IsTails` | Fires when a player flips a coin; the result is already drawn and can be changed. A cancelled flip shows no animation. On `v12+` it runs after NW PluginAPI's `PlayerPreCoinFlip`. Coins cannot be flipped on `v5`–`v10`. |
+| `PlayerUsedCoin` | `v11+` | `PlayerUsedCoinEventArgs` | — | Fires after the flip result was sent to the clients (`IsTails`). |
 | `PlayerThrowingItem` | `all` | `PlayerThrowingItemEventArgs` | `IsFullForce`, `IsAllowed` | Fires when throwing a grenade or throwable item. Contains `Item`, `Grenade`, and `ItemType`. |
 | `PlayerThrownItem` | `all` | `PlayerThrownItemEventArgs` | — | Fires after the throwable object has been released into the game world. |
 | `PlayerCancelledThrowingItem` | `v11+` | `PlayerCancelledThrowingItemEventArgs` | — | Fires when a player cancels throwing a grenade. Not supported on `v5`–`v10`. |

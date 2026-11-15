@@ -528,7 +528,7 @@ EVENTBLOCK <toggle> [on|off]
 | :--- | :--- |
 | `shoot` | Cancels `PlayerShooting`: other players neither see nor hear the shot, no damage and no ammo use. The shooter still sees their own animation (client-side). |
 | `reload` | Cancels `PlayerReloadingWeapon`. |
-| `use` | Cancels `PlayerUsingItem` (prevents item consumption). |
+| `use` | Cancels `PlayerUsingItem` (prevents item consumption) and `PlayerUsingCoin` (no coin flip, `v11+`). |
 | `throw` | Cancels `PlayerThrowingItem` (prevents grenade throws). |
 | `pickup` | Cancels `PlayerPickingUpItem` (prevents picking up items from floor). |
 | `drop` | Cancels `PlayerDroppingItem` (prevents item dropping). |

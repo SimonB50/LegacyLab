@@ -52,6 +52,14 @@ public partial class EventModule
     {
     }
 
+    public virtual void OnPlayerUsingCoin(PlayerUsingCoinEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerUsedCoin(PlayerUsedCoinEventArgs ev)
+    {
+    }
+
     public virtual void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev)
     {
     }

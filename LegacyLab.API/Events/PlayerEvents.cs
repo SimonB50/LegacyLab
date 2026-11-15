@@ -30,6 +30,10 @@ public class PlayerEvents
 
     public static event Action<PlayerCancelledUsingItemEventArgs> PlayerCancelledUsingItem;
 
+    public static event Action<PlayerUsingCoinEventArgs> PlayerUsingCoin;
+
+    public static event Action<PlayerUsedCoinEventArgs> PlayerUsedCoin;
+
     public static event Action<PlayerThrowingItemEventArgs> PlayerThrowingItem;
 
     public static event Action<PlayerThrownItemEventArgs> PlayerThrownItem;
@@ -125,6 +129,10 @@ public class PlayerEvents
     public static void OnPlayerUsedItem(PlayerUsedItemEventArgs ev) => PlayerUsedItem.InvokeSafely(ev);
 
     public static void OnPlayerCancelledUsingItem(PlayerCancelledUsingItemEventArgs ev) => PlayerCancelledUsingItem.InvokeSafely(ev);
+
+    public static void OnPlayerUsingCoin(PlayerUsingCoinEventArgs ev) => PlayerUsingCoin.InvokeSafely(ev);
+
+    public static void OnPlayerUsedCoin(PlayerUsedCoinEventArgs ev) => PlayerUsedCoin.InvokeSafely(ev);
 
     public static void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev) => PlayerThrowingItem.InvokeSafely(ev);
 

@@ -113,6 +113,22 @@ public partial class ExampleEvents
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} cancelled using item: {ev.ItemType}.");
     }
 
+    public override void OnPlayerUsingCoin(PlayerUsingCoinEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is flipping a coin (result: {(ev.IsTails ? "tails" : "heads")}).");
+
+        if (ExamplePlugin.BlockUsing)
+        {
+            ev.IsAllowed = false;
+            ConsoleLogger.Warn($"[ExamplePlugin] Blocked coin flip for {ev.Player?.Nickname} (EVENTBLOCK use active).");
+        }
+    }
+
+    public override void OnPlayerUsedCoin(PlayerUsedCoinEventArgs ev)
+    {
+        ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} flipped a coin: {(ev.IsTails ? "tails" : "heads")}.");
+    }
+
     public override void OnPlayerThrowingItem(PlayerThrowingItemEventArgs ev)
     {
         ConsoleLogger.Info($"[ExamplePlugin] (EventModule) Player {ev.Player?.Nickname} is throwing item: {ev.ItemType} (FullForce: {ev.IsFullForce}).");
