@@ -1,9 +1,11 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
+#if SERVER_LE_5 && SERVER_LE_7
+using System.Collections;
+#else
+using System.Collections.Concurrent;
+#endif
 
 namespace LegacyLab.API.Features.Pools;
 
@@ -18,7 +20,37 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// </summary>
     public static readonly ListPool<T> Shared = new();
 
+#if SERVER_LE_5 && SERVER_LE_7
+    private readonly Queue<List<T>> _pool = new();
+    private readonly object _lock = new();
+
+    private bool TryDequeue(out List<T> list)
+    {
+        lock (_lock)
+        {
+            if (_pool.Count > 0)
+            {
+                list = _pool.Dequeue();
+                return true;
+            }
+        }
+
+        list = null;
+        return false;
+    }
+
+    private void Enqueue(List<T> list)
+    {
+        lock (_lock)
+            _pool.Enqueue(list);
+    }
+#else
     private readonly ConcurrentQueue<List<T>> _pool = new();
+
+    private bool TryDequeue(out List<T> list) => _pool.TryDequeue(out list);
+
+    private void Enqueue(List<T> list) => _pool.Enqueue(list);
+#endif
 
     /// <summary>
     /// Gives a pooled <see cref="List{T}"/>
@@ -26,7 +58,7 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// <returns><see cref="List{T}"/> from the pool</returns>
     public List<T> Rent()
     {
-        return _pool.TryDequeue(out List<T> list) ? list : new List<T>(512);
+        return TryDequeue(out List<T> list) ? list : new List<T>(512);
     }
 
     /// <summary>
@@ -36,7 +68,7 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// <returns><see cref="List{T}"/> from the pool</returns>
     public List<T> Rent(int capacity)
     {
-        if (_pool.TryDequeue(out List<T> list))
+        if (TryDequeue(out List<T> list))
         {
             if (list.Capacity < capacity)
                 list.Capacity = capacity;
@@ -53,13 +85,13 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// <returns><see cref="List{T}"/> from the pool</returns>
     public List<T> Rent(IEnumerable<T> enumerable)
     {
-        if (_pool.TryDequeue(out List<T> list))
+        if (TryDequeue(out List<T> list))
         {
             list.AddRange(enumerable);
             return list;
         }
 
-        return [.. enumerable];
+        return new List<T>(enumerable);
     }
 
     /// <summary>
@@ -69,6 +101,6 @@ public sealed class ListPool<T> : IPool<List<T>>
     public void Return(List<T> list)
     {
         list.Clear();
-        _pool.Enqueue(list);
+        Enqueue(list);
     }
 }
