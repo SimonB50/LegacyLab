@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-#if SERVER_LE_5 && SERVER_LE_7
+#if SERVER_LE_5 || SERVER_LE_7
 using System.Collections;
 #else
 using System.Collections.Concurrent;
@@ -20,7 +20,7 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// </summary>
     public static readonly ListPool<T> Shared = new();
 
-#if SERVER_LE_5 && SERVER_LE_7
+#if SERVER_LE_5 || SERVER_LE_7
     private readonly Queue<List<T>> _pool = new();
     private readonly object _lock = new();
 
