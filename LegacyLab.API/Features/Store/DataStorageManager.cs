@@ -35,7 +35,7 @@ public static class DataStoreManager
             return false;
         }
 
-        MethodInfo? getOrAddMethod = typeof(DataStore).GetMethod(nameof(DataStore.GetOrAdd), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        MethodInfo getOrAddMethod = typeof(DataStore).GetMethod(nameof(DataStore.GetOrAdd), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         if (getOrAddMethod == null)
         {
             return false;
@@ -44,7 +44,7 @@ public static class DataStoreManager
         getOrAddMethod = getOrAddMethod.MakeGenericMethod(type);
         GetOrAddMethods.Add(type, getOrAddMethod);
 
-        MethodInfo? destroyMethod = typeof(DataStore).GetMethod(nameof(DataStore.Destroy), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        MethodInfo destroyMethod = typeof(DataStore).GetMethod(nameof(DataStore.Destroy), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         if (destroyMethod == null)
         {
             return false;
@@ -53,7 +53,7 @@ public static class DataStoreManager
         destroyMethod = destroyMethod.MakeGenericMethod(type);
         DestroyMethods.Add(type, destroyMethod);
 
-        MethodInfo? destroyAllMethod = typeof(DataStore).GetMethod(nameof(DataStore.DestroyAll), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        MethodInfo destroyAllMethod = typeof(DataStore).GetMethod(nameof(DataStore.DestroyAll), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         if (destroyAllMethod == null)
         {
             return false;
@@ -76,7 +76,7 @@ public static class DataStoreManager
     {
         Type type = typeof(T);
 
-        if (DestroyAllMethods.TryGetValue(type, out MethodInfo? method))
+        if (DestroyAllMethods.TryGetValue(type, out MethodInfo method))
         {
             method.Invoke(null, null);
         }

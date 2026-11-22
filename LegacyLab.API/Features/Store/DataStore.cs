@@ -34,7 +34,7 @@ public abstract class DataStore
             DataStoreManager.RegisterStore<TStore>();
         }
 
-        if (!StoreInstances.TryGetValue(type, out Dictionary<Player, DataStore>? playerStores))
+        if (!StoreInstances.TryGetValue(type, out Dictionary<Player, DataStore> playerStores))
         {
             playerStores = [];
             StoreInstances[type] = playerStores;

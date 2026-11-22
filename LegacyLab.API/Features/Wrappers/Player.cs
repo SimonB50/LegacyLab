@@ -17,6 +17,7 @@ using PlayerStatsSystem;
 #endif
 using LegacyLab.API.Enums;
 using LegacyLab.API.Features.Hud;
+using LegacyLab.API.Features.Store;
 
 using RemoteAdmin;
 
@@ -32,6 +33,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 #elif SERVER_GE_9
 using Mirror;
+using LegacyLab.API.Features.Store;
 #endif
 
 namespace LegacyLab.API.Features.Wrappers;
@@ -205,6 +207,17 @@ public partial class Player
 #elif SERVER_IS_13
         ReferenceHub?.authManager != null && ReferenceHub.authManager.InstanceMode != CentralAuth.ClientInstanceMode.Unverified;
 #endif
+
+    /// <summary>
+    /// Gets the <see cref="DataStore"/> associated with the player, or creates a new one if it doesn't exist.
+    /// </summary>
+    /// <typeparam name="TStore">The type of the <see cref="DataStore"/>.</typeparam>
+    /// <returns>The <see cref="DataStore"/> associated with the player.</returns>
+    public TStore GetDataStore<TStore>()
+        where TStore : DataStore
+    {
+        return DataStore.GetOrAdd<TStore>(this);
+    }
 
     public bool IsMuted
     {
