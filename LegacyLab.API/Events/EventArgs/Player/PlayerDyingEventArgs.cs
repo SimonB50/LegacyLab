@@ -30,12 +30,12 @@ public class PlayerDyingEventArgs
         DamageType = damageType ?? DamageType.None;
         DamageHandler = damageHandler;
     }
-#endif
-
+#else
     public PlayerDyingEventArgs(Features.Wrappers.Player target, Features.Wrappers.Player attacker, DamageType damageType)
     {
         Target = target;
         Attacker = attacker;
         DamageType = damageType ?? DamageType.None;
     }
+#endif
 }
