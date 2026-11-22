@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace LegacyLab.API.Features;
 
@@ -34,6 +35,20 @@ public static class ConsoleLogger
     public static void Info(string message, string prefix = DefaultPrefix)
     {
         AddLog($"[{prefix}] [INFO] {message}", ConsoleColor.White);
+    }
+
+    /// <summary>
+    /// Log a yellow debug message to the console.
+    /// </summary>
+    /// <param name="message">Message to be logged to the console.</param>
+    /// <param name="prefix">Prefix to be placed before the message.</param>
+    /// <param name="sendLog">If <c>false</c>, the message is not logged.</param>
+    public static void Debug(string message, string prefix = DefaultPrefix, bool sendLog = true)
+    {
+        if (!sendLog)
+            return;
+
+        AddLog($"[{prefix}] [DEBUG] {message}", ConsoleColor.Yellow);
     }
 
     /// <summary>
