@@ -5,6 +5,7 @@ using System.Reflection;
 
 #if SERVER_GE_10
 using Hints;
+
 #endif
 #if SERVER_GE_11
 using InventorySystem;
@@ -31,9 +32,10 @@ using UnityEngine;
 
 #if SERVER_LE_8
 using UnityEngine.Networking;
+
 #elif SERVER_GE_9
-using Mirror;
 using LegacyLab.API.Features.Pools;
+using Mirror;
 #endif
 
 namespace LegacyLab.API.Features.Wrappers;
@@ -190,6 +192,11 @@ public partial class Player
         NicknameSync != null ? NicknameSync.MyNick : string.Empty;
 #endif
 
+    /// <summary>
+    /// Gets the log name needed for command senders.
+    /// </summary>
+    public string LogName => IsHost ? "SERVER CONSOLE" : $"{Nickname} ({UserId})";
+
     public NetworkConnection Connection => NetworkIdentity != null ? NetworkIdentity.connectionToClient : null;
 
     public string IpAddress =>
@@ -218,6 +225,16 @@ public partial class Player
     {
         return DataStore.GetOrAdd<TStore>(this);
     }
+
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    /// <summary>
+    /// Gets the stats module.
+    /// </summary>
+    /// <typeparam name="T">The type of the stat module.</typeparam>
+    /// <returns>The stat module.</returns>
+    public T GetStatModule<T>()
+        where T : StatBase => ReferenceHub.playerStats.GetModule<T>();
+#endif
 
     public bool IsMuted
     {
@@ -290,6 +307,13 @@ public partial class Player
         set => PlayerRoleManager?.ServerSetRole(value.Value, RoleChangeReason.RemoteAdmin);
 #endif
     }
+
+#if SERVER_IS_12 || SERVER_IS_13
+    /// <summary>
+    /// Gets the player's current <see cref="PlayerRoleBase"/>.
+    /// </summary>
+    public PlayerRoleBase RoleBase => ReferenceHub.roleManager.CurrentRole;
+#endif
 
     public Enums.Team Team
     {
