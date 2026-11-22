@@ -1,5 +1,6 @@
 using System;
-using System.Threading;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace LegacyLab.API.Features;
 
@@ -9,7 +10,7 @@ namespace LegacyLab.API.Features;
 public static class ConsoleLogger
 {
     /// <summary>
-    /// The default prefix placed before every message.
+    /// The default prefix used by the framework itself.
     /// </summary>
     public const string DefaultPrefix = "LegacyLab";
 
@@ -31,43 +32,45 @@ public static class ConsoleLogger
     /// Log a white info message to the console.
     /// </summary>
     /// <param name="message">Message to be logged to the console.</param>
-    /// <param name="prefix">Prefix to be placed before the message.</param>
-    public static void Info(string message, string prefix = DefaultPrefix)
-    {
-        AddLog($"[{prefix}] [INFO] {message}", ConsoleColor.White);
-    }
+    /// <param name="prefix">Prefix to be placed before the message. Defaults to the calling assembly name.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Info(string message, string prefix = null)
+        => Log("INFO", message, ConsoleColor.White, prefix, Assembly.GetCallingAssembly());
 
     /// <summary>
     /// Log a yellow debug message to the console.
     /// </summary>
     /// <param name="message">Message to be logged to the console.</param>
-    /// <param name="prefix">Prefix to be placed before the message.</param>
+    /// <param name="prefix">Prefix to be placed before the message. Defaults to the calling assembly name.</param>
     /// <param name="sendLog">If <c>false</c>, the message is not logged.</param>
-    public static void Debug(string message, string prefix = DefaultPrefix, bool sendLog = true)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Debug(string message, string prefix = null, bool sendLog = true)
     {
-        if (!sendLog)
-            return;
-
-        AddLog($"[{prefix}] [DEBUG] {message}", ConsoleColor.Yellow);
+        if (sendLog)
+            Log("DEBUG", message, ConsoleColor.Yellow, prefix, Assembly.GetCallingAssembly());
     }
 
     /// <summary>
     /// Log a yellow warn message to the console.
     /// </summary>
     /// <param name="message">Message to be logged to the console.</param>
-    /// <param name="prefix">Prefix to be placed before the message.</param>
-    public static void Warn(string message, string prefix = DefaultPrefix)
-    {
-        AddLog($"[{prefix}] [WARN] {message}", ConsoleColor.Yellow);
-    }
+    /// <param name="prefix">Prefix to be placed before the message. Defaults to the calling assembly name.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Warn(string message, string prefix = null)
+        => Log("WARN", message, ConsoleColor.Yellow, prefix, Assembly.GetCallingAssembly());
 
     /// <summary>
     /// Log a red error message to the console.
     /// </summary>
     /// <param name="message">Message to be logged to the console.</param>
-    /// <param name="prefix">Prefix to be placed before the message.</param>
-    public static void Error(string message, string prefix = DefaultPrefix)
+    /// <param name="prefix">Prefix to be placed before the message. Defaults to the calling assembly name.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Error(string message, string prefix = null)
+        => Log("ERROR", message, ConsoleColor.Red, prefix, Assembly.GetCallingAssembly());
+
+    private static void Log(string level, string message, ConsoleColor color, string prefix, Assembly caller)
     {
-        AddLog($"[{prefix}] [ERROR] {message}", ConsoleColor.Red);
+        prefix ??= caller == typeof(ConsoleLogger).Assembly ? DefaultPrefix : caller.GetName().Name;
+        AddLog($"[{prefix}] [{level}] {message}", color);
     }
 }
