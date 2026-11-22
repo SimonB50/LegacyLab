@@ -107,6 +107,32 @@ public partial class Player
         return null;
     }
 
+#if SERVER_IS_10
+    /// <summary>
+    /// Gets a specific <see cref="CustomPlayerEffects.PlayerEffect">status effect</see>.
+    /// </summary>
+    /// <typeparam name="T">The specified effect that will be looked for.</typeparam>
+    /// <returns>The <see cref="CustomPlayerEffects.PlayerEffect"/> instance of <typeparamref name="T"/>, otherwise <see langword="null"/>.</returns>
+    public T GetEffect<T>()
+        where T : CustomPlayerEffects.PlayerEffect => _effectsController.GetEffect<T>();
+#elif SERVER_IS_11
+    /// <summary>
+    /// Gets a specific <see cref="CustomPlayerEffects.PlayerEffect">status effect</see>.
+    /// </summary>
+    /// <typeparam name="T">The specified effect that will be looked for.</typeparam>
+    /// <returns>The <see cref="CustomPlayerEffects.PlayerEffect"/> instance of <typeparamref name="T"/>, otherwise <see langword="null"/>.</returns>
+    public T GetEffect<T>()
+        where T : CustomPlayerEffects.PlayerEffect => ReferenceHub.playerEffectsController.GetEffect<T>();
+#elif SERVER_IS_12 || SERVER_IS_13
+    /// <summary>
+    /// Gets a specific <see cref="CustomPlayerEffects.StatusEffectBase">status effect</see>.
+    /// </summary>
+    /// <typeparam name="T">The specified effect that will be looked for.</typeparam>
+    /// <returns>The <see cref="CustomPlayerEffects.StatusEffectBase"/> instance of <typeparamref name="T"/>, otherwise <see langword="null"/>.</returns>
+    public T GetEffect<T>()
+        where T : CustomPlayerEffects.StatusEffectBase => ReferenceHub.playerEffectsController.GetEffect<T>();
+#endif
+
     /// <summary>
     /// Gets whether an effect is enabled.
     /// </summary>
