@@ -97,10 +97,10 @@ public sealed class ListPool<T> : IPool<List<T>>
     /// <summary>
     /// Returns a <see cref="List{T}"/> to the pool
     /// </summary>
-    /// <param name="list">Returned <see cref="List{T}"/></param>
-    public void Return(List<T> list)
+    /// <param name="obj">Returned <see cref="List{T}"/></param>
+    public void Return(List<T> obj)
     {
-        list.Clear();
-        Enqueue(list);
+        obj.Clear();
+        Enqueue(obj);
     }
 }

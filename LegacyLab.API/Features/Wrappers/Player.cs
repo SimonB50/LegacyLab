@@ -33,7 +33,6 @@ using UnityEngine;
 using UnityEngine.Networking;
 #elif SERVER_GE_9
 using Mirror;
-using LegacyLab.API.Features.Store;
 #endif
 
 namespace LegacyLab.API.Features.Wrappers;

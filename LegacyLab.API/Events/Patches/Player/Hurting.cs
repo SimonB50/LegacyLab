@@ -271,7 +271,7 @@ public static class KillPlayerPatch
 
         DamageType damageType = DamageType.FromHandler(handler);
 
-        var dyingEv = new PlayerDyingEventArgs(target, attacker, damageType);
+        var dyingEv = new PlayerDyingEventArgs(target, attacker, damageType, handler);
         PlayerEvents.OnPlayerDying(dyingEv);
 
         if (!dyingEv.IsAllowed)
