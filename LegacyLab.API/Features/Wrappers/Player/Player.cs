@@ -33,6 +33,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 #elif SERVER_GE_9
 using Mirror;
+using LegacyLab.API.Features.Pools;
 #endif
 
 namespace LegacyLab.API.Features.Wrappers;
@@ -970,7 +971,17 @@ public partial class Player
     }
 #endif
 
-    #endregion
+#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+    /// <summary>
+    /// Drops all items and ammo from the player's inventory.
+    /// </summary>
+    public void DropEverything()
+    {
+        Inventory.ServerDropEverything();
+    }
+#endif
+
+#endregion
 
     #region Actions
 
