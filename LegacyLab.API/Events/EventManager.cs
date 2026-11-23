@@ -58,6 +58,9 @@ public static class EventManager
         }
 
         BoundHandlers[handler] = bound;
+
+        if (handler is EventModule module)
+            module.OnLoad();
     }
 
     /// <summary>
@@ -68,6 +71,9 @@ public static class EventManager
     {
         if (handler == null || !BoundHandlers.TryGetValue(handler, out List<BoundEvent> bound))
             return;
+
+        if (handler is EventModule module)
+            module.OnUnload();
 
         foreach (BoundEvent entry in bound)
             entry.Event.RemoveEventHandler(null, entry.Delegate);

@@ -10,4 +10,23 @@ namespace LegacyLab.API.Events;
 /// </remarks>
 public abstract partial class EventModule
 {
+    /// <summary>
+    /// Called right after the module's event handlers have been bound by <see cref="EventManager"/>.
+    /// </summary>
+    /// <remarks>
+    /// Use it for one-time initialization. All <c>On*</c> event handlers of this module are already active at this point.
+    /// </remarks>
+    public virtual void OnLoad()
+    {
+    }
+
+    /// <summary>
+    /// Called right before the module's event handlers are unbound by <see cref="EventManager"/>.
+    /// </summary>
+    /// <remarks>
+    /// Use it to release resources and clean up state created in <see cref="OnLoad"/>. Event handlers are still active during this call.
+    /// </remarks>
+    public virtual void OnUnload()
+    {
+    }
 }
