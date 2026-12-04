@@ -20,6 +20,36 @@ public partial class EventModule
     {
     }
 
+    public virtual void OnPlayerKicking(PlayerKickingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerKicked(PlayerKickedEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerPreAuthenticating(PlayerPreAuthenticatingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerCheckingReservedSlot(PlayerCheckingReservedSlotEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerReporting(PlayerReportingEventArgs ev)
+    {
+    }
+
+#if !SERVER_IS_5
+    public virtual void OnPlayerGroupChanging(PlayerGroupChangingEventArgs ev)
+    {
+    }
+
+    public virtual void OnPlayerGroupChanged(PlayerGroupChangedEventArgs ev)
+    {
+    }
+#endif
+
     public virtual void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev)
     {
     }

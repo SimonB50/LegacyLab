@@ -345,7 +345,8 @@ public partial class Player
 
     /// <summary>
     /// Gets the player this spectator is watching, as last reported by their client, or <see langword="null"/>.
-    /// Always <see langword="null"/> before v11: older servers are never told who a spectator watches.
+    /// Always <see langword="null"/> before v11: older servers are never told who a spectator watches (see
+    /// <see cref="GameFeature.SpectatedPlayer"/>).
     /// </summary>
     public Player SpectatedPlayer
     {
@@ -886,21 +887,48 @@ public partial class Player
 #endif
     }
 
-    public void Ban(string reason, int duration, Player issuer = null)
+    /// <summary>
+    /// Bans the player through the game's ban flow.
+    /// </summary>
+    /// <param name="reason">The reason.</param>
+    /// <param name="duration">The duration in the game version's unit: minutes up to v9, seconds from v10. Prefer
+    /// <see cref="Ban(string, TimeSpan, Player)"/>.</param>
+    /// <param name="issuer">The issuing player, or <see langword="null"/> for the server.</param>
+    public void Ban(string reason, int duration, Player issuer = null) => BanNative(reason, duration, issuer);
+
+    /// <summary>
+    /// Bans the player through the game's ban flow (user id, and IP when <c>ip_banning</c> is enabled) and
+    /// disconnects them. See <see cref="Bans"/> for bans of players who are not on the server.
+    /// </summary>
+    /// <param name="reason">The reason.</param>
+    /// <param name="duration">The ban length; must be positive.</param>
+    /// <param name="issuer">The issuing player, or <see langword="null"/> for the server.</param>
+    /// <returns><see langword="true"/> if the game accepted the ban.</returns>
+    public bool Ban(string reason, TimeSpan duration, Player issuer = null) =>
+        duration > TimeSpan.Zero && BanNative(reason, Bans.ToNativeDuration(duration), issuer);
+
+    private bool BanNative(string reason, long duration, Player issuer)
     {
+        reason ??= string.Empty;
 #if SERVER_GE_7 && SERVER_LE_11
         if (issuer == null)
             issuer = Player.List.Where(p => p.IsHost).FirstOrDefault();
 #endif
 #if SERVER_LE_6
-        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason);
-#elif SERVER_GE_7 && SERVER_LE_11
-        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer?.Nickname ?? "Server");
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, (int)duration, reason);
+        return true;
+#elif SERVER_IS_7
+        PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, (int)duration, reason, issuer?.Nickname ?? "Server");
+        return true;
+#elif SERVER_GE_8 && SERVER_LE_10
+        return PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, (int)duration, reason, issuer?.Nickname ?? "Server");
+#elif SERVER_IS_11
+        return PlayerManager.localPlayer.GetComponent<BanPlayer>().BanUser(GameObject, duration, reason, issuer?.Nickname ?? "Server");
 #elif SERVER_GE_12
-        if (issuer == null)
-            BanPlayer.BanUser(ReferenceHub, reason, duration);
-        else
-            BanPlayer.BanUser(ReferenceHub, issuer.ReferenceHub, reason, duration);
+        if (issuer == null || issuer.IsHost)
+            return BanPlayer.BanUser(ReferenceHub, reason, duration);
+
+        return BanPlayer.BanUser(ReferenceHub, issuer.ReferenceHub, reason, duration);
 #endif
     }
 
@@ -915,8 +943,8 @@ public partial class Player
 
     public void Disconnect(string reason)
     {
-#if SERVER_GE_12
-        ServerConsole.Disconnect(GameObject, reason);
+#if SERVER_GE_6
+        ServerConsole.Disconnect(GameObject, reason ?? string.Empty);
 #else
         Connection?.Disconnect();
 #endif
@@ -1192,8 +1220,9 @@ public partial class Player
     public bool HasRemoteAdminAccess => ServerRoles != null && ServerRoles.RemoteAdmin;
 
     /// <summary>
-    /// Gets the name of the player's group in the game's Remote Admin config (config_remoteadmin), or
-    /// <see langword="null"/>. Always <see langword="null"/> on v5, which has no Remote Admin groups.
+    /// Gets the name of the player's Remote Admin group: its key in the game's config (config_remoteadmin), or the
+    /// name given to <see cref="RemoteAdminGroups.Create"/> for groups built at runtime. <see langword="null"/> if the
+    /// player has no group, and always on v5, which has no Remote Admin groups.
     /// </summary>
     public string RemoteAdminGroup
     {
@@ -1202,26 +1231,54 @@ public partial class Player
 #if SERVER_IS_5
             return null;
 #else
-            PermissionsHandler handler = ServerStatic.PermissionsHandler;
-            if (handler == null)
-                return null;
-
-#if SERVER_GE_10
-            // The assigned group may differ from config members (e.g. set through SETGROUP).
-            UserGroup group = ServerRoles?.Group;
+            UserGroup group = RemoteAdminGroups.GetGroup(this);
             if (group != null)
-            {
-                foreach (KeyValuePair<string, UserGroup> entry in handler._groups)
-                {
-                    if (ReferenceEquals(entry.Value, group))
-                        return entry.Key;
-                }
-            }
+                return RemoteAdminGroups.GetName(group);
+
+#if SERVER_LE_8
+            // Until the SetGroup patch has seen this player, fall back to the config assignment.
+            if (_groupTracked)
+                return null;
 #endif
-            return !string.IsNullOrEmpty(UserId) && handler._members.TryGetValue(UserId, out string name) ? name : null;
+            PermissionsHandler handler = ServerStatic.PermissionsHandler;
+            return handler != null && !string.IsNullOrEmpty(UserId) && handler._members.TryGetValue(UserId, out string name) ? name : null;
 #endif
         }
     }
+
+#if !SERVER_IS_5
+    /// <summary>
+    /// Gets or sets the player's Remote Admin group (badge, Remote Admin access and game permissions); see
+    /// <see cref="RemoteAdminGroups"/>. Setting <see langword="null"/> takes the group away.
+    /// </summary>
+    public UserGroup Group
+    {
+        get => RemoteAdminGroups.GetGroup(this);
+        set => RemoteAdminGroups.SetGroup(this, value);
+    }
+#endif
+
+#if SERVER_GE_6 && SERVER_LE_8
+    private UserGroup _trackedGroup;
+    private bool _groupTracked;
+
+    /// <summary>
+    /// Gets or sets the group last given through <c>ServerRoles.SetGroup</c> (v6-v8 do not store it themselves).
+    /// </summary>
+    internal UserGroup TrackedGroup
+    {
+        get
+        {
+            return _trackedGroup;
+        }
+
+        set
+        {
+            _trackedGroup = value;
+            _groupTracked = true;
+        }
+    }
+#endif
 
     /// <summary>
     /// Gets the name of the player's LegacyLab permission group (see <see cref="Permissions"/>).

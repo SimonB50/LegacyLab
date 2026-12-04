@@ -1,6 +1,13 @@
 #if SERVER_GE_10
 using Respawning;
 #endif
+
+#if SERVER_GE_12
+using System.Linq;
+#endif
+
+using LegacyLab.API.Enums;
+
 using UnityEngine;
 
 namespace LegacyLab.API.Features.Wrappers;
@@ -145,4 +152,203 @@ public static class Respawn
         else if (team == Enums.Team.FoundationForces)
             SpawnMtf();
     }
+
+    /// <summary>
+    /// Gets a value indicating whether the running version decides respawn waves with tickets (v10-v11): each team
+    /// has a whole number of tickets that waves use up.
+    /// </summary>
+    public static bool SupportsTickets => VersionSupport.IsSupported(GameFeature.RespawnTickets);
+
+    /// <summary>
+    /// Gets a value indicating whether the running version decides respawn waves with tokens (v12-v13): teams earn
+    /// fractional tokens from gameplay and the dominating team gets the next wave. Not interchangeable with tickets.
+    /// </summary>
+    public static bool SupportsTokens => VersionSupport.IsSupported(GameFeature.RespawnTokens);
+
+    /// <summary>
+    /// Gets the respawn tickets of a team (v10-v11).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <returns>The tickets, or 0 when unsupported.</returns>
+    public static int GetTickets(Enums.Team team)
+    {
+#if SERVER_GE_10 && SERVER_LE_11
+        return RespawnTickets.Singleton != null && TryGetSpawnableTeam(team, out SpawnableTeamType type)
+            ? RespawnTickets.Singleton.GetAvailableTickets(type)
+            : 0;
+#else
+        VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.GetTickets");
+        return 0;
+#endif
+    }
+
+    /// <summary>
+    /// Adds respawn tickets to a team (v10-v11); a negative amount removes them.
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <param name="amount">The tickets to add.</param>
+    /// <param name="overrideLocks">Whether to grant even while the game locks tickets.</param>
+    /// <returns><see langword="true"/> if granted.</returns>
+    public static bool GrantTickets(Enums.Team team, int amount, bool overrideLocks = false)
+    {
+#if SERVER_GE_10 && SERVER_LE_11
+        return RespawnTickets.Singleton != null && TryGetSpawnableTeam(team, out SpawnableTeamType type)
+            && RespawnTickets.Singleton.GrantTickets(type, amount, overrideLocks);
+#else
+        return VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.GrantTickets");
+#endif
+    }
+
+    /// <summary>
+    /// Sets the respawn tickets of a team (v10-v11).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <param name="amount">The new ticket count.</param>
+    /// <returns><see langword="true"/> if set.</returns>
+    public static bool SetTickets(Enums.Team team, int amount)
+    {
+#if SERVER_GE_10 && SERVER_LE_11
+        return GrantTickets(team, Mathf.Max(0, amount) - GetTickets(team), true);
+#else
+        return VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.SetTickets");
+#endif
+    }
+
+    /// <summary>
+    /// Gets the respawn tokens of a team (v12-v13).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <returns>The tokens, or 0 when unsupported.</returns>
+    public static float GetTokens(Enums.Team team)
+    {
+#if SERVER_GE_12
+        if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
+            return 0f;
+
+        RespawnTokensManager.TokenCounter counter = RespawnTokensManager.Counters.FirstOrDefault(c => c.Team == type);
+        return counter != null ? counter.Amount : 0f;
+#else
+        VersionSupport.Report(GameFeature.RespawnTokens, "Respawn.GetTokens");
+        return 0f;
+#endif
+    }
+
+    /// <summary>
+    /// Adds respawn tokens to a team (v12-v13).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <param name="tokens">The tokens to add.</param>
+    /// <returns><see langword="true"/> if granted.</returns>
+    public static bool GrantTokens(Enums.Team team, float tokens)
+    {
+#if SERVER_GE_12
+        if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
+            return false;
+
+        RespawnTokensManager.GrantTokens(type, tokens);
+        return true;
+#else
+        return VersionSupport.Report(GameFeature.RespawnTokens, "Respawn.GrantTokens");
+#endif
+    }
+
+    /// <summary>
+    /// Removes respawn tokens from a team (v12-v13).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <param name="tokens">The tokens to remove.</param>
+    /// <returns><see langword="true"/> if removed.</returns>
+    public static bool RemoveTokens(Enums.Team team, float tokens)
+    {
+#if SERVER_GE_12
+        if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
+            return false;
+
+        RespawnTokensManager.RemoveTokens(type, tokens);
+        return true;
+#else
+        return VersionSupport.Report(GameFeature.RespawnTokens, "Respawn.RemoveTokens");
+#endif
+    }
+
+    /// <summary>
+    /// Resets every team's respawn tokens to the round-start values (v12-v13).
+    /// </summary>
+    public static void ResetTokens()
+    {
+#if SERVER_GE_12
+        RespawnTokensManager.ResetTokens();
+#else
+        VersionSupport.Report(GameFeature.RespawnTokens, "Respawn.ResetTokens");
+#endif
+    }
+
+    /// <summary>
+    /// Gets a team's share of all tokens, 0–1 (v12-v13).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <returns>The dominance, or 0 when unsupported.</returns>
+    public static float GetDominance(Enums.Team team)
+    {
+#if SERVER_GE_12
+        return TryGetSpawnableTeam(team, out SpawnableTeamType type) ? RespawnTokensManager.GetTeamDominance(type) : 0f;
+#else
+        VersionSupport.Report(GameFeature.RespawnDominance, "Respawn.GetDominance");
+        return 0f;
+#endif
+    }
+
+    /// <summary>
+    /// Sets a team's share of all tokens, 0–1; the other teams share the rest (v12-v13).
+    /// </summary>
+    /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
+    /// <param name="dominance">The share.</param>
+    /// <returns><see langword="true"/> if set.</returns>
+    public static bool ForceDominance(Enums.Team team, float dominance)
+    {
+#if SERVER_GE_12
+        if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
+            return false;
+
+        RespawnTokensManager.ForceTeamDominance(type, Mathf.Clamp01(dominance));
+        return true;
+#else
+        return VersionSupport.Report(GameFeature.RespawnDominance, "Respawn.ForceDominance");
+#endif
+    }
+
+    /// <summary>
+    /// Gets the team with the most tokens, which gets the next wave (v12-v13).
+    /// </summary>
+    public static Enums.Team DominatingTeam
+    {
+        get
+        {
+#if SERVER_GE_12
+            return RespawnTokensManager.DominatingTeam switch
+            {
+                SpawnableTeamType.NineTailedFox => Enums.Team.FoundationForces,
+                SpawnableTeamType.ChaosInsurgency => Enums.Team.ChaosInsurgency,
+                _ => Enums.Team.None,
+            };
+#else
+            VersionSupport.Report(GameFeature.RespawnDominance, "Respawn.DominatingTeam");
+            return Enums.Team.None;
+#endif
+        }
+    }
+
+#if SERVER_GE_10
+    private static bool TryGetSpawnableTeam(Enums.Team team, out SpawnableTeamType type)
+    {
+        if (team == Enums.Team.FoundationForces)
+            type = SpawnableTeamType.NineTailedFox;
+        else if (team == Enums.Team.ChaosInsurgency)
+            type = SpawnableTeamType.ChaosInsurgency;
+        else
+            type = SpawnableTeamType.None;
+
+        return type != SpawnableTeamType.None;
+    }
+#endif
 }

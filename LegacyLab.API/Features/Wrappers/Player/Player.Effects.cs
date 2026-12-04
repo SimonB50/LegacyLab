@@ -27,17 +27,7 @@ public partial class Player
     /// <summary>
     /// Gets whether the running game version has status effects (v9+).
     /// </summary>
-    public static bool SupportsEffects
-    {
-        get
-        {
-#if SERVER_GE_9
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsEffects => VersionSupport.IsSupported(GameFeature.StatusEffects);
 
     /// <summary>
     /// Gets all effects the player can have on this game version (enabled or not).
@@ -218,7 +208,7 @@ public partial class Player
             if (effect.SupportsDuration)
                 effect.SetDuration(duration, addDuration);
             else if (duration > 0f)
-                VersionSupport.Unsupported("StatusEffect durations", "v10+");
+                VersionSupport.Report(GameFeature.EffectDurations, "StatusEffect durations");
         }
 
         return effect.IsEnabled == (intensity > 0);
@@ -227,7 +217,7 @@ public partial class Player
     private static bool EffectMissing(EffectType type)
     {
         if (!SupportsEffects)
-            return VersionSupport.Unsupported("Player effects", "v9+");
+            return VersionSupport.Report(GameFeature.StatusEffects, "Player effects");
 
         return false;
     }

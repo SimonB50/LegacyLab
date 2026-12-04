@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 
+using LegacyLab.API.Enums;
+
 using UnityEngine;
 
 #if SERVER_IS_10
@@ -119,7 +121,7 @@ public partial class Room
                 controller.NetworkLightsEnabled = value;
             }
 #else
-            VersionSupport.Unsupported("Room.LightsEnabled", "v10+");
+            VersionSupport.Report(GameFeature.RoomLights, "Room.LightsEnabled");
 #endif
         }
     }
@@ -136,7 +138,7 @@ public partial class Room
 
         return true;
 #else
-        return VersionSupport.Unsupported("Room.Blackout", "v10+");
+        return VersionSupport.Report(GameFeature.RoomLights, "Room.Blackout");
 #endif
     }
 
@@ -182,7 +184,7 @@ public partial class Room
 
         return true;
 #else
-        return VersionSupport.Unsupported("Room.LightIntensity", "v10-v12");
+        return VersionSupport.Report(GameFeature.LightIntensity, "Room.LightIntensity");
 #endif
     }
 
@@ -209,7 +211,7 @@ public partial class Room
 
         return true;
 #else
-        return VersionSupport.Unsupported("Room.SetLightColor", "v11+");
+        return VersionSupport.Report(GameFeature.LightColor, "Room.SetLightColor");
 #endif
     }
 
@@ -242,7 +244,7 @@ public partial class Room
 
         return true;
 #else
-        return VersionSupport.Unsupported("Room.ResetLightColor", "v11+");
+        return VersionSupport.Report(GameFeature.LightColor, "Room.ResetLightColor");
 #endif
     }
 }

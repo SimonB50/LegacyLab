@@ -128,17 +128,7 @@ public class StatusEffect : IEquatable<StatusEffect>
     /// <summary>
     /// Gets whether this game version supports effect durations (v10+).
     /// </summary>
-    public bool SupportsDuration
-    {
-        get
-        {
-#if SERVER_GE_10
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public bool SupportsDuration => VersionSupport.IsSupported(GameFeature.EffectDurations);
 
     /// <summary>
     /// Gets or sets the seconds left until the effect turns off by itself; 0 = no time limit. Setting it does not
@@ -189,7 +179,7 @@ public class StatusEffect : IEquatable<StatusEffect>
 #endif
         return true;
 #else
-        return seconds <= 0f || VersionSupport.Unsupported("StatusEffect durations", "v10+");
+        return seconds <= 0f || VersionSupport.Report(GameFeature.EffectDurations, "StatusEffect durations");
 #endif
     }
 

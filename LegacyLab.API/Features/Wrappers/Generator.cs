@@ -48,17 +48,7 @@ public class Generator : IEquatable<Generator>
     /// <summary>
     /// Gets whether the running game version has generators (v8+).
     /// </summary>
-    public static bool IsSupported
-    {
-        get
-        {
-#if SERVER_GE_8
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool IsSupported => VersionSupport.IsSupported(Enums.GameFeature.Generators);
 
     /// <summary>
     /// Gets all generators on the map (empty before v8).

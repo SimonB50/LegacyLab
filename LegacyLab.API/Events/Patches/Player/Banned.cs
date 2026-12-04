@@ -1,11 +1,15 @@
 using HarmonyLib;
 
-using LegacyLab.API.Events.EventArgs.Player;
-
 using UnityEngine;
+
+using PlayerWrapper = LegacyLab.API.Features.Wrappers.Player;
 
 namespace LegacyLab.API.Events.Patches.Player;
 
+/// <summary>
+/// Raises <see cref="PlayerEvents.PlayerBanned"/>, and up to v11 <see cref="PlayerEvents.PlayerKicked"/> for bans of
+/// length 0.
+/// </summary>
 #if SERVER_LE_8
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser))]
 #elif SERVER_GE_9 && SERVER_LE_10
@@ -19,44 +23,56 @@ namespace LegacyLab.API.Events.Patches.Player;
 #endif
 public class BannedPatch
 {
-#if SERVER_LE_7
-    public static void Postfix(BanPlayer __instance, GameObject user, int duration, string reason)
+    // The player object is resolved before the original runs: it disconnects the player.
+#if SERVER_LE_6
+    public static void Prefix(GameObject user, out PlayerWrapper __state) => __state = user != null ? PlayerWrapper.Get(user) : null;
+
+    public static void Postfix(int duration, string reason, string __result, PlayerWrapper __state)
     {
-        if (user == null)
-            return;
-        PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(user), duration, reason));
+        if (__result == "good")
+            BanFlow.RaiseAfter(__state, duration, reason, null, null);
+    }
+#elif SERVER_IS_7
+    public static void Prefix(GameObject user, out PlayerWrapper __state) => __state = user != null ? PlayerWrapper.Get(user) : null;
+
+    public static void Postfix(int duration, string reason, string issuer, string __result, PlayerWrapper __state)
+    {
+        if (__result == "good")
+            BanFlow.RaiseAfter(__state, duration, reason, null, issuer);
     }
 #elif SERVER_GE_8 && SERVER_LE_10
-    public static void Postfix(GameObject user, int duration, string reason, bool __result)
-    {
-        if (user == null || !__result)
-            return;
+    public static void Prefix(GameObject user, out PlayerWrapper __state) => __state = user != null ? PlayerWrapper.Get(user) : null;
 
-        PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(user), duration, reason));
+    public static void Postfix(int duration, string reason, string issuer, bool __result, PlayerWrapper __state)
+    {
+        if (__result)
+            BanFlow.RaiseAfter(__state, duration, reason, null, issuer);
     }
 #elif SERVER_IS_11
-    public static void Postfix(GameObject user, long duration, string reason, bool __result)
-    {
-        if (user == null || !__result)
-            return;
+    public static void Prefix(GameObject user, out PlayerWrapper __state) => __state = user != null ? PlayerWrapper.Get(user) : null;
 
-        PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(user), (int)duration, reason));
+    public static void Postfix(long duration, string reason, string issuer, bool __result, PlayerWrapper __state)
+    {
+        if (__result)
+            BanFlow.RaiseAfter(__state, duration, reason, null, issuer);
     }
 #elif SERVER_IS_12
-    public static void Postfix(ReferenceHub target, string reason, long duration, bool __result)
-    {
-        if (target == null || !__result)
-            return;
+    public static void Prefix(ReferenceHub target, out PlayerWrapper __state) => __state = target != null ? PlayerWrapper.Get(target.gameObject) : null;
 
-        PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(target.gameObject), (int)duration, reason));
+    public static void Postfix(CommandSystem.ICommandSender issuer, string reason, long duration, bool __result, PlayerWrapper __state)
+    {
+        // Duration 0 is forwarded to KickUser, which raises PlayerKicked.
+        if (__result && duration != 0)
+            BanFlow.RaiseAfter(__state, duration, reason, BanFlow.GetIssuer(issuer), issuer?.LogName);
     }
 #elif SERVER_IS_13
-    public static void Postfix(Footprinting.Footprint target, string reason, long duration, bool __result)
-    {
-        if (target.Hub == null || !__result)
-            return;
+    public static void Prefix(Footprinting.Footprint target, out PlayerWrapper __state) => __state = target.Hub != null ? PlayerWrapper.Get(target.Hub.gameObject) : null;
 
-        PlayerEvents.OnPlayerBanned(new PlayerBannedEventArgs(Features.Wrappers.Player.Get(target.Hub.gameObject), (int)duration, reason));
+    public static void Postfix(CommandSystem.ICommandSender issuer, string reason, long duration, bool __result, PlayerWrapper __state)
+    {
+        // Duration 0 is forwarded to KickUser, which raises PlayerKicked.
+        if (__result && duration != 0)
+            BanFlow.RaiseAfter(__state, duration, reason, BanFlow.GetIssuer(issuer), issuer?.LogName);
     }
 #endif
 }

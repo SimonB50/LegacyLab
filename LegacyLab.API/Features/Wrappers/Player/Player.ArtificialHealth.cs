@@ -6,6 +6,8 @@ using UnityEngine;
 using PlayerStatsSystem;
 #endif
 
+using LegacyLab.API.Enums;
+
 namespace LegacyLab.API.Features.Wrappers;
 
 /// <summary>
@@ -22,17 +24,7 @@ public partial class Player
     /// <summary>
     /// Gets whether the running game version has artificial health (v9+).
     /// </summary>
-    public static bool SupportsArtificialHealth
-    {
-        get
-        {
-#if SERVER_GE_9
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsArtificialHealth => VersionSupport.IsSupported(GameFeature.ArtificialHealth);
 
 #if SERVER_GE_11
     private AhpStat AhpStat => PlayerStats != null ? PlayerStats.GetModule<AhpStat>() : null;
@@ -79,7 +71,7 @@ public partial class Player
 
             SetArtificialHealthRaw(value);
 #else
-            VersionSupport.Unsupported("Player.ArtificialHealth", "v9+");
+            VersionSupport.Report(GameFeature.ArtificialHealth, "Player.ArtificialHealth");
 #endif
         }
     }
@@ -153,7 +145,7 @@ public partial class Player
         SetArtificialHealthRaw(Mathf.Clamp(PlayerStats.unsyncedArtificialHealth + amount, 0f, max));
         return true;
 #else
-        return VersionSupport.Unsupported("Player.AddArtificialHealth", "v9+");
+        return VersionSupport.Report(GameFeature.ArtificialHealth, "Player.AddArtificialHealth");
 #endif
     }
 
@@ -164,7 +156,7 @@ public partial class Player
     public bool ClearArtificialHealth()
     {
         if (!SupportsArtificialHealth)
-            return VersionSupport.Unsupported("Player.ClearArtificialHealth", "v9+");
+            return VersionSupport.Report(GameFeature.ArtificialHealth, "Player.ClearArtificialHealth");
 
         ArtificialHealth = 0f;
         return true;

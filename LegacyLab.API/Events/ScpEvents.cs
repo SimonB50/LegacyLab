@@ -1,6 +1,7 @@
 using System;
 
 using LegacyLab.API.Events.EventArgs.Scp;
+using LegacyLab.API.Features;
 
 namespace LegacyLab.API.Events;
 
@@ -12,50 +13,73 @@ public class ScpEvents
 
     public static event Action<Scp096RageEndedEventArgs> Scp096RageEnded;
 
+    [SupportedVersions(5, 11)]
     public static event Action<Scp106ContainingEventArgs> Scp106Containing;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079GainingExperienceEventArgs> Scp079GainingExperience;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079GainingLevelEventArgs> Scp079GainingLevel;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079InteractingDoorEventArgs> Scp079InteractingDoor;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079LockingDoorEventArgs> Scp079LockingDoor;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079InteractingTeslaEventArgs> Scp079InteractingTesla;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079InteractingElevatorEventArgs> Scp079InteractingElevator;
 
+    [SupportedVersions(8)]
     public static event Action<Scp079LockingDownEventArgs> Scp079LockingDown;
 
+    [SupportedVersions(8, 11)]
     public static event Action<Scp079UsingSpeakerEventArgs> Scp079UsingSpeaker;
 
+    [SupportedVersions(5, 11)]
     public static event Action<Scp106CreatingPortalEventArgs> Scp106CreatingPortal;
 
+    [SupportedVersions(6, 11)]
     public static event Action<Scp106TeleportingEventArgs> Scp106Teleporting;
 
+    [SupportedVersions(12)]
     public static event Action<Scp106UsingHuntersAtlasEventArgs> Scp106UsingHuntersAtlas;
 
+    [SupportedVersions(12)]
     public static event Action<Scp106StalkingEventArgs> Scp106Stalking;
 
+    [SupportedVersions(10)]
     public static event Action<Scp096AddingTargetEventArgs> Scp096AddingTarget;
 
+    [SupportedVersions(10)]
     public static event Action<Scp096ChargingEventArgs> Scp096Charging;
 
+    [SupportedVersions(10)]
     public static event Action<Scp096PryingGateEventArgs> Scp096PryingGate;
 
+    [SupportedVersions(11)]
     public static event Action<Scp173PlacingTantrumEventArgs> Scp173PlacingTantrum;
 
+    [SupportedVersions(11)]
     public static event Action<Scp173UsingBreakneckEventArgs> Scp173UsingBreakneck;
 
+    [SupportedVersions(11)]
     public static event Action<Scp173BlinkingEventArgs> Scp173Blinking;
 
+    [SupportedVersions(12)]
     public static event Action<Scp939PlacingAmnesticCloudEventArgs> Scp939PlacingAmnesticCloud;
 
+    [SupportedVersions(12)]
     public static event Action<Scp939LungingEventArgs> Scp939Lunging;
 
+    [SupportedVersions(12)]
     public static event Action<Scp049UsingSenseEventArgs> Scp049UsingSense;
 
+    [SupportedVersions(12)]
     public static event Action<Scp049UsingCallEventArgs> Scp049UsingCall;
 
     public static void OnScp049Reviving(Scp049RevivingEventArgs ev) => Scp049Reviving.InvokeSafely(ev);

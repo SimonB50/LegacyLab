@@ -4,6 +4,8 @@ using UnityEngine;
 using PlayerStatsSystem;
 #endif
 
+using LegacyLab.API.Enums;
+
 namespace LegacyLab.API.Features.Wrappers;
 
 /// <summary>
@@ -20,17 +22,7 @@ public partial class Player
     /// <summary>
     /// Gets whether the running game version has sprint stamina (v10+).
     /// </summary>
-    public static bool SupportsStamina
-    {
-        get
-        {
-#if SERVER_GE_10
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsStamina => VersionSupport.IsSupported(GameFeature.Stamina);
 
     /// <summary>
     /// Gets or sets the player's stamina in percent (0-100). Always 100 before v10. SCPs do not use stamina, so
@@ -64,7 +56,7 @@ public partial class Player
             if (stamina != null)
                 stamina.RemainingStamina = fraction;
 #else
-            VersionSupport.Unsupported("Player.Stamina", "v10+");
+            VersionSupport.Report(GameFeature.Stamina, "Player.Stamina");
 #endif
         }
     }

@@ -15,4 +15,20 @@ public partial class EventModule
     public virtual void OnConsoleCommandExecuting(ConsoleCommandExecutingEventArgs ev)
     {
     }
+
+    public virtual void OnBanIssuing(BanIssuingEventArgs ev)
+    {
+    }
+
+    public virtual void OnBanIssued(BanIssuedEventArgs ev)
+    {
+    }
+
+    public virtual void OnBanRevoking(BanRevokingEventArgs ev)
+    {
+    }
+
+    public virtual void OnBanRevoked(BanRevokedEventArgs ev)
+    {
+    }
 }

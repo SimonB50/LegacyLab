@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
+using LegacyLab.API.Features;
+
 namespace LegacyLab.API.Events;
 
 /// <summary>
@@ -51,6 +53,9 @@ public static class EventManager
             EventDescriptor target = AllEvents.FirstOrDefault(ev => ev.Matches(method));
             if (target == null)
                 continue;
+
+            if (!VersionSupport.IsSupported(target.Event))
+                VersionSupport.ReportEvent(target.Event, method, handler);
 
             Delegate @delegate = Delegate.CreateDelegate(target.Event.EventHandlerType, handler, method);
             target.Event.AddEventHandler(null, @delegate);

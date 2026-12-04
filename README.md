@@ -292,35 +292,54 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
 
 ## API Features & Wrappers Overview
 
+### Version support (`LegacyLab.API.Features`)
+
+- `GameVersion`: `Major` (5-13, the version this build targets), `Full` (game version string), `Is`, `IsAtLeast`, `IsAtMost`, `IsBetween`.
+- `VersionSupport`: `IsSupported(GameFeature)` / `GetRange(GameFeature)` for version-limited wrapper features, `IsSupported(MemberInfo)` / `GetRange(MemberInfo)` for events and members marked `[SupportedVersions]`, `GetSupportedFeatures()`, `GetUnsupportedFeatures()`, `Require(feature)`, `Report(...)`, `WarningsEnabled`, `EventWarningsEnabled`. Setters and actions that need a missing feature do nothing and log one warning per feature; getters return a default (0, `null`, `false`) quietly. An `EventModule` that handles an event the running version never raises gets one warning per event.
+- `VersionRange` (`v9+`, `v10-v12`, `v5, v7+`) and `[SupportedVersions(min, max)]` can be used by plugins for their own features. The old `Supports*` / `IsSupported` flags remain and use `VersionSupport`. Full list of features: [Version Support](docs/VersionSupport.md).
+
 ### Wrappers (`LegacyLab.API.Features.Wrappers`)
 
 - **`Player`**:
   - **Identity & Info**: `Id`, `UserId`, `Nickname`, `DisplayNickname`, `CustomInfo` (`v9+`), `IpAddress`, `GameObject`, `Connection`, `IsHost`.
   - **Roles & State**: `RoleType`, `Team` (`LegacyLab.API.Enums.Team`), `IsAlive`, `IsDead`, `IsScp`, `IsFoundationForces` (`IsMtf`), `IsChaos`, `IsHuman`, `IsTutorial`, `SetRole(RoleType)`.
-  - **Health & Combat**: `Health`, `HP`, `MaxHP`, `Heal()`, `Heal(float)`, `SetHP(int)`, `Hurt(float, DamageType, string)`, `Kill(DamageType)`.
+  - **Health & Combat**: `Health`, `MaxHP`, `Heal()`, `Heal(float)`, `SetHP(int)`, `Hurt(float, DamageType, string)`, `Kill(DamageType)`.
   - **Artificial Health** *(v9+; v5–v8 have no AHP, `Player.SupportsArtificialHealth` = `false`)*: `ArtificialHealth` (get/set, setting replaces all AHP), `MaxArtificialHealth`, `AddArtificialHealth(amount, limit, decay, efficacy, sustain, persistent)`, `ClearArtificialHealth()`. `null` parameters use the game defaults (`v11+`) or keep the player's current values (`v9`–`v10`). `v9`: decay fixed at 0.75/s, client shows 0–255. `v9`–`v10` have one AHP pool, so limit/decay/efficacy stay set for the player; `sustain`/`persistent` are `v11+` only.
   - **Status Effects** *(v9+; `Player.SupportsEffects`)*: `Effects` / `ActiveEffects` (`StatusEffect` list), `GetEffect(EffectType)` / `GetEffect(string)` (enum or game class name, `null` if the effect does not exist on the version), `HasEffect(type)`, `EnableEffect(type, duration = 0, addDuration = false)`, `SetEffect(type, intensity, duration, addDuration)`, `DisableEffect(type)`, `DisableAllEffects()`. `StatusEffect`: `Name`, `Type`, `IsEnabled`, `Intensity` (get/set), `MaxIntensity`, `TimeLeft` (get/set, 0 = no limit), `SetDuration(seconds, add)`, `Disable()`. Each version has its own effects (listed per member of `EffectType`); `v9` has only `Scp207`, `Invisible` (SCP-268), `Corroding`, `Sinkhole`, on/off without durations.
   - **Stamina** *(v10+; v5–v9 have no stamina, `Player.SupportsStamina` = `false`)*: `Stamina` (get/set, percent 0–100). SCPs do not use stamina. Unlimited sprint: the game's `Invigorated` effect (`EnableEffect(EffectType.Invigorated)`).
   - **Dummies** *(v13 for now; `Dummy.IsSupported`)*: `Dummy.Spawn(nickname, role = Tutorial)` creates a server-controlled fake player (no client behind it), `Dummy.List`, `Dummy.Get(...)`, `dummy.Player` (control it through the normal `Player` API: role, position, items, health, effects, ...), `dummy.Destroy()`, `Dummy.DestroyAll()`, `Player.IsDummy` / `Player.Dummy`. Dummies are left out of the role assignment at round start and of respawn waves, but alive dummies in a team count for the round end. RA kick/ban removes them.
   - **Transform & Teleportation**: `Position` (`PositionX`/`Y`/`Z`), `Rotation`, `Scale` (`ScaleX`/`Y`/`Z`, synced to clients on `v9+` Mirror), `Room` (`Room`), `Zone` (`ZoneType`), `Teleport(Vector3)`, `Teleport(float, float, float)`, `Teleport(Player)`, `Teleport(Door)`, `Teleport(Room)`, `Teleport(RelativePosition)`, `TeleportTo(Room)`, `TeleportTo(RelativePosition)`, `TeleportTo(Door)`, `TeleportTo(Player)`, `TeleportTo(float, float, float)`, `SetRotation(...)`, `SetScale(...)`.
-  - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(int, string)`, `BadgeText`, `BadgeColor`.
+  - **Flags & Moderation**: `IsGodModeEnabled`, `IsBypassModeEnabled`, `IsNoclipEnabled`, `IsMuted`, `IsIntercomMuted`, `Kick(string)`, `Ban(string, TimeSpan, Player issuer = null)`, `Ban(string, int)` (duration in the version's unit: minutes up to v9, seconds from v10), `Disconnect(string)`, `BadgeText`, `BadgeColor`.
+  - **Remote Admin group** *(v6+)*: `Group` (get/set `UserGroup`, applied right away), `RemoteAdminGroup` (group name), `PermissionGroup` (LegacyLab permission group). See `RemoteAdminGroups`.
   - **Inventory**: `Items`, `CurrentItem`, `IsInventoryFull`, `HasItem(ItemType)`, `CountItem(ItemType)`, `AddItem(ItemType)`, `RemoveItem(Item)`, `ClearInventory()`.
   - **Networking & Per-Observer Desync**: `HideFrom(Player)`, `ShowTo(Player)`, `HideFromAll()`, `ShowToAll()`, `IsHiddenFrom(Player)`, `IsHiddenFromAll`, `IsHiddenFromAny`, `ChangeAppearance(RoleType, Player/IEnumerable<Player>)`, `SendFakeNickname(string, Player/IEnumerable<Player>)`, `SendFakeCustomInfo(string, Player)`, `SendFakeBadge(string, string, Player/IEnumerable<Player>)`, `SendFakeScale(Vector3/float, Player/IEnumerable<Player>)`, `SendFakePosition(Vector3/float, Player)`, `Resync(Player/IEnumerable<Player>)`, `ResyncToAll()`.
   - **Communication**: `Broadcast(string, ushort, bool)`, `ShowHint(string, float)`, `Hud` (see [HUD](#hud-hint-framework)), `ClearBroadcasts()`, `SendConsoleMessage(string, string)`.
 - **`Server`**:
-  - `Name`, `Port`, `IpAddress`, `PlayerCount`, `MaxPlayers`, `Tps`.
-  - `Broadcast(string, ushort, bool)`, `ClearBroadcasts()`, `BanPlayer(Player, string, long)`, `BanIp(string, long)`, `RegisterRaCommand(string, Action<RaContext>)`, `UnregisterRaCommand(string)`.
+  - `Players`, `PlayerCount`.
+  - `Broadcast(string, ushort, bool)`, `ClearBroadcasts()`, `ShowHint(string, float)`, `SendConsoleMessage(string, string)`.
+  - `BanPlayer(Player, string reason, long seconds, Player issuer = null)`, `BanUserId(string, long seconds, string reason, string issuer)`, `BanIp(string, long seconds, string reason, string issuer)` (shortcuts to `Bans`).
+  - `RegisterRaCommand(string, Action<RaContext>, description, usage, aliases, permission)`, `UnregisterRaCommand(string)` (same as `Hooks.Register` / `Hooks.Unregister`).
+- **`Bans`** *(all versions, over the game's own ban files)*:
+  - `Ban(Player, TimeSpan, reason, issuer)` (online, through the game's ban flow), `BanUserId(userId, TimeSpan, reason, issuer, nickname)`, `BanIp(ip, TimeSpan, reason, issuer, nickname)` (no player needed; online matches are disconnected).
+  - `UnbanUserId(userId)`, `UnbanIp(ip)`, `IsBanned(userId)`, `IsIpBanned(ip)`, `IsBanned(Player)`, `GetBan(id, BanKind)`, `GetBans(BanKind)`, `GetAllBans()`.
+  - `BanEntry`: `Kind`, `Id`, `Nickname`, `Reason`, `Issuer`, `IssuedAt`, `ExpiresAt`, `Duration`, `Remaining`, `IsExpired`.
+  - User ids are accepted with or without `@steam`; v5–v8 store bare SteamID64s and v9+ `...@steam`. `ToNativeDuration`/`FromNativeDuration` convert to the game's own unit.
+- **`RemoteAdminGroups`** *(v6+; `IsSupported`)*:
+  - `Create(name, badgeText, badgeColor, permissions, cover, hiddenByDefault, kickPower, requiredKickPower)` builds a group from your own rank, `SetGroup(Player, UserGroup/string, byAdmin)`, `GetGroup(Player)`, `ResetGroup(Player)` (back to the config), `Get(name)`, `GetName(group)`, `Register(name, group)`, `GetPermissionValue(names)`, `FullPermissions`.
+- **`ReservedSlots`** *(v7+; `IsSupported`)*: `Grant(id)`, `Revoke(id)`, `GetGranted()`, `Has(id)`, `Reload()`, `Capacity` (extra places; settable on v9+). v7–v8 reserve by IP address, v9+ by user id. A slot only opens the extra places from `reserved_slots`, which defaults to the number of file entries (0 with an empty file), so raise `Capacity` or the config when granting at runtime.
 - **`Round`**:
   - `IsStarted`, `IsEnded`, `IsLobby`, `RoundLock`, `LobbyLock`, `Duration`, `LobbyTimeRemaining`, `RoundNumber`, `Kills`, `EscapedClassD`, `EscapedScientists`, `SurvivingSCPs`, `Zombies`.
   - `Start()`, `Restart()`, `End()`.
 - **`Respawn`**:
   - `TimeUntilRespawn` (get/set), `NextKnownTeam` (get/set `Team`), `IsSpawning`.
+  - Tickets *(v10–v11, `SupportsTickets`)*: `GetTickets(Team)`, `GrantTickets(Team, int, overrideLocks)`, `SetTickets(Team, int)`.
+  - Tokens *(v12–v13, `SupportsTokens`)*: `GetTokens(Team)`, `GrantTokens(Team, float)`, `RemoveTokens(Team, float)`, `ResetTokens()`, `GetDominance(Team)`, `ForceDominance(Team, float)`, `DominatingTeam`. Tickets and tokens are different mechanics; neither is emulated on the other versions.
   - `SpawnMtf()`, `SpawnChaos()`, `Spawn(Team)`.
 - **`Cassie`**:
   - `IsSpeaking`, `Message(string words, bool makeHold = false, bool makeNoise = true, bool isSubtitles = false)`, `GlitchyMessage(string words, float glitchChance, float jamChance)`, `Clear()`, `CalculateDuration(string words, bool rawNumber = false, float speed = 1f)`.
 - **`Warhead`**:
   - `IsLeverArm` (lever status), `IsInProgress`, `IsDetonated`, `IsLocked`, `IsKeycardEntered` (button unlocked), `DetonationTimer`.
-  - `Start()`, `Stop()`, `Detonate()`, `Shake()`.
+  - `Start()`, `Stop()`, `Detonate()`.
 - **`Decontamination`**:
   - `IsDecontaminating`, `IsEnabled`, `ElapsedTime`, `CurrentPhase`.
   - `Disable()`, `Enable()`, `ForceDecontamination()`.
@@ -328,7 +347,7 @@ Scp914Events.UpgradingPickup += OnScp914UpgradingPickup;
   - `Speaker`, `IsSpeaking`, `RemainingCooldown`, `SpeechRemainingTime`, `CustomText`.
   - `Reset()`.
 - **`Scp914`**:
-  - `KnobStatus` (`Scp914KnobSetting`: `Rough`, `Coarse`, `OneToOne`, `Fine`, `VeryFine`), `ConfigMode` (`Scp914Mode`: `Dropped`, `Inventory`, `DroppedAndInventory`, `DroppedAndPlayerTeleport`, `Held`, `DroppedAndHeld`), `IsWorking`, `IsLocked`, `RemainingCooldown`, `IntakePosition`, `OutputPosition`, `OutputOffset`, `IntakeChamberSize`, `Room`, `Doors`, `GameObject`.
+  - `KnobStatus` (`Scp914KnobSetting`: `Rough`, `Coarse`, `OneToOne`, `Fine`, `VeryFine`), `ConfigMode` (`Scp914Mode`: `Dropped`, `Inventory`, `DroppedAndInventory`, `DroppedAndPlayerTeleport`, `Held`, `DroppedAndHeld`), `IsWorking`, `IsLocked`, `IntakePosition`, `OutputPosition`, `MoveVector`, `IntakeChamberSize`, `GameObject`.
   - `Activate()` / `Start()`, `ChangeKnobStatus()`, `OpenDoors()`, `CloseDoors()`, `UpgradeNow()`, `GetPlayersInIntake()`, `GetPlayersInOutput()`, `GetPickupsInIntake()`, `GetPickupsInOutput()`, `TeleportToIntake(Player)`, `TeleportToOutput(Player)`, `GetOutputItemType(ItemType, Scp914KnobSetting)`.
 - **`Door`**:
   - `Door.List`, `Door.Get(...)`, `Name`, `IsOpen`, `IsLocked`, `IsDestroyed`, `Position`, `Rotation`, `NetworkIdentity`.
@@ -384,16 +403,16 @@ Because underlying game enums change numeric values or do not exist across all v
 Full reference with properties, supported versions and caveats: **[docs/Events.md](docs/Events.md)**.
 An exception in one handler is logged with the plugin's name and does not stop other handlers or the game.
 
-Events not available on every version: `PlayerSpawning` (v6+), `PlayerMuting`/`PlayerUnmuting` (v7+),
+Events not available on every version: `PlayerSpawning` (v6+), `PlayerGroupChanging`/`PlayerGroupChanged` (v6+), `PlayerMuting`/`PlayerUnmuting` (v7+), `PlayerCheckingReservedSlot` (v7+), `PlayerReporting` (v8+), `PlayerPreAuthenticating` (v9+),
 `PlayerConsoleCommandExecuting`, `InteractingGenerator` and `GeneratorActivated` (v8+), `PlayerCancelledUsingItem` (v9+), `PlayerUsingCoin`/`PlayerUsedCoin` (v11+), `PlayerCancelledThrowingItem` and
 `PlayerChangedSpectatedPlayer` and `PlayerFlashed` (v11+), `TriggeringTesla` (not v6).
 What cancelling `ExplodingGrenade` stops differs per version (see the reference).
 
 | Category | Events |
 | :--- | :--- |
-| **`ServerEvents`** | `WaitingForPlayers`, `RemoteAdminCommandExecuting` *(cancellable, custom reply)*, `ConsoleCommandExecuting` *(cancellable, custom reply)* |
+| **`ServerEvents`** | `WaitingForPlayers`, `RemoteAdminCommandExecuting` *(cancellable, custom reply)*, `ConsoleCommandExecuting` *(cancellable, custom reply)*, `BanIssuing` *(cancellable, modifiable `Reason`/`ExpiresAt`; every ban record incl. offline bans)*, `BanIssued`, `BanRevoking` *(cancellable)*, `BanRevoked` |
 | **`RoundEvents`** | `WaitingForPlayers`, `Starting`, `Started`, `Ending` *(cancellable)*, `Ended`, `Restarting`, `RespawningTeam` *(cancellable, modifiable `Team`)* |
-| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerSpawning` *(modifiable `Position`)*, `PlayerChangedSpectatedPlayer`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerHandcuffing` *(cancellable)*, `PlayerUncuffing` *(cancellable unless automatic)*, `PlayerSpawningRagdoll` *(cancellable)*, `PlayerFlashed` *(cancellable per player)*, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerConsoleCommandExecuting` *(cancellable, custom reply)*, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem`, `PlayerUsingCoin` *(cancellable, modifiable `IsTails`)*, `PlayerUsedCoin`, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem`, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `InteractingLocker` *(cancellable)*, `InteractingGenerator` *(cancellable)*, `EnteringPocketDimension` *(cancellable)*, `EscapingPocketDimension` *(cancellable, v6+)*, `FailingEscapePocketDimension` *(cancellable, v6+)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
+| **`PlayerEvents`** | `PlayerJoined`, `PlayerLeft`, `PlayerHurting` *(cancellable, modifiable `Amount`)*, `PlayerHurt`, `PlayerDying` *(cancellable)*, `PlayerDied`, `PlayerChangingRole` *(cancellable, modifiable `NewRole`)*, `PlayerChangedRole`, `PlayerSpawning` *(modifiable `Position`)*, `PlayerChangedSpectatedPlayer`, `PlayerEscaping` *(cancellable, modifiable `NewRole`)*, `PlayerEscaped`, `PlayerHandcuffing` *(cancellable)*, `PlayerUncuffing` *(cancellable unless automatic)*, `PlayerSpawningRagdoll` *(cancellable)*, `PlayerFlashed` *(cancellable per player)*, `PlayerPreAuthenticating` *(rejectable with a custom reason)*, `PlayerBanning` *(cancellable)*, `PlayerBanned`, `PlayerKicking` *(cancellable, modifiable `Reason`)*, `PlayerKicked`, `PlayerGroupChanging` *(cancellable, modifiable `NewGroup`)*, `PlayerGroupChanged`, `PlayerCheckingReservedSlot` *(modifiable `HasReservedSlot`)*, `PlayerReporting` *(cancellable, modifiable `Reason`)*, `PlayerMuting` *(cancellable)*, `PlayerMuted`, `PlayerUnmuting` *(cancellable)*, `PlayerUnmuted`, `PlayerConsoleCommandExecuting` *(cancellable, custom reply)*, `PlayerDroppingItem` *(cancellable)*, `PlayerPickingUpItem` *(cancellable)*, `PlayerChangingItem` *(cancellable)*, `PlayerShooting` *(cancellable, includes packet telemetry: `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, `ClaimedPositionDesync`)*, `PlayerReloadingWeapon` *(cancellable)*, `PlayerUsingItem` *(cancellable)*, `PlayerUsedItem`, `PlayerCancelledUsingItem`, `PlayerUsingCoin` *(cancellable, modifiable `IsTails`)*, `PlayerUsedCoin`, `PlayerThrowingItem` *(cancellable)*, `PlayerThrownItem`, `PlayerCancelledThrowingItem`, `InteractingDoor` *(cancellable)*, `InteractedDoor`, `InteractingElevator` *(cancellable)*, `InteractedElevator`, `TriggeringTesla` *(cancellable)*, `InteractingLocker` *(cancellable)*, `InteractingGenerator` *(cancellable)*, `EnteringPocketDimension` *(cancellable)*, `EscapingPocketDimension` *(cancellable, v6+)*, `FailingEscapePocketDimension` *(cancellable, v6+)*, `TransmittingPosition` *(zero-alloc Server→Client position/visibility hook)*, `SyncingPosition` *(zero-alloc Client→Server movement, speed & rotation telemetry hook, cancellable)* |
 | **`WarheadEvents`** | `Starting` *(cancellable)*, `Started`, `Stopping` *(cancellable)*, `Stopped`, `Detonating` *(cancellable)*, `Detonated`, `ChangingLever` *(cancellable)*, `ChangingButton` *(cancellable)* |
 | **`DecontaminationEvents`** | `Announcing` *(cancellable)*, `Decontaminating` *(cancellable)*, `Decontaminated` |
 | **`IntercomEvents`** | `Speaking` *(cancellable)*, `SpeechEnded` |
@@ -488,7 +507,8 @@ groups:
     permissions: ['*']
 ```
 
-- **Group resolution:** `members` → the player's Remote Admin group from `config_remoteadmin` (v6+, when a group with the same name exists) → `remote_admin_group` for players with RA access → `default_group`.
+- **Group resolution:** a registered `IPermissionProvider` naming a group → `members` → the player's Remote Admin group (v6+: the `config_remoteadmin` key, or the name given to `RemoteAdminGroups.Create`, when a group with the same name exists) → `remote_admin_group` for players with RA access → `default_group`.
+- **Extra sources:** `Permissions.RegisterProvider(provider)` adds a source next to the file (e.g. ranks from a database). `IPermissionProvider.HasPermission(player, node)` returns `true`/`false` to decide or `null` to defer; `GetGroupName(player)` returns a `permissions.yml` group or `null`. Providers are asked newest first, survive `PERMS reload`, and are removed with `UnregisterProvider`.
 - **Nodes:** `myplugin.kick`; `myplugin.*` matches the node and everything below it; `*` matches all; a leading `-` denies. Inherited entries come first and the last matching entry wins. The server console has every permission.
 - **API:** `player.HasPermission("myplugin.kick")`, `player.PermissionGroup`, `player.RemoteAdminGroup`, `player.HasRemoteAdminAccess`, `Permissions.Has(player, node)`, `Permissions.Reload()`.
 - **Commands:** pass `permission:` to `Hooks.Register(...)` and senders without it are refused before your handler runs. `PERMS <reload|groups|group [id]|check <id> <node>>` manages the file (requires `legacylab.permissions`).

@@ -16,6 +16,7 @@ namespace LegacyLab.API.Features;
 /// <remarks>
 /// <para>Every player belongs to exactly one group, resolved in this order:</para>
 /// <list type="number">
+/// <item>A registered <see cref="IPermissionProvider"/> (<see cref="Permissions.RegisterProvider"/>) that names a group.</item>
 /// <item><c>members</c>: an explicit assignment by user id.</item>
 /// <item>The player's Remote Admin group (<see cref="Player.RemoteAdminGroup"/>, v6+), if a group with the same name is defined.</item>
 /// <item><c>remote_admin_group</c>, for players logged in to Remote Admin.</item>
@@ -25,6 +26,11 @@ namespace LegacyLab.API.Features;
 /// Permissions are dot-separated nodes such as <c>myplugin.kick</c>. <c>myplugin.*</c> matches <c>myplugin</c> and
 /// everything below it, <c>*</c> matches everything, and a leading <c>-</c> denies. Inherited entries are evaluated
 /// first, then the group's own; the last matching entry wins. The server console has every permission.
+/// </para>
+/// <para>
+/// Plugins can add their own source next to the file with <see cref="RegisterProvider"/>: a provider may decide a
+/// permission directly or pick the player's group. Providers are asked newest first; the first answer wins and
+/// <c>permissions.yml</c> decides when none answers. Providers survive <c>PERMS reload</c>.
 /// </para>
 /// </remarks>
 public static class Permissions
@@ -70,6 +76,8 @@ public static class Permissions
     private static readonly Dictionary<string, PermissionGroup> Groups = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> Members = new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly List<IPermissionProvider> Providers = new();
+
     private static string _defaultGroup = "default";
     private static string _remoteAdminGroup;
 
@@ -97,8 +105,62 @@ public static class Permissions
         if (string.IsNullOrEmpty(permission))
             return true;
 
+        foreach (IPermissionProvider provider in GetProviders())
+        {
+            bool? decision;
+            try
+            {
+                decision = provider.HasPermission(player, permission);
+            }
+            catch (Exception e)
+            {
+                ConsoleLogger.Error($"[Permissions] Provider {provider.GetType().FullName} failed to check '{permission}': {e}");
+                continue;
+            }
+
+            if (decision.HasValue)
+                return decision.Value;
+        }
+
         PermissionGroup group = GetGroup(player);
         return group != null && group.Has(permission);
+    }
+
+    /// <summary>
+    /// Adds a permission source next to <c>permissions.yml</c>. Providers are asked newest first.
+    /// </summary>
+    /// <param name="provider">The provider.</param>
+    public static void RegisterProvider(IPermissionProvider provider)
+    {
+        if (provider == null)
+            return;
+
+        lock (Providers)
+        {
+            Providers.Remove(provider);
+            Providers.Insert(0, provider);
+        }
+    }
+
+    /// <summary>
+    /// Removes a provider added with <see cref="RegisterProvider"/>.
+    /// </summary>
+    /// <param name="provider">The provider.</param>
+    /// <returns><see langword="true"/> if it was registered.</returns>
+    public static bool UnregisterProvider(IPermissionProvider provider)
+    {
+        lock (Providers)
+            return provider != null && Providers.Remove(provider);
+    }
+
+    /// <summary>
+    /// Gets the registered providers, newest first.
+    /// </summary>
+    /// <returns>A copy of the provider list.</returns>
+    public static List<IPermissionProvider> GetProviders()
+    {
+        lock (Providers)
+            return new List<IPermissionProvider>(Providers);
     }
 
     /// <summary>
@@ -121,6 +183,23 @@ public static class Permissions
     {
         if (player == null)
             return null;
+
+        foreach (IPermissionProvider provider in GetProviders())
+        {
+            string provided;
+            try
+            {
+                provided = provider.GetGroupName(player);
+            }
+            catch (Exception e)
+            {
+                ConsoleLogger.Error($"[Permissions] Provider {provider.GetType().FullName} failed to resolve a group: {e}");
+                continue;
+            }
+
+            if (provided != null && Groups.ContainsKey(provided))
+                return provided;
+        }
 
         if (Members.TryGetValue(NormalizeUserId(player.UserId), out string member) && Groups.ContainsKey(member))
             return member;
@@ -295,6 +374,30 @@ public static class Permissions
                 return;
         }
     }
+}
+
+/// <summary>
+/// A permission source a plugin adds next to <c>permissions.yml</c> (see <see cref="Permissions.RegisterProvider"/>),
+/// e.g. ranks kept in a database.
+/// </summary>
+public interface IPermissionProvider
+{
+    /// <summary>
+    /// Decides a permission directly.
+    /// </summary>
+    /// <param name="player">The player (never the server console).</param>
+    /// <param name="permission">The permission node.</param>
+    /// <returns><see langword="true"/> to grant, <see langword="false"/> to deny, <see langword="null"/> to leave it to
+    /// the next provider and then to the player's group.</returns>
+    bool? HasPermission(Player player, string permission);
+
+    /// <summary>
+    /// Picks the player's <c>permissions.yml</c> group.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>A group name defined in <c>permissions.yml</c>, or <see langword="null"/> to leave it to the next
+    /// provider and then to the file. Unknown names are ignored.</returns>
+    string GetGroupName(Player player);
 }
 
 /// <summary>

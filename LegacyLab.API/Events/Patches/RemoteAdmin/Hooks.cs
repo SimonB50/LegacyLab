@@ -129,7 +129,20 @@ public static class Hooks
 
             foreach (var target in ctx.Targets.ToList())
             {
-                var ev = new PlayerBanningEventArgs(target, duration, ctx.Reason);
+                if (duration <= 0)
+                {
+                    var kick = new PlayerKickingEventArgs(target, ctx.Reason, ctx.Sender, ctx.Sender?.LogName);
+                    PlayerEvents.OnPlayerKicking(kick);
+
+                    if (!kick.IsAllowed)
+                    {
+                        ctx.Deny(target, "Action cancelled by plugin.");
+                    }
+
+                    continue;
+                }
+
+                var ev = new PlayerBanningEventArgs(target, duration, ctx.Reason, ctx.Sender, ctx.Sender?.LogName);
                 PlayerEvents.OnPlayerBanning(ev);
 
                 if (!ev.IsAllowed)
@@ -286,6 +299,26 @@ public static class Hooks
 #if SERVER_GE_11
         RegisterCommandMetadata(program, description, usage, aliases);
 #endif
+    }
+
+    /// <summary>
+    /// Removes a command or hook registered with <see cref="Register"/>, together with the aliases that point to the
+    /// same handler. A built-in command it was hooked onto works as before.
+    /// </summary>
+    /// <param name="program">The command name.</param>
+    /// <returns><see langword="true"/> if it was registered.</returns>
+    public static bool Unregister(string program)
+    {
+        if (string.IsNullOrEmpty(program) || !Handlers.TryGetValue(program, out Action<RaContext> handler))
+            return false;
+
+        foreach (string name in Handlers.Where(entry => entry.Value == handler).Select(entry => entry.Key).ToList())
+            Handlers.Remove(name);
+
+#if SERVER_GE_11
+        UnregisterCommandMetadata(program);
+#endif
+        return true;
     }
 
 #if SERVER_GE_11

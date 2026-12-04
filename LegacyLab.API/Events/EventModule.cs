@@ -11,6 +11,16 @@ namespace LegacyLab.API.Events;
 public abstract partial class EventModule
 {
     /// <summary>
+    /// Gets a value indicating whether <see cref="EventManager"/> may warn that this module handles an event the running
+    /// game version never raises. Override it with <see langword="false"/> in modules meant to run on many versions.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Features.VersionSupport.EventWarningsEnabled"/> turns the warning off for every module of every
+    /// plugin.
+    /// </remarks>
+    protected internal virtual bool WarnUnsupportedEvents => true;
+
+    /// <summary>
     /// Called right after the module's event handlers have been bound by <see cref="EventManager"/>.
     /// </summary>
     /// <remarks>

@@ -17,47 +17,17 @@ public static partial class Map
     /// <summary>
     /// Gets whether rooms can be turned on/off individually (v10+).
     /// </summary>
-    public static bool SupportsRoomLights
-    {
-        get
-        {
-#if SERVER_GE_10
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsRoomLights => VersionSupport.IsSupported(GameFeature.RoomLights);
 
     /// <summary>
     /// Gets whether the light intensity can be changed (v10-v12).
     /// </summary>
-    public static bool SupportsLightIntensity
-    {
-        get
-        {
-#if SERVER_GE_10 && SERVER_LE_12
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsLightIntensity => VersionSupport.IsSupported(GameFeature.LightIntensity);
 
     /// <summary>
     /// Gets whether the light color can be changed (v11+).
     /// </summary>
-    public static bool SupportsLightColor
-    {
-        get
-        {
-#if SERVER_GE_11
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool SupportsLightColor => VersionSupport.IsSupported(GameFeature.LightColor);
 
     /// <summary>
     /// Turns the lights off for the given time.
@@ -71,7 +41,7 @@ public static partial class Map
     {
 #if SERVER_IS_8
         if (zone != ZoneType.Unknown && zone != ZoneType.HeavyContainment)
-            return VersionSupport.Unsupported("Map.Blackout outside Heavy Containment", "v9+ (facility) / v10+ (any zone)");
+            return VersionSupport.Report(GameFeature.ZoneBlackout, "Map.Blackout outside Heavy Containment");
 
         if (Generator079.mainGenerator == null || seconds <= 0f)
             return false;
@@ -89,7 +59,7 @@ public static partial class Map
         return true;
 #elif SERVER_IS_9
         if (zone != ZoneType.Unknown && zone != ZoneType.HeavyContainment)
-            return VersionSupport.Unsupported("Map.Blackout of a single zone other than Heavy Containment", "v10+");
+            return VersionSupport.Report(GameFeature.ZoneBlackout, "Map.Blackout of a single zone other than Heavy Containment");
 
         if (Generator079.mainGenerator == null)
             return false;
@@ -102,7 +72,7 @@ public static partial class Map
 
         return true;
 #else
-        return VersionSupport.Unsupported("Map.Blackout", "v8+");
+        return VersionSupport.Report(GameFeature.Blackout, "Map.Blackout");
 #endif
     }
 
@@ -118,7 +88,7 @@ public static partial class Map
 
         return true;
 #else
-        return VersionSupport.Unsupported("Map.SetLightsEnabled", "v10+");
+        return VersionSupport.Report(GameFeature.RoomLights, "Map.SetLightsEnabled");
 #endif
     }
 
@@ -129,7 +99,7 @@ public static partial class Map
     public static bool SetLightIntensity(float multiplier, ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightIntensity)
-            return VersionSupport.Unsupported("Map.SetLightIntensity", "v10-v12");
+            return VersionSupport.Report(GameFeature.LightIntensity, "Map.SetLightIntensity");
 
         foreach (Room room in RoomsIn(zone))
             room.SetLightIntensity(multiplier);
@@ -144,7 +114,7 @@ public static partial class Map
     public static bool SetLightColor(float r, float g, float b, ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightColor)
-            return VersionSupport.Unsupported("Map.SetLightColor", "v11+");
+            return VersionSupport.Report(GameFeature.LightColor, "Map.SetLightColor");
 
         foreach (Room room in RoomsIn(zone))
             room.SetLightColor(r, g, b);
@@ -168,7 +138,7 @@ public static partial class Map
     public static bool ResetLightColor(ZoneType zone = ZoneType.Unknown)
     {
         if (!SupportsLightColor)
-            return VersionSupport.Unsupported("Map.ResetLightColor", "v11+");
+            return VersionSupport.Report(GameFeature.LightColor, "Map.ResetLightColor");
 
         foreach (Room room in RoomsIn(zone))
             room.ResetLightColor();

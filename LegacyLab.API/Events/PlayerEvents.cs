@@ -1,6 +1,7 @@
 using System;
 
 using LegacyLab.API.Events.EventArgs.Player;
+using LegacyLab.API.Features;
 
 namespace LegacyLab.API.Events;
 
@@ -13,6 +14,27 @@ public class PlayerEvents
     public static event Action<PlayerBanningEventArgs> PlayerBanning;
 
     public static event Action<PlayerBannedEventArgs> PlayerBanned;
+
+    public static event Action<PlayerKickingEventArgs> PlayerKicking;
+
+    public static event Action<PlayerKickedEventArgs> PlayerKicked;
+
+    [SupportedVersions(9)]
+    public static event Action<PlayerPreAuthenticatingEventArgs> PlayerPreAuthenticating;
+
+    [SupportedVersions(7)]
+    public static event Action<PlayerCheckingReservedSlotEventArgs> PlayerCheckingReservedSlot;
+
+    [SupportedVersions(8)]
+    public static event Action<PlayerReportingEventArgs> PlayerReporting;
+
+#if !SERVER_IS_5
+    [SupportedVersions(6)]
+    public static event Action<PlayerGroupChangingEventArgs> PlayerGroupChanging;
+
+    [SupportedVersions(6)]
+    public static event Action<PlayerGroupChangedEventArgs> PlayerGroupChanged;
+#endif
 
     public static event Action<PlayerDroppingItemEventArgs> PlayerDroppingItem;
 
@@ -28,16 +50,20 @@ public class PlayerEvents
 
     public static event Action<PlayerUsedItemEventArgs> PlayerUsedItem;
 
+    [SupportedVersions(9)]
     public static event Action<PlayerCancelledUsingItemEventArgs> PlayerCancelledUsingItem;
 
+    [SupportedVersions(11)]
     public static event Action<PlayerUsingCoinEventArgs> PlayerUsingCoin;
 
+    [SupportedVersions(11)]
     public static event Action<PlayerUsedCoinEventArgs> PlayerUsedCoin;
 
     public static event Action<PlayerThrowingItemEventArgs> PlayerThrowingItem;
 
     public static event Action<PlayerThrownItemEventArgs> PlayerThrownItem;
 
+    [SupportedVersions(11)]
     public static event Action<PlayerCancelledThrowingItemEventArgs> PlayerCancelledThrowingItem;
 
     public static event Action<PlayerMutingEventArgs> PlayerMuting;
@@ -72,16 +98,21 @@ public class PlayerEvents
 
     public static event Action<InteractedElevatorEventArgs> InteractedElevator;
 
+    [SupportedVersions(5, Except = new[] { 6 })]
+
     public static event Action<TriggeringTeslaEventArgs> TriggeringTesla;
 
     public static event Action<TransmittingPositionEventArgs> TransmittingPosition;
 
     public static event Action<SyncingPositionEventArgs> SyncingPosition;
 
+    [SupportedVersions(8)]
     public static event Action<PlayerConsoleCommandExecutingEventArgs> PlayerConsoleCommandExecuting;
 
+    [SupportedVersions(6)]
     public static event Action<PlayerSpawningEventArgs> PlayerSpawning;
 
+    [SupportedVersions(11)]
     public static event Action<PlayerChangedSpectatedPlayerEventArgs> PlayerChangedSpectatedPlayer;
 
     public static event Action<PlayerHandcuffingEventArgs> PlayerHandcuffing;
@@ -90,16 +121,20 @@ public class PlayerEvents
 
     public static event Action<PlayerSpawningRagdollEventArgs> PlayerSpawningRagdoll;
 
+    [SupportedVersions(11)]
     public static event Action<PlayerFlashedEventArgs> PlayerFlashed;
 
     public static event Action<PlayerInteractingLockerEventArgs> InteractingLocker;
 
+    [SupportedVersions(8)]
     public static event Action<PlayerInteractingGeneratorEventArgs> InteractingGenerator;
 
     public static event Action<PlayerEnteringPocketDimensionEventArgs> EnteringPocketDimension;
 
+    [SupportedVersions(6)]
     public static event Action<PlayerEscapingPocketDimensionEventArgs> EscapingPocketDimension;
 
+    [SupportedVersions(6)]
     public static event Action<PlayerFailingEscapePocketDimensionEventArgs> FailingEscapePocketDimension;
 
     internal static bool HasTransmittingPositionSubscribers => TransmittingPosition != null;
@@ -113,6 +148,24 @@ public class PlayerEvents
     public static void OnPlayerBanning(PlayerBanningEventArgs ev) => PlayerBanning.InvokeSafely(ev);
 
     public static void OnPlayerBanned(PlayerBannedEventArgs ev) => PlayerBanned.InvokeSafely(ev);
+
+    public static void OnPlayerKicking(PlayerKickingEventArgs ev) => PlayerKicking.InvokeSafely(ev);
+
+    public static void OnPlayerKicked(PlayerKickedEventArgs ev) => PlayerKicked.InvokeSafely(ev);
+
+    public static void OnPlayerPreAuthenticating(PlayerPreAuthenticatingEventArgs ev) => PlayerPreAuthenticating.InvokeSafely(ev);
+
+    internal static bool HasPreAuthenticatingSubscribers => PlayerPreAuthenticating != null;
+
+    public static void OnPlayerCheckingReservedSlot(PlayerCheckingReservedSlotEventArgs ev) => PlayerCheckingReservedSlot.InvokeSafely(ev);
+
+    public static void OnPlayerReporting(PlayerReportingEventArgs ev) => PlayerReporting.InvokeSafely(ev);
+
+#if !SERVER_IS_5
+    public static void OnPlayerGroupChanging(PlayerGroupChangingEventArgs ev) => PlayerGroupChanging.InvokeSafely(ev);
+
+    public static void OnPlayerGroupChanged(PlayerGroupChangedEventArgs ev) => PlayerGroupChanged.InvokeSafely(ev);
+#endif
 
     public static void OnPlayerDroppingItem(PlayerDroppingItemEventArgs ev) => PlayerDroppingItem.InvokeSafely(ev);
 

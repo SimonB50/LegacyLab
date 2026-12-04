@@ -7,6 +7,8 @@ using UnityEngine;
 using Mirror;
 #endif
 
+using LegacyLab.API.Enums;
+
 namespace LegacyLab.API.Features.Wrappers;
 
 /// <summary>
@@ -40,17 +42,7 @@ public class Dummy
     /// <summary>
     /// Gets whether the running game version supports dummies.
     /// </summary>
-    public static bool IsSupported
-    {
-        get
-        {
-#if SERVER_GE_13
-            return true;
-#else
-            return false;
-#endif
-        }
-    }
+    public static bool IsSupported => VersionSupport.IsSupported(GameFeature.Dummies);
 
     /// <summary>
     /// Gets all dummies that exist.
@@ -140,7 +132,7 @@ public class Dummy
 
         return dummy;
 #else
-        VersionSupport.Unsupported("Dummy", "v13 (other versions are planned)");
+        VersionSupport.Report(GameFeature.Dummies, "Dummy");
         return null;
 #endif
     }
