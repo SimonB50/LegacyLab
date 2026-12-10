@@ -23,6 +23,22 @@ namespace LegacyLab.API.Events.Patches.Player;
 [HarmonyPatch(typeof(CustomLiteNetLib4MirrorTransport), nameof(CustomLiteNetLib4MirrorTransport.ProcessConnectionRequest))]
 public static class PreAuthenticatingPatch
 {
+#if SERVER_GE_14
+    // v14's NetDataWriter.Put also has Span overloads; System.Span lives in Unity's mscorlib, which net48 code cannot
+    // reference, so the overloads are bound once here instead of letting the compiler pick one.
+    private static readonly Action<NetDataWriter, byte> PutByte = AccessTools.MethodDelegate<Action<NetDataWriter, byte>>(AccessTools.Method(typeof(NetDataWriter), "Put", new[] { typeof(byte) }));
+
+    private static readonly Action<NetDataWriter, long> PutLong = AccessTools.MethodDelegate<Action<NetDataWriter, long>>(AccessTools.Method(typeof(NetDataWriter), "Put", new[] { typeof(long) }));
+
+    private static readonly Action<NetDataWriter, string> PutString = AccessTools.MethodDelegate<Action<NetDataWriter, string>>(AccessTools.Method(typeof(NetDataWriter), "Put", new[] { typeof(string) }));
+#else
+    private static void PutByte(NetDataWriter writer, byte value) => writer.Put(value);
+
+    private static void PutLong(NetDataWriter writer, long value) => writer.Put(value);
+
+    private static void PutString(NetDataWriter writer, string value) => writer.Put(value);
+#endif
+
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
@@ -104,14 +120,14 @@ public static class PreAuthenticatingPatch
             if (ev.BanExpiresAt.HasValue)
             {
                 DateTime expires = ev.BanExpiresAt.Value;
-                writer.Put((byte)global::RejectionReason.Banned);
-                writer.Put(expires.Kind == DateTimeKind.Local ? expires.ToUniversalTime().Ticks : expires.Ticks);
-                writer.Put(ev.RejectionReason ?? string.Empty);
+                PutByte(writer, (byte)global::RejectionReason.Banned);
+                PutLong(writer, expires.Kind == DateTimeKind.Local ? expires.ToUniversalTime().Ticks : expires.Ticks);
+                PutString(writer, ev.RejectionReason ?? string.Empty);
             }
             else
             {
-                writer.Put((byte)global::RejectionReason.Custom);
-                writer.Put(ev.RejectionReason ?? string.Empty);
+                PutByte(writer, (byte)global::RejectionReason.Custom);
+                PutString(writer, ev.RejectionReason ?? string.Empty);
             }
 
             if (ev.IsForced)

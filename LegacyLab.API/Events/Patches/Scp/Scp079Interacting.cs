@@ -432,10 +432,17 @@ public static class Scp079InteractingTeslaPatch
         // Same lookup as the game: the tesla gate in the current camera's room.
         Vector3 camera = ability.CurrentCamSync.CurrentCamera.Position;
         global::TeslaGate tesla = null;
+#if SERVER_GE_14
+        foreach (global::TeslaGate gate in global::TeslaGate.AllGates)
+        {
+            if (gate != null && global::MapGeneration.RoomUtils.CompareCoords(camera, gate.transform.position))
+            {
+#else
         foreach (global::TeslaGate gate in global::TeslaGateController.Singleton.TeslaGates)
         {
             if (gate != null && global::MapGeneration.RoomIdUtils.IsTheSameRoom(camera, gate.transform.position))
             {
+#endif
                 tesla = gate;
                 break;
             }
@@ -464,6 +471,65 @@ public static class Scp079LockingDownPatch
     }
 }
 
+#if SERVER_GE_14
+[HarmonyPatch(typeof(global::PlayerRoles.PlayableScps.Scp079.Scp079ElevatorStateChanger), nameof(global::PlayerRoles.PlayableScps.Scp079.Scp079ElevatorStateChanger.ServerProcessCmd))]
+public static class Scp079InteractingElevatorPatch
+{
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = new(instructions);
+
+        int call = codes.FindIndex(code =>
+            code.opcode == OpCodes.Call
+            && code.operand is MethodInfo method
+            && method.Name == nameof(global::Interactables.Interobjects.ElevatorChamber.TryGetChamber)
+            && method.DeclaringType == typeof(global::Interactables.Interobjects.ElevatorChamber));
+
+        if (call < 0)
+        {
+            ConsoleLogger.Error("[HarmonyPatch] Failed to patch the Scp079InteractingElevator SCP event.");
+            return codes;
+        }
+
+        // ElevatorChamber.TryGetChamber(group, out chamber) -> TryGetChamber(group, out chamber, this)
+        codes[call] = new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Scp079InteractingElevatorPatch), nameof(TryGetChamber)));
+        codes.Insert(call, new CodeInstruction(OpCodes.Ldarg_0));
+        return codes;
+    }
+
+    /// <summary>
+    /// Runs the game's own checks first, so the event fires only when SCP-079 would really move the elevator;
+    /// returning <see langword="false"/> makes the game stop before taking the aux power.
+    /// </summary>
+    public static bool TryGetChamber(global::Interactables.Interobjects.ElevatorGroup group, out global::Interactables.Interobjects.ElevatorChamber chamber, global::PlayerRoles.PlayableScps.Scp079.Scp079ElevatorStateChanger ability)
+    {
+        if (!global::Interactables.Interobjects.ElevatorChamber.TryGetChamber(group, out chamber) || !chamber.IsReadyForUserInput)
+            return chamber != null;
+
+        List<global::Interactables.Interobjects.ElevatorDoor> doors = global::Interactables.Interobjects.ElevatorDoor.GetDoorsForGroup(group);
+        bool anyUnlocked = false;
+        bool inCurrentRoom = false;
+        global::MapGeneration.RoomIdentifier curRoom = ability.CurrentCamSync.CurrentCamera.Room;
+        foreach (global::Interactables.Interobjects.ElevatorDoor door in doors)
+        {
+            if (door.ActiveLocks == 0)
+                anyUnlocked = true;
+
+            foreach (global::MapGeneration.RoomIdentifier room in door.Rooms)
+            {
+                if (room == curRoom)
+                    inCurrentRoom = true;
+            }
+        }
+
+        if (!anyUnlocked || !inCurrentRoom)
+            return true;
+
+        return Scp079Events.RaiseInteractingElevator(PlayerWrapper.Get(ability.Owner), ElevatorWrapper.Get(chamber));
+    }
+}
+#else
 [HarmonyPatch(typeof(global::PlayerRoles.PlayableScps.Scp079.Scp079ElevatorStateChanger), nameof(global::PlayerRoles.PlayableScps.Scp079.Scp079ElevatorStateChanger.ServerProcessCmd))]
 public static class Scp079InteractingElevatorPatch
 {
@@ -502,5 +568,6 @@ public static class Scp079InteractingElevatorPatch
         return global::Interactables.Interobjects.ElevatorManager.TrySetDestination(group, lvl, force);
     }
 }
+#endif
 #endif
 #endif

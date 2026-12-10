@@ -131,7 +131,7 @@ public class Team : IEquatable<Team>
     public static Team TUT => OtherAlive;
 
     public static Team Flamingos { get; } =
-#if SERVER_IS_13
+#if SERVER_GE_13
         new Team((BaseTeam)7);
 #else
         None;

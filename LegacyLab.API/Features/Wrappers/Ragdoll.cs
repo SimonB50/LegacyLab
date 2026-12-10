@@ -11,7 +11,7 @@ using UnityEngine.Networking;
 using Mirror;
 #endif
 
-#if SERVER_IS_13
+#if SERVER_GE_13
 using RagdollBase = PlayerRoles.Ragdolls.BasicRagdoll;
 #elif SERVER_IS_12
 using RagdollBase = global::BasicRagdoll;

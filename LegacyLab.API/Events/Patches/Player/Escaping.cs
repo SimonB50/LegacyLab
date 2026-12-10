@@ -425,11 +425,28 @@ public static class EscapingPatch
             return true;
         }
 
+#if SERVER_GE_14
+        // v14 calls this every frame for every player and checks the escape zone itself.
+        if (!Escape.CanEscape(hub, out var fpcRole, out _))
+        {
+            return false;
+        }
+
+        Escape.EscapeScenarioType scenario = fpcRole is PlayerRoles.HumanRole humanRole
+            ? Escape.ServerGetScenario(hub, humanRole)
+            : Escape.EscapeScenarioType.None;
+        if (scenario == Escape.EscapeScenarioType.None)
+        {
+            // Let the game run, so LabApi plugins can still create custom escapes.
+            return true;
+        }
+#else
         Escape.EscapeScenarioType scenario = Escape.ServerGetScenario(hub);
         if (scenario == Escape.EscapeScenarioType.None)
         {
             return false;
         }
+#endif
 
         PlayerWrapper player = PlayerWrapper.Get(hub);
         if (player == null)
@@ -477,7 +494,12 @@ public static class EscapingPatch
         RoleChangeGuard.InEscape = false;
         RoleChangeGuard.PendingEscapeRole = null;
 
+#if SERVER_GE_14
+        // A LabApi handler may still have cancelled the escape after our event.
+        if (__state.Player != null && __state.Player.RoleType != __state.OldRole)
+#else
         if (__state.Player != null)
+#endif
         {
             PlayerEvents.OnPlayerEscaped(new PlayerEscapedEventArgs(__state.Player, __state.OldRole, __state.Player.RoleType));
         }

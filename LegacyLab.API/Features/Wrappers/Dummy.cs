@@ -117,7 +117,14 @@ public class Dummy
         ReferenceHub hub = ReferenceHub.GetHub(gameObject);
 
         // A user id moves the player out of the "unverified" state, which would kick it after the auth timeout.
+#if SERVER_GE_14
+        // v14 has native dummies: this exact id switches the instance mode to Dummy (ReferenceHub.IsDummy), which the
+        // game uses for the RA list, the dummy badge and emulating client messages (firearms, mouse look). Every dummy
+        // shares it, so Player.Get(userId) cannot tell dummies apart; use the player id instead.
+        hub.authManager.UserId = "ID_Dummy";
+#else
         hub.authManager.UserId = $"dummy-{connectionId - FirstConnectionId + 1}@dummy";
+#endif
         hub.nicknameSync.MyNick = nickname;
 
         if (role != null && role != Enums.RoleType.None)
@@ -210,6 +217,16 @@ public class Dummy
     /// A connection without a client: everything sent to it is dropped. It is not added to
     /// <see cref="NetworkServer.connections"/>, so it does not count as a connected client.
     /// </summary>
+#if SERVER_GE_14
+    internal sealed class DummyConnection : NetworkManagerUtils.Dummies.DummyNetworkConnection
+    {
+        // v14 has native dummies; derive from their connection so code that checks the connection type sees a dummy
+        // too (ReferenceHub.IsDummy itself goes by the "ID_Dummy" user id, set in Spawn). Its id comes from the game's
+        // own counter. Send, SendToTransport and UpdatePing are already no-ops there.
+        public DummyConnection(int connectionId)
+        {
+        }
+#else
     internal sealed class DummyConnection : NetworkConnectionToClient
     {
         public DummyConnection(int connectionId)
@@ -230,6 +247,7 @@ public class Dummy
         public override void UpdatePing()
         {
         }
+#endif
 
         /// <summary>
         /// Kicks and bans call this: remove the dummy instead of talking to a transport.

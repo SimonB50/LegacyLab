@@ -29,12 +29,14 @@ public static class GameVersion
     private const int Compiled = 12;
 #elif SERVER_IS_13
     private const int Compiled = 13;
+#elif SERVER_IS_14
+    private const int Compiled = 14;
 #else
-#error Unknown game version: set MajorVersion (5-13).
+#error Unknown game version: set MajorVersion (5-14).
 #endif
 
     /// <summary>
-    /// Gets the major game version this build targets (5-13).
+    /// Gets the major game version this build targets (5-14).
     /// </summary>
     public static int Major => Compiled;
 
@@ -46,7 +48,7 @@ public static class GameVersion
     /// <summary>
     /// Gets the newest major game version LegacyLab supports.
     /// </summary>
-    public static int Newest => 13;
+    public static int Newest => 14;
 
     /// <summary>
     /// Gets the full version string reported by the running game, e.g. <c>13.5.1</c>.

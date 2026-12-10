@@ -14,6 +14,8 @@ namespace LegacyLab.API.Events.Patches.Warhead;
 [HarmonyPatch(typeof(global::PlayerInteract), "UserCode_CmdUsePanel")]
 #elif SERVER_IS_13
 [HarmonyPatch(typeof(global::PlayerInteract), "UserCode_CmdUsePanel__AlphaPanelOperations")]
+#elif SERVER_GE_14
+[HarmonyPatch(typeof(AlphaWarheadNukesitePanel), nameof(AlphaWarheadNukesitePanel.ServerInteract))]
 #endif
 public static class ChangingLeverPatch
 {
@@ -55,6 +57,42 @@ public static class ChangingLeverPatch
     }
 
     public static void Postfix(global::PlayerInteract __instance, string n)
+    {
+        StoppingWarheadPatch.CurrentDisablerPlayer = null;
+    }
+#elif SERVER_GE_14
+    public static bool Prefix(AlphaWarheadNukesitePanel __instance, ReferenceHub ply, byte colliderId)
+    {
+        if (__instance == null || ply == null)
+        {
+            return true;
+        }
+
+        if (colliderId == (byte)AlphaWarheadNukesitePanel.PanelColliderId.Cancel)
+        {
+            StoppingWarheadPatch.CurrentDisablerPlayer = PlayerWrapper.Get(ply);
+            return true;
+        }
+
+        // The game ignores the lever while it is still moving.
+        if (colliderId != (byte)AlphaWarheadNukesitePanel.PanelColliderId.Lever || (__instance._leverStatus > 0f && __instance._leverStatus < 1f))
+        {
+            return true;
+        }
+
+        PlayerWrapper player = PlayerWrapper.Get(ply);
+        if (player == null)
+        {
+            return true;
+        }
+
+        bool cur = __instance.enabled;
+        var ev = new ChangingWarheadLeverEventArgs(player, cur, !cur);
+        WarheadEvents.OnChangingLever(ev);
+        return ev.IsAllowed;
+    }
+
+    public static void Postfix()
     {
         StoppingWarheadPatch.CurrentDisablerPlayer = null;
     }

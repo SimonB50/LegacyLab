@@ -30,11 +30,21 @@ internal static class ScpTranspilers
     /// v12+: inserts <c>loads...; call hook</c> right after the first NW <c>EventManager.ExecuteEvent</c> call. The hook
     /// takes the NW result (bool) followed by the loaded values and returns the combined result.
     /// </summary>
+    /// <remarks>
+    /// v14+ has no NW PluginAPI; the game raises a LabAPI event (<c>XEvents.OnX(args)</c>) and reads
+    /// <c>args.IsAllowed</c>. The hook is inserted right after the first such <c>IsAllowed</c> read that follows a LabAPI
+    /// event call, so it gets the LabAPI result.
+    /// </remarks>
     internal static IEnumerable<CodeInstruction> ChainAfterExecuteEvent(IEnumerable<CodeInstruction> instructions, MethodInfo hook, string eventName, params OpCode[] loads)
     {
         List<CodeInstruction> codes = new(instructions);
 
+#if SERVER_GE_14
+        int raise = codes.FindIndex(code => IsCall(code, method => method.IsStatic && method.DeclaringType?.Namespace == "LabApi.Events.Handlers"));
+        int call = raise < 0 ? -1 : codes.FindIndex(raise, code => IsCall(code, method => method.Name == "get_IsAllowed" && method.DeclaringType?.Namespace?.StartsWith("LabApi.Events.Arguments") == true));
+#else
         int call = codes.FindIndex(code => IsCall(code, method => method.Name == "ExecuteEvent" && method.DeclaringType?.Name == "EventManager"));
+#endif
         if (call < 0)
             return Fail(codes, eventName);
 

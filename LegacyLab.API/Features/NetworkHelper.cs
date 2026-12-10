@@ -259,7 +259,7 @@ public static class NetworkHelper
             SetSyncVarDirtyBits(behaviour, savedDirtyBits);
         }
 #else
-#if SERVER_IS_13
+#if SERVER_GE_13
         // A targeted state update with just the given SyncVars, like a regular Mirror delta. Re-sending the spawn
         // message instead makes the client re-initialize an object it already has.
         if (dirtyMask != uint.MaxValue)
@@ -289,7 +289,7 @@ public static class NetworkHelper
 #endif
     }
 
-#if SERVER_IS_13
+#if SERVER_GE_13
     /// <summary>
     /// Sends <paramref name="receiver"/> an <see cref="EntityStateMessage"/> containing only the SyncVars of
     /// <paramref name="behaviour"/> selected by <paramref name="dirtyMask"/> (bits as in the component's generated

@@ -80,6 +80,17 @@ public static partial class Map
         if (room != null && room.Zone != ZoneType.Unknown)
             return room.Zone;
 
+#if SERVER_GE_14
+        // v14 moved the surface and the pocket dimension, so the height ranges below no longer apply.
+        return MapGeneration.RoomUtils.GetZone(position) switch
+        {
+            MapGeneration.FacilityZone.LightContainment => ZoneType.LightContainment,
+            MapGeneration.FacilityZone.HeavyContainment => ZoneType.HeavyContainment,
+            MapGeneration.FacilityZone.Entrance => ZoneType.Entrance,
+            MapGeneration.FacilityZone.Surface => ZoneType.Surface,
+            _ => ZoneType.Unknown,
+        };
+#else
         if (position.y > 900f)
             return ZoneType.Surface;
 
@@ -93,6 +104,7 @@ public static partial class Map
             return ZoneType.HeavyContainment;
 
         return ZoneType.Unknown;
+#endif
     }
 
     /// <summary>
@@ -112,7 +124,7 @@ public static partial class Map
     {
         int destroyed = 0;
 
-#if SERVER_IS_13
+#if SERVER_GE_13
         PlayerRoles.Ragdolls.BasicRagdoll[] ragdolls = PlayerRoles.Ragdolls.RagdollManager.AllRagdolls.ToArray();
         for (int i = 0; i < ragdolls.Length; i++)
         {

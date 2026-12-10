@@ -206,6 +206,81 @@ public static class ChangingKnobSettingPatch
         return false;
     }
 }
+#elif SERVER_GE_14
+[HarmonyPatch(typeof(global::Scp914.Scp914Controller), nameof(global::Scp914.Scp914Controller.ServerInteract))]
+public static class InteractingScp914Patch
+{
+    // Replaces the game method; raises our events first, then the LabApi ones, as the game would.
+    public static bool Prefix(global::Scp914.Scp914Controller __instance, ReferenceHub ply, byte colliderId)
+    {
+        if (__instance == null || __instance.RemainingCooldown > 0f)
+        {
+            return false;
+        }
+
+        PlayerWrapper player = PlayerWrapper.Get(ply);
+        if (colliderId == 0)
+        {
+            Scp914KnobSetting oldSetting = (Scp914KnobSetting)__instance._knobSetting;
+            Scp914KnobSetting nextSetting = (int)oldSetting + 1 > (int)Scp914KnobSetting.VeryFine
+                ? Scp914KnobSetting.Rough
+                : oldSetting + 1;
+
+            var knobEv = new ChangingKnobSettingEventArgs(player, oldSetting, nextSetting, !Scp914Wrapper.IsLocked);
+            Scp914Events.OnChangingKnobSetting(knobEv);
+            if (!knobEv.IsAllowed)
+            {
+                return false;
+            }
+
+            var labKnobEv = new global::LabApi.Events.Arguments.Scp914Events.Scp914KnobChangingEventArgs(
+                (global::Scp914.Scp914KnobSetting)oldSetting, (global::Scp914.Scp914KnobSetting)knobEv.KnobSetting, ply);
+            global::LabApi.Events.Handlers.Scp914Events.OnKnobChanging(labKnobEv);
+            if (!labKnobEv.IsAllowed)
+            {
+                return false;
+            }
+
+            Scp914KnobSetting newSetting = (Scp914KnobSetting)labKnobEv.KnobSetting;
+            __instance.RemainingCooldown = __instance.KnobChangeCooldown;
+            __instance.Network_knobSetting = labKnobEv.KnobSetting;
+            __instance.RpcPlaySound(0);
+            global::LabApi.Events.Handlers.Scp914Events.OnKnobChanged(
+                new global::LabApi.Events.Arguments.Scp914Events.Scp914KnobChangedEventArgs(
+                    (global::Scp914.Scp914KnobSetting)oldSetting, labKnobEv.KnobSetting, ply));
+            Scp914Events.OnChangedKnobSetting(new ChangedKnobSettingEventArgs(player, oldSetting, newSetting));
+            return false;
+        }
+
+        if (colliderId == 1)
+        {
+            Scp914KnobSetting currentSetting = (Scp914KnobSetting)__instance._knobSetting;
+            var activateEv = new ActivatingScp914EventArgs(player, currentSetting, !Scp914Wrapper.IsLocked);
+            Scp914Events.OnActivating(activateEv);
+            if (!activateEv.IsAllowed)
+            {
+                return false;
+            }
+
+            var labActivateEv = new global::LabApi.Events.Arguments.Scp914Events.Scp914ActivatingEventArgs(
+                (global::Scp914.Scp914KnobSetting)activateEv.KnobSetting, ply);
+            global::LabApi.Events.Handlers.Scp914Events.OnActivating(labActivateEv);
+            if (!labActivateEv.IsAllowed)
+            {
+                return false;
+            }
+
+            __instance.Network_knobSetting = labActivateEv.KnobSetting;
+            __instance.Upgrade();
+            global::LabApi.Events.Handlers.Scp914Events.OnActivated(
+                new global::LabApi.Events.Arguments.Scp914Events.Scp914ActivatedEventArgs(__instance._knobSetting, ply));
+            Scp914Events.OnActivated(new ActivatedScp914EventArgs(player, (Scp914KnobSetting)__instance._knobSetting));
+            return false;
+        }
+
+        return false;
+    }
+}
 #elif SERVER_GE_11
 [HarmonyPatch(typeof(global::Scp914.Scp914Controller), nameof(global::Scp914.Scp914Controller.ServerInteract))]
 public static class InteractingScp914Patch

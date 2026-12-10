@@ -124,6 +124,10 @@ public static class Scp914
             return Controller?.configMode != null
                 ? (Scp914Mode)Controller.configMode.Value
                 : Scp914Mode.DroppedAndPlayerTeleport;
+#elif SERVER_GE_14
+            return Controller?.ConfigMode != null
+                ? (Scp914Mode)Controller.ConfigMode.Value
+                : Scp914Mode.DroppedAndPlayerTeleport;
 #elif SERVER_GE_11
             return Controller?._configMode != null
                 ? (Scp914Mode)Controller._configMode.Value
@@ -140,6 +144,11 @@ public static class Scp914
             {
                 Controller.configMode.Value = (global::Scp914.Scp914Mode)value;
             }
+#elif SERVER_GE_14
+            if (Controller?.ConfigMode != null)
+            {
+                Controller.ConfigMode.Value = (global::Scp914.Scp914Mode)value;
+            }
 #elif SERVER_GE_11
             if (Controller?._configMode != null)
             {
@@ -155,6 +164,8 @@ public static class Scp914
     public static bool IsWorking =>
 #if SERVER_LE_10
         Controller != null && Controller.working;
+#elif SERVER_GE_14
+        Controller != null && Controller.IsUpgrading;
 #elif SERVER_GE_11
         Controller != null && Controller._isUpgrading;
 #endif
@@ -314,6 +325,11 @@ public static class Scp914
         {
             Controller.CallRpcActivate(now);
         }
+#elif SERVER_GE_14
+        Controller.RemainingCooldown = Controller.TotalSequenceTime;
+        Controller.IsUpgrading = true;
+        Controller._itemsAlreadyUpgraded = false;
+        Controller.RpcPlaySound(1);
 #elif SERVER_GE_11
         Controller._remainingCooldown = Controller._totalSequenceTime;
         Controller._isUpgrading = true;
@@ -363,6 +379,17 @@ public static class Scp914
         {
             Controller.doors.localPosition = Vector3.right * Controller.doorMovementDistance;
         }
+#elif SERVER_GE_14
+        if (Controller.Doors != null)
+        {
+            for (int i = 0; i < Controller.Doors.Length; i++)
+            {
+                if (Controller.Doors[i] != null)
+                {
+                    Controller.Doors[i].NetworkTargetState = true;
+                }
+            }
+        }
 #elif SERVER_GE_11
         if (Controller._doors != null)
         {
@@ -391,6 +418,17 @@ public static class Scp914
         if (Controller.doors != null)
         {
             Controller.doors.localPosition = Vector3.zero;
+        }
+#elif SERVER_GE_14
+        if (Controller.Doors != null)
+        {
+            for (int i = 0; i < Controller.Doors.Length; i++)
+            {
+                if (Controller.Doors[i] != null)
+                {
+                    Controller.Doors[i].NetworkTargetState = false;
+                }
+            }
         }
 #elif SERVER_GE_11
         if (Controller._doors != null)

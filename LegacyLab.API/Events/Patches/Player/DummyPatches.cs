@@ -6,6 +6,9 @@ using HarmonyLib;
 using PlayerRoles.RoleAssign;
 
 using Respawning;
+#if SERVER_GE_14
+using Respawning.Waves;
+#endif
 
 using DummyWrapper = LegacyLab.API.Features.Wrappers.Dummy;
 
@@ -37,6 +40,17 @@ public static class DummyRoleAssignPatch
 /// <summary>
 /// Leaves dummies out of respawn waves.
 /// </summary>
+#if SERVER_GE_14
+[HarmonyPatch(typeof(WaveSpawner), nameof(WaveSpawner.CanBeSpawned))]
+public static class DummyRespawnPatch
+{
+    public static void Postfix(ReferenceHub player, ref bool __result)
+    {
+        if (__result && player != null && DummyWrapper.IsDummy(player.gameObject))
+            __result = false;
+    }
+}
+#else
 [HarmonyPatch(typeof(RespawnManager), nameof(RespawnManager.CheckSpawnable))]
 public static class DummyRespawnPatch
 {
@@ -46,4 +60,5 @@ public static class DummyRespawnPatch
             __result = false;
     }
 }
+#endif
 #endif

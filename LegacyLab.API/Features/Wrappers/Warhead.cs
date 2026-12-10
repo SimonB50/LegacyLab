@@ -132,16 +132,24 @@ public static class Warhead
     {
         get
         {
+#if SERVER_GE_14
+            return AlphaWarheadActivationPanel.IsUnlocked;
+#else
             return OutsitePanel != null && OutsitePanel.keycardEntered;
+#endif
         }
 
         set
         {
+#if SERVER_GE_14
+            AlphaWarheadActivationPanel.IsUnlocked = value;
+#else
             if (OutsitePanel != null)
             {
                 OutsitePanel.NetworkkeycardEntered = value;
                 OutsitePanel.keycardEntered = value;
             }
+#endif
         }
     }
 

@@ -36,7 +36,7 @@ public enum EffectType
     /// <summary>SCP-939 amnesia that blocks items (v12+).</summary>
     AmnesiaItems,
 
-    /// <summary>Blurred vision (v10+).</summary>
+    /// <summary>Blurred vision (v10-v13: Blinded, v14+: Blurred).</summary>
     Blinded,
 
     /// <summary>Hemorrhage (v10+).</summary>
@@ -114,27 +114,108 @@ public enum EffectType
     /// <summary>Traumatized by SCP-106 (v12+).</summary>
     Traumatized,
 
-    /// <summary>Anti-SCP-207 (v13).</summary>
+    /// <summary>Anti-SCP-207 (v13+).</summary>
     AntiScp207,
 
-    /// <summary>Walks through doors (v13).</summary>
+    /// <summary>Walks through doors (v13+).</summary>
     Ghostly,
 
-    /// <summary>Pocket dimension corrosion (v13).</summary>
+    /// <summary>Pocket dimension corrosion (v13+).</summary>
     PocketCorroding,
 
-    /// <summary>Scanned (v13).</summary>
+    /// <summary>Scanned (v13+).</summary>
     Scanned,
 
-    /// <summary>Silent footsteps (v13).</summary>
+    /// <summary>Silent footsteps (v13+).</summary>
     SilentWalk,
 
-    /// <summary>Slower movement, intensity = percent (v13).</summary>
+    /// <summary>Slower movement, intensity = percent (v13+).</summary>
     Slowness,
 
-    /// <summary>Strangled by SCP-3114 (v13).</summary>
+    /// <summary>Strangled by SCP-3114 (v13+).</summary>
     Strangled,
 
-    /// <summary>Fog distance control (v13).</summary>
+    /// <summary>Fog distance control (v13+).</summary>
     FogControl,
+
+    /// <summary>AnomalousRegeneration (v14+).</summary>
+    AnomalousRegeneration,
+
+    /// <summary>AnomalousTarget (v14+).</summary>
+    AnomalousTarget,
+
+    /// <summary>BecomingFlamingo (v14+).</summary>
+    BecomingFlamingo,
+
+    /// <summary>Blindness, healable with SCP-500 (v14+). Not the old Blinded effect, see <see cref="Blinded"/>.</summary>
+    Blindness,
+
+    /// <summary>Fade (v14+).</summary>
+    Fade,
+
+    /// <summary>FocusedVision (v14+).</summary>
+    FocusedVision,
+
+    /// <summary>HeavyFooted (v14+).</summary>
+    HeavyFooted,
+
+    /// <summary>Lightweight (v14+).</summary>
+    Lightweight,
+
+    /// <summary>Metal (v14+).</summary>
+    Metal,
+
+    /// <summary>NightVision (v14+).</summary>
+    NightVision,
+
+    /// <summary>OrangeCandy (v14+).</summary>
+    OrangeCandy,
+
+    /// <summary>OrangeWitness (v14+).</summary>
+    OrangeWitness,
+
+    /// <summary>PitDeath (v14+).</summary>
+    PitDeath,
+
+    /// <summary>Prismatic (v14+).</summary>
+    Prismatic,
+
+    /// <summary>Scp1344 (v14+).</summary>
+    Scp1344,
+
+    /// <summary>Scp1344Detected (v14+).</summary>
+    Scp1344Detected,
+
+    /// <summary>Scp1509Resurrected (v14+).</summary>
+    Scp1509Resurrected,
+
+    /// <summary>Scp1576 (v14+).</summary>
+    Scp1576,
+
+    /// <summary>SeveredEyes (v14+).</summary>
+    SeveredEyes,
+
+    /// <summary>SlowMetabolism (v14+).</summary>
+    SlowMetabolism,
+
+    /// <summary>Spicy (v14+).</summary>
+    Spicy,
+
+    /// <summary>SugarCrave (v14+).</summary>
+    SugarCrave,
+
+    /// <summary>SugarHigh (v14+).</summary>
+    SugarHigh,
+
+    /// <summary>SugarRush (v14+).</summary>
+    SugarRush,
+
+    /// <summary>TemporaryBypass (v14+).</summary>
+    TemporaryBypass,
+
+    /// <summary>TraumatizedByEvil (v14+).</summary>
+    TraumatizedByEvil,
+
+    /// <summary>WhiteCandy (v14+).</summary>
+    WhiteCandy,
 }

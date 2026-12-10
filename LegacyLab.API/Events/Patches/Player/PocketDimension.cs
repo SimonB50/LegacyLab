@@ -131,6 +131,10 @@ public static class EnteringPocketDimensionPatch
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
+#if SERVER_GE_14
+        // v14: LabApi's Scp106Events.OnTeleportingPlayer, then its IsAllowed read.
+        return Scp.ScpTranspilers.ChainAfterExecuteEvent(instructions, AccessTools.Method(typeof(EnteringPocketDimensionPatch), nameof(OnTeleporting)), "EnteringPocketDimension", OpCodes.Ldarg_0);
+#else
         List<CodeInstruction> codes = new(instructions);
 
         int call = codes.FindIndex(code =>
@@ -152,6 +156,7 @@ public static class EnteringPocketDimensionPatch
         });
 
         return codes;
+#endif
     }
 
     public static bool OnTeleporting(bool allowed, global::PlayerRoles.PlayableScps.Scp106.Scp106Attack attack)

@@ -339,7 +339,11 @@ public static class SyncingPositionPatch
         PlayerEvents.OnSyncingPosition(SyncingPositionState.ReusableArgs);
         if (!SyncingPositionState.ReusableArgs.IsAllowed)
         {
+#if SERVER_GE_14
+            FpcExtensionMethods.TryOverridePosition(hub, oldPos);
+#else
             FpcExtensionMethods.TryOverridePosition(hub, oldPos, Vector3.zero);
+#endif
             return false;
         }
 

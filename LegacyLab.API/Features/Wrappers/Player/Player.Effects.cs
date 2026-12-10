@@ -113,7 +113,7 @@ public partial class Player
     /// <returns>The <see cref="CustomPlayerEffects.PlayerEffect"/> instance of <typeparamref name="T"/>, otherwise <see langword="null"/>.</returns>
     public T GetEffect<T>()
         where T : CustomPlayerEffects.PlayerEffect => ReferenceHub.playerEffectsController.GetEffect<T>();
-#elif SERVER_IS_12 || SERVER_IS_13
+#elif SERVER_GE_12
     /// <summary>
     /// Gets a specific <see cref="CustomPlayerEffects.StatusEffectBase">status effect</see>.
     /// </summary>
@@ -189,6 +189,10 @@ public partial class Player
 
         if (string.Equals(name, "Amnesia", StringComparison.OrdinalIgnoreCase))
             return EffectType.AmnesiaVision;
+
+        // ...and the other way round: v14 renamed Blinded to Blurred (Blindness is a different, new effect).
+        if (string.Equals(name, "Blurred", StringComparison.OrdinalIgnoreCase))
+            return EffectType.Blinded;
 
         // Case-insensitive, so v9-v11 "SinkHole" matches too (no Enum.TryParse on the oldest runtimes).
         foreach (EffectType type in (EffectType[])Enum.GetValues(typeof(EffectType)))

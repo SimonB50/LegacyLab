@@ -12,6 +12,7 @@ using PlayerWrapper = LegacyLab.API.Features.Wrappers.Player;
 
 namespace LegacyLab.API.Events.Patches.Warhead;
 
+#if SERVER_LE_13
 #if SERVER_LE_8
 [HarmonyPatch(typeof(global::PlayerInteract), "CmdDetonateWarhead")]
 #elif SERVER_GE_9 && SERVER_LE_10
@@ -34,6 +35,7 @@ public static class PlayerInteractCmdDetonateWarheadPatch
         StartingWarheadPatch.CurrentTriggerPlayer = null;
     }
 }
+#endif
 
 [HarmonyPatch(typeof(AlphaWarheadController), nameof(AlphaWarheadController.StartDetonation))]
 public static class StartingWarheadPatch

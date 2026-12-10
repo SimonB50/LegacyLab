@@ -85,6 +85,13 @@ public static class Decontamination
                     Controller._stopUpdating = false;
                 }
             }
+#elif SERVER_GE_14
+            if (Controller != null)
+            {
+                Controller.DecontaminationOverride = value
+                    ? DecontaminationController.DecontaminationStatus.None
+                    : DecontaminationController.DecontaminationStatus.Disabled;
+            }
 #elif SERVER_GE_12
             if (Controller != null)
             {
@@ -182,6 +189,12 @@ public static class Decontamination
         }
 #elif SERVER_GE_10 && SERVER_LE_11
         Controller?.FinishDecontamination();
+#elif SERVER_GE_14
+        if (Controller != null)
+        {
+            Controller.DecontaminationOverride = DecontaminationController.DecontaminationStatus.Forced;
+            Controller.FinishDecontamination();
+        }
 #elif SERVER_GE_12
         Controller?.ForceDecontamination();
 #endif

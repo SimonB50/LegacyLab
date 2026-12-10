@@ -67,8 +67,13 @@ public class DroppingItemPatch
 
     public static bool Prefix(Inventory __instance, ushort itemSerial)
     {
+#if SERVER_GE_14
+        if (__instance == null || !__instance.UserInventory.Items.TryGetValue(itemSerial, out var itemBase) || itemBase == null || !itemBase.AllowDropping)
+            return true;
+#else
         if (__instance == null || !__instance.UserInventory.Items.TryGetValue(itemSerial, out var itemBase) || itemBase == null || !itemBase.CanHolster())
             return true;
+#endif
 
         var player = Features.Wrappers.Player.Get(__instance.gameObject);
         if (player == null)

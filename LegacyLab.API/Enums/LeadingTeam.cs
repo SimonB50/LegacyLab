@@ -6,4 +6,9 @@ public enum LeadingTeam
     ChaosInsurgency,
     Anomalies,
     Draw,
+
+    /// <summary>
+    /// The flamingos won (v14+).
+    /// </summary>
+    Flamingos,
 }

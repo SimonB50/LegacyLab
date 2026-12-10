@@ -31,6 +31,12 @@ public static class RemoteAdminGroups
 {
     private static readonly Dictionary<UserGroup, string> CustomNames = new();
 
+#if SERVER_GE_14
+    private static Dictionary<string, UserGroup> GroupsOf(PermissionsHandler handler) => handler?.Groups;
+#else
+    private static Dictionary<string, UserGroup> GroupsOf(PermissionsHandler handler) => handler?._groups;
+#endif
+
     /// <summary>
     /// Gets a value indicating whether the running game version has Remote Admin groups.
     /// </summary>
@@ -113,10 +119,10 @@ public static class RemoteAdminGroups
         }
 
         PermissionsHandler handler = ServerStatic.PermissionsHandler;
-        if (handler?._groups == null)
+        if (GroupsOf(handler) == null)
             return null;
 
-        foreach (KeyValuePair<string, UserGroup> entry in handler._groups)
+        foreach (KeyValuePair<string, UserGroup> entry in GroupsOf(handler))
         {
             if (ReferenceEquals(entry.Value, group))
                 return entry.Key;
@@ -135,10 +141,10 @@ public static class RemoteAdminGroups
     public static bool Register(string name, UserGroup group)
     {
         PermissionsHandler handler = ServerStatic.PermissionsHandler;
-        if (handler?._groups == null || string.IsNullOrEmpty(name) || group == null)
+        if (GroupsOf(handler) == null || string.IsNullOrEmpty(name) || group == null)
             return false;
 
-        handler._groups[name] = group;
+        GroupsOf(handler)[name] = group;
         lock (CustomNames)
             CustomNames[group] = name;
 

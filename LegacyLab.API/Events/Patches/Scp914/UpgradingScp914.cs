@@ -10,6 +10,13 @@ using InventorySystem.Items.Armor;
 using InventorySystem.Items.Pickups;
 using Scp914.Processors;
 #endif
+
+#if SERVER_GE_14
+using LabApi.Events.Arguments.Scp914Events;
+
+using LabScp914Events = LabApi.Events.Handlers.Scp914Events;
+#endif
+
 using LegacyLab.API.Enums;
 using LegacyLab.API.Events.EventArgs.Scp914;
 using UnityEngine;
@@ -316,6 +323,241 @@ public static class UpgradingScp914Patch
         }
 
         return false;
+    }
+}
+#elif SERVER_GE_14
+[HarmonyPatch(typeof(global::Scp914.Scp914Upgrader), nameof(global::Scp914.Scp914Upgrader.Upgrade))]
+public static class UpgradingScp914Patch
+{
+    // The event's backing field; C# only allows += on it from outside the class.
+    private static readonly System.Reflection.FieldInfo OnUpgradedField =
+        AccessTools.Field(typeof(global::Scp914.Scp914Upgrader), "OnUpgraded");
+
+    public static bool Prefix(
+        global::Scp914.Scp914Mode mode,
+        global::Scp914.Scp914KnobSetting setting)
+    {
+        ExecuteUpgrade(Scp914Wrapper.MoveVector, mode, setting);
+        return false;
+    }
+
+    private static void RaiseUpgraded(global::Scp914.Scp914Result result, global::Scp914.Scp914KnobSetting setting)
+    {
+        // Lets the game finish firearm setup (attachments, ammo) on the resulting items.
+        (OnUpgradedField?.GetValue(null) as Action<global::Scp914.Scp914Result, global::Scp914.Scp914KnobSetting>)?.Invoke(result, setting);
+    }
+
+    internal static void ExecuteUpgrade(
+        Vector3 moveVector,
+        global::Scp914.Scp914Mode mode,
+        global::Scp914.Scp914KnobSetting setting)
+    {
+        if (!NetworkServer.active)
+        {
+            return;
+        }
+
+        List<PlayerWrapper> players = Scp914Wrapper.GetPlayersInIntake();
+        List<PickupWrapper> pickups = Scp914Wrapper.GetPickupsInIntake();
+
+        var upgradingEv = new UpgradingScp914EventArgs(
+            players,
+            pickups,
+            moveVector,
+            (Scp914Mode)mode,
+            (Scp914KnobSetting)setting);
+        Scp914Events.OnUpgrading(upgradingEv);
+        if (!upgradingEv.IsAllowed)
+        {
+            return;
+        }
+
+        moveVector = upgradingEv.MoveVector;
+        Scp914Mode effectiveMode = upgradingEv.Mode;
+        Scp914KnobSetting effectiveSetting = upgradingEv.KnobSetting;
+
+        bool upgradeDropped = (effectiveMode & Scp914Mode.Dropped) == Scp914Mode.Dropped;
+        bool upgradeInventory = (effectiveMode & Scp914Mode.Inventory) == Scp914Mode.Inventory;
+        bool heldOnly = upgradeInventory && (effectiveMode & Scp914Mode.Held) == Scp914Mode.Held;
+
+        if (upgradingEv.Players != null)
+        {
+            for (int i = 0; i < upgradingEv.Players.Count; i++)
+            {
+                PlayerWrapper player = upgradingEv.Players[i];
+                ReferenceHub hub = player?.ReferenceHub;
+                if (hub == null)
+                {
+                    continue;
+                }
+
+                // The game also skips players hidden behind a wall (a physics linecast); UnityEngine.PhysicsModule
+                // is not referenced, so that check is left out, as on the older versions.
+                Vector3 outPos = player.Position + moveVector;
+                var playerEv = new UpgradingPlayerEventArgs(player, outPos, upgradeInventory, heldOnly, effectiveSetting);
+                Scp914Events.OnUpgradingPlayer(playerEv);
+                if (!playerEv.IsAllowed)
+                {
+                    continue;
+                }
+
+                var labPlayerEv = new Scp914ProcessingPlayerEventArgs(
+                    playerEv.OutputPosition, (global::Scp914.Scp914KnobSetting)playerEv.KnobSetting, hub);
+                LabScp914Events.OnProcessingPlayer(labPlayerEv);
+                if (!labPlayerEv.IsAllowed)
+                {
+                    continue;
+                }
+
+                Scp914KnobSetting playerSetting = (Scp914KnobSetting)labPlayerEv.KnobSetting;
+                player.Position = labPlayerEv.NewPosition;
+                if (!playerEv.UpgradeItems || player.Inventory == null)
+                {
+                    LabScp914Events.OnProcessedPlayer(new Scp914ProcessedPlayerEventArgs(
+                        labPlayerEv.NewPosition, (global::Scp914.Scp914KnobSetting)playerSetting, hub));
+                    continue;
+                }
+
+                var serials = new List<ushort>();
+                foreach (KeyValuePair<ushort, ItemBase> kvp in player.Inventory.UserInventory.Items)
+                {
+                    if (!playerEv.HeldOnly || kvp.Key == player.Inventory.CurItem.SerialNumber)
+                    {
+                        serials.Add(kvp.Key);
+                    }
+                }
+
+                for (int s = 0; s < serials.Count; s++)
+                {
+                    ushort serial = serials[s];
+                    if (!player.Inventory.UserInventory.Items.TryGetValue(serial, out ItemBase itemBase) ||
+                        !global::Scp914.Scp914Upgrader.TryGetProcessor(itemBase.ItemTypeId, out Scp914ItemProcessor processor))
+                    {
+                        continue;
+                    }
+
+                    var itemWrapper = new ItemWrapper(player, itemBase);
+                    Enums.ItemType defaultOut = Scp914Wrapper.GetOutputItemType(itemWrapper.Type, playerSetting);
+                    var itemEv = new UpgradingInventoryItemEventArgs(player, itemWrapper, playerSetting, defaultOut);
+                    Scp914Events.OnUpgradingInventoryItem(itemEv);
+                    if (!itemEv.IsAllowed)
+                    {
+                        continue;
+                    }
+
+                    var labItemEv = new Scp914ProcessingInventoryItemEventArgs(
+                        itemBase, (global::Scp914.Scp914KnobSetting)itemEv.KnobSetting, hub);
+                    LabScp914Events.OnProcessingInventoryItem(labItemEv);
+                    if (!labItemEv.IsAllowed)
+                    {
+                        continue;
+                    }
+
+                    global::Scp914.Scp914KnobSetting nativeSetting = labItemEv.KnobSetting;
+                    global::ItemType oldType = itemBase.ItemTypeId;
+                    global::Scp914.Scp914Upgrader.OnInventoryItemUpgraded?.Invoke(itemBase, nativeSetting);
+
+                    if (itemEv.IsOutputOverridden)
+                    {
+                        player.Inventory.ServerRemoveItem(serial, null);
+                        if (itemEv.OutputItemType != null && itemEv.OutputItemType != Enums.ItemType.None)
+                        {
+                            player.AddItem(itemEv.OutputItemType);
+                        }
+                    }
+                    else
+                    {
+                        global::Scp914.Scp914Result result = processor.UpgradeInventoryItem(nativeSetting, itemBase);
+                        RaiseUpgraded(result, nativeSetting);
+                        ItemBase resultItem = result.ResultingItems != null && result.ResultingItems.Length > 0
+                            ? result.ResultingItems[0]
+                            : null;
+                        if (resultItem != null)
+                        {
+                            LabScp914Events.OnProcessedInventoryItem(
+                                new Scp914ProcessedInventoryItemEventArgs(oldType, resultItem, nativeSetting, hub));
+                        }
+                    }
+                }
+
+                BodyArmorUtils.SetPlayerDirty(hub);
+                LabScp914Events.OnProcessedPlayer(new Scp914ProcessedPlayerEventArgs(
+                    labPlayerEv.NewPosition, (global::Scp914.Scp914KnobSetting)playerSetting, hub));
+            }
+        }
+
+        if (upgradeDropped && upgradingEv.Pickups != null)
+        {
+            for (int i = 0; i < upgradingEv.Pickups.Count; i++)
+            {
+                PickupWrapper pickup = upgradingEv.Pickups[i];
+                if (pickup?.Base == null || pickup.Base.Info.Locked)
+                {
+                    continue;
+                }
+
+                if (!global::Scp914.Scp914Upgrader.TryGetProcessor(pickup.Base.Info.ItemId, out Scp914ItemProcessor processor))
+                {
+                    continue;
+                }
+
+                Vector3 outPos = pickup.Position + moveVector;
+                Enums.ItemType defaultOut = Scp914Wrapper.GetOutputItemType(pickup.Type, effectiveSetting);
+                var pickupEv = new UpgradingPickupEventArgs(pickup, outPos, effectiveSetting, defaultOut);
+                Scp914Events.OnUpgradingPickup(pickupEv);
+                if (!pickupEv.IsAllowed)
+                {
+                    continue;
+                }
+
+                var labPickupEv = new Scp914ProcessingPickupEventArgs(
+                    pickupEv.OutputPosition, (global::Scp914.Scp914KnobSetting)pickupEv.KnobSetting, pickup.Base);
+                LabScp914Events.OnProcessingPickup(labPickupEv);
+                if (!labPickupEv.IsAllowed)
+                {
+                    continue;
+                }
+
+                global::Scp914.Scp914KnobSetting nativeSetting = labPickupEv.KnobSetting;
+                Vector3 newPosition = labPickupEv.NewPosition;
+                global::ItemType oldType = pickup.Base.Info.ItemId;
+                global::Scp914.Scp914Upgrader.OnPickupUpgraded?.Invoke(pickup.Base, nativeSetting);
+
+                if (pickupEv.IsOutputOverridden)
+                {
+                    Quaternion rot = pickup.Rotation;
+                    pickup.Destroy();
+                    if (pickupEv.OutputItemType != null && pickupEv.OutputItemType != Enums.ItemType.None)
+                    {
+                        PickupWrapper.CreateAndSpawn(pickupEv.OutputItemType, newPosition, rot);
+                    }
+                }
+                else
+                {
+                    // The processor always moves results by the game's own move vector; put them where the event says.
+                    global::Scp914.Scp914Result result = processor.UpgradePickup(nativeSetting, pickup.Base);
+                    RaiseUpgraded(result, nativeSetting);
+                    ItemPickupBase resultPickup = null;
+                    if (result.ResultingPickups != null)
+                    {
+                        for (int r = 0; r < result.ResultingPickups.Length; r++)
+                        {
+                            ItemPickupBase resulting = result.ResultingPickups[r];
+                            if (resulting == null)
+                            {
+                                continue;
+                            }
+
+                            resulting.Position = newPosition;
+                            resultPickup ??= resulting;
+                        }
+                    }
+
+                    LabScp914Events.OnProcessedPickup(
+                        new Scp914ProcessedPickupEventArgs(oldType, newPosition, nativeSetting, resultPickup));
+                }
+            }
+        }
     }
 }
 #elif SERVER_GE_11

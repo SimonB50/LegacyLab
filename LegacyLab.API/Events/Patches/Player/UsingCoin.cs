@@ -17,14 +17,18 @@ using InventorySystem.Items.Autosync;
 
 using Mirror;
 
+#if SERVER_GE_14
+using LabApi.Events.Arguments.PlayerEvents;
+#else
 using PluginAPI.Events;
+#endif
 #endif
 
 namespace LegacyLab.API.Events.Patches.Player;
 
 /// <summary>
 /// Replaces the server side of a coin flip (the vanilla logic is copied) to raise <c>PlayerUsingCoin</c> (cancellable,
-/// result can be changed) and <c>PlayerUsedCoin</c>. On v12+ NW PluginAPI's coin events still run.
+/// result can be changed) and <c>PlayerUsedCoin</c>. On v12-v13 NW PluginAPI's coin events still run, on v14+ LabAPI's.
 /// </summary>
 #if SERVER_IS_11
 [HarmonyPatch(typeof(CoinNetworkHandler), "ServerProcessMessage")]
@@ -74,6 +78,18 @@ public static class UsingCoinPatch
         if (!owner.isLocalPlayer && __instance._lastUseSw.Elapsed.TotalSeconds < Coin.RateLimit)
             return false;
 
+#if SERVER_GE_14
+        if (owner.HasBlock(BlockedInteraction.ItemPrimaryAction))
+            return false;
+
+        bool isTails = UnityEngine.Random.value >= 0.5f;
+        var labApiFlipping = new PlayerFlippingCoinEventArgs(owner, __instance, isTails);
+        global::LabApi.Events.Handlers.PlayerEvents.OnFlippingCoin(labApiFlipping);
+        if (!labApiFlipping.IsAllowed)
+            return false;
+
+        isTails = labApiFlipping.IsTails;
+#else
 #if SERVER_GE_13
         if (owner.HasBlock(BlockedInteraction.ItemPrimaryAction))
             return false;
@@ -99,6 +115,7 @@ public static class UsingCoinPatch
                 isTails = UnityEngine.Random.value >= 0.5f;
                 break;
         }
+#endif
 
         var player = Features.Wrappers.Player.Get(owner.gameObject);
         Features.Wrappers.Item item = player != null ? new Features.Wrappers.Item(player, __instance) : null;
@@ -112,7 +129,8 @@ public static class UsingCoinPatch
             isTails = ev.IsTails;
         }
 
-#if SERVER_GE_13
+#if SERVER_GE_14
+#elif SERVER_GE_13
         if (!global::PluginAPI.Events.EventManager.ExecuteEvent(new PlayerCoinFlipEvent(owner, isTails)))
             return false;
 #else
@@ -121,7 +139,11 @@ public static class UsingCoinPatch
 #endif
 
         __instance._lastUseSw.Restart();
+#if SERVER_GE_14
+        using (new AutosyncRpc(__instance.ItemId, out NetworkWriter writer))
+#else
         using (new AutosyncRpc(__instance, true, out NetworkWriter writer))
+#endif
         {
 #if SERVER_GE_13
             writer.WriteBool(isTails);
@@ -129,6 +151,10 @@ public static class UsingCoinPatch
             writer.WriteBoolean(isTails);
 #endif
         }
+
+#if SERVER_GE_14
+        global::LabApi.Events.Handlers.PlayerEvents.OnFlippedCoin(new PlayerFlippedCoinEventArgs(owner, __instance, isTails));
+#endif
 
         if (player != null)
             PlayerEvents.OnPlayerUsedCoin(new PlayerUsedCoinEventArgs(player, item, isTails));

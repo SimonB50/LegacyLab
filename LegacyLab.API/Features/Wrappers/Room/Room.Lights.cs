@@ -12,7 +12,7 @@ using LegacyLab.API.Events;
 using LegacyLab.API.Events.EventArgs.Player;
 #endif
 
-#if SERVER_IS_13
+#if SERVER_GE_13
 using LightController = global::RoomLightController;
 #elif SERVER_GE_10
 using LightController = global::FlickerableLightController;
@@ -205,7 +205,7 @@ public partial class Room
         }
 
         return true;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         foreach (LightController controller in LightControllers)
             controller.NetworkOverrideColor = new Color(r, g, b, 1f);
 
@@ -238,7 +238,7 @@ public partial class Room
         }
 
         return true;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         foreach (LightController controller in LightControllers)
             controller.NetworkOverrideColor = Color.clear;
 

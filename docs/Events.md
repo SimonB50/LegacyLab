@@ -1,6 +1,6 @@
 # Events Reference
 
-LegacyLab features a unified, cross-version event system covering **9 major SCP: Secret Laboratory versions (`v5` through `v13`)**. This document provides a complete reference for every event, its supported versions, EventArgs properties, writable parameters, and version-specific considerations.
+LegacyLab features a unified, cross-version event system covering **10 major SCP: Secret Laboratory versions (`v5` through `v14`)**. This document provides a complete reference for every event, its supported versions, EventArgs properties, writable parameters, and version-specific considerations.
 
 For in-game verification steps, testing commands, and verification matrices, see [In-Game Testing](Testing.md).
 
@@ -114,7 +114,7 @@ System.NullReferenceException: Object reference not set to an instance of an obj
 
 ## Reading the Tables
 
-- **Versions**: Supported game major versions. `all` signifies support across **v5 through v13**. Version-limited events carry `[SupportedVersions]`, so the same range is available at runtime through `VersionSupport.GetRange(...)`; handling an event the running version never raises logs a one-time warning (see [Version Support](VersionSupport.md)).
+- **Versions**: Supported game major versions. `all` signifies support across **v5 through v14**. Version-limited events carry `[SupportedVersions]`, so the same range is available at runtime through `VersionSupport.GetRange(...)`; handling an event the running version never raises logs a one-time warning (see [Version Support](VersionSupport.md)).
 - **EventArgs Type**: The strongly typed event arguments class located in `LegacyLab.API.Events.EventArgs.*`.
 - **Writable**: Fields and properties that your handler can modify to influence the game outcome.
 - **Player Property**: All `PlayerEvents` args contain a `Player` wrapper property by default unless specific actors (`Cuffer`, `Target`, `Attacker`) are noted.

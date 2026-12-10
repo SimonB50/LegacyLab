@@ -1,6 +1,6 @@
 using LegacyLab.API.Enums;
 
-#if SERVER_GE_11 || SERVER_GE_12 || SERVER_GE_13
+#if SERVER_GE_11
 using PlayerStatsSystem;
 #endif
 
@@ -16,13 +16,13 @@ public class PlayerDyingEventArgs
 
     public DamageType DamageType { get; }
 
-#if SERVER_GE_11 || SERVER_GE_12 || SERVER_GE_13
+#if SERVER_GE_11
     public DamageHandlerBase DamageHandler { get; }
 #endif
 
     public bool IsAllowed { get; set; } = true;
 
-#if SERVER_GE_11 || SERVER_GE_12 || SERVER_GE_13
+#if SERVER_GE_11
     public PlayerDyingEventArgs(Features.Wrappers.Player target, Features.Wrappers.Player attacker, DamageType damageType, DamageHandlerBase damageHandler)
     {
         Target = target;

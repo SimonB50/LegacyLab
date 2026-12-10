@@ -3,9 +3,17 @@ using System.Collections.Generic;
 
 using HarmonyLib;
 
-#if SERVER_GE_11
+#if SERVER_GE_11 && SERVER_LE_13
 using InventorySystem.Items.Firearms.BasicMessages;
 using Mirror;
+#elif SERVER_GE_14
+using System.Reflection;
+using System.Reflection.Emit;
+
+using InventorySystem.Items.Firearms;
+using InventorySystem.Items.Firearms.Modules;
+
+using LegacyLab.API.Features;
 #endif
 
 using LegacyLab.API.Events.EventArgs.Player;
@@ -68,11 +76,55 @@ public class ReloadingWeaponAudioPatch
 [HarmonyPatch(typeof(WeaponManager), "CmdReload")]
 #elif SERVER_GE_9 && SERVER_LE_10
 [HarmonyPatch(typeof(WeaponManager), nameof(WeaponManager.CallCmdReload))]
-#elif SERVER_GE_11
+#elif SERVER_GE_11 && SERVER_LE_13
 [HarmonyPatch(typeof(FirearmBasicMessagesHandler), "ServerRequestReceived")]
+#elif SERVER_GE_14
+[HarmonyPatch(typeof(AnimatorReloaderModuleBase), nameof(AnimatorReloaderModuleBase.ServerProcessCmd))]
 #endif
 public class ReloadingWeaponPatch
 {
+#if SERVER_GE_14
+    // The game validates a player's reload/unload request with IReloadUnloadValidatorModule.ValidateReload/Unload and
+    // then raises LabAPI's ReloadingWeapon/UnloadingWeapon; both calls are wrapped so the event runs only for requests
+    // the game would accept, and a cancelled one is rejected by the game itself (the client stops its animation).
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = new(instructions);
+        int replaced = 0;
+        foreach (CodeInstruction code in codes)
+        {
+            if (code.opcode != OpCodes.Call || code.operand is not MethodInfo method || method.DeclaringType != typeof(IReloadUnloadValidatorModule))
+                continue;
+
+            if (method.Name == nameof(IReloadUnloadValidatorModule.ValidateReload) || method.Name == nameof(IReloadUnloadValidatorModule.ValidateUnload))
+            {
+                code.operand = AccessTools.Method(typeof(ReloadingWeaponPatch), method.Name);
+                replaced++;
+            }
+        }
+
+        if (replaced != 2)
+            ConsoleLogger.Error("[HarmonyPatch] Failed to patch the ReloadingWeapon player event.");
+
+        return codes;
+    }
+
+    public static bool ValidateReload(Firearm firearm) => IReloadUnloadValidatorModule.ValidateReload(firearm) && RaiseReloading(firearm);
+
+    public static bool ValidateUnload(Firearm firearm) => IReloadUnloadValidatorModule.ValidateUnload(firearm) && RaiseReloading(firearm);
+
+    private static bool RaiseReloading(Firearm firearm)
+    {
+        var player = firearm.Owner != null ? Features.Wrappers.Player.Get(firearm.Owner.gameObject) : null;
+        if (player == null)
+            return true;
+
+        var ev = new PlayerReloadingWeaponEventArgs(player, player.CurrentItem);
+        PlayerEvents.OnPlayerReloadingWeapon(ev);
+        return ev.IsAllowed;
+    }
+#endif
 #if SERVER_LE_10
     private static readonly Dictionary<int, float> BlockedReloadUntil = new();
     private static readonly Dictionary<int, float> AllowedReloadUntil = new();
@@ -281,7 +333,7 @@ public class ReloadingWeaponPatch
 
         return true;
     }
-#elif SERVER_GE_11
+#elif SERVER_GE_11 && SERVER_LE_13
     public static bool Prefix(NetworkConnection conn, RequestMessage msg)
     {
         if (msg.Request != RequestType.Reload && msg.Request != RequestType.Unload)

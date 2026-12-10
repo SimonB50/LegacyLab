@@ -1,6 +1,6 @@
 # Version Support
 
-Every LegacyLab build targets exactly one SCP: Secret Laboratory major version (`v5`–`v13`), but the whole API compiles on every version. Where the game lacks something, LegacyLab follows one rule:
+Every LegacyLab build targets exactly one SCP: Secret Laboratory major version (`v5`–`v14`), but the whole API compiles on every version. Where the game lacks something, LegacyLab follows one rule:
 
 - **Setters and actions** (`Player.Stamina = …`, `Map.SetLightColor(…)`, `Respawn.GrantTokens(…)`) do nothing, return `false`/`null` where they have a result, and log **one warning per feature**.
 - **Getters** quietly return a default (`0`, `null`, `false`, an empty list) and never log.
@@ -49,9 +49,9 @@ ConsoleLogger.Info($"Stamina works on {VersionSupport.GetRange(GameFeature.Stami
 | `StatusEffects` | `v9+` | `Player.GetEffect`, `StatusEffect` |
 | `EffectDurations` | `v10+` | `StatusEffect` durations |
 | `Stamina` | `v10+` | `Player.Stamina` |
-| `RespawnTickets` | `v10`–`v11` | `Respawn.GetTickets` / `GrantTickets` / `SetTickets` |
-| `RespawnTokens` | `v12+` | `Respawn.GetTokens` / `GrantTokens` / `RemoveTokens` / `ResetTokens` |
-| `RespawnDominance` | `v12+` | `Respawn.GetDominance` / `ForceDominance` / `DominatingTeam` |
+| `RespawnTickets` | `v10`–`v11`, `v14+` (main waves' respawn tokens) | `Respawn.GetTickets` / `GrantTickets` / `SetTickets` |
+| `RespawnTokens` | `v12`–`v13` | `Respawn.GetTokens` / `GrantTokens` / `RemoveTokens` / `ResetTokens` |
+| `RespawnDominance` | `v12`–`v13` | `Respawn.GetDominance` / `ForceDominance` / `DominatingTeam` |
 | `Dummies` | `v13+` | `Dummy` (other versions are planned) |
 | `SpectatedPlayer` | `v11+` | `Player.SpectatedPlayer` |
 

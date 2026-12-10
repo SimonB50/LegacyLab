@@ -164,6 +164,12 @@ public static class Timing
     }
 
     /// <summary>
+    /// Gets a value indicating whether the calling thread is the game's main thread (also <see langword="true"/> before
+    /// the loader initialised timing, when the thread is not known yet).
+    /// </summary>
+    internal static bool IsMainThread => _mainThreadId == -1 || Thread.CurrentThread.ManagedThreadId == _mainThreadId;
+
+    /// <summary>
     /// Creates the update loop. Called by the loader on the main thread before plugins are enabled.
     /// </summary>
     internal static void Initialize()

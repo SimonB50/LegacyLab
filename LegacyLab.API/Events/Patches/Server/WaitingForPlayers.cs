@@ -29,7 +29,7 @@ public static class WaitingForPlayersPatch
 #elif SERVER_IS_6
         MethodInfo originalInit = AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager._Init));
         MethodBase moveNext = AccessTools.EnumeratorMoveNext(originalInit);
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         return AccessTools.Method(typeof(CharacterClassManager), nameof(CharacterClassManager.Start));
 #endif
 #if SERVER_LE_8

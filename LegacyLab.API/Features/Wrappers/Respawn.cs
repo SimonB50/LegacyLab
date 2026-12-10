@@ -6,6 +6,13 @@ using Respawning;
 using System.Linq;
 #endif
 
+#if SERVER_GE_14
+using PlayerRoles;
+
+using Respawning.Waves;
+using Respawning.Waves.Generic;
+#endif
+
 using LegacyLab.API.Enums;
 
 using UnityEngine;
@@ -26,6 +33,15 @@ public static class Respawn
 #if SERVER_LE_9
             MTFRespawn ctrl = Controller;
             return ctrl != null ? Mathf.Max(0f, ctrl.timeToNextRespawn) : 0f;
+#elif SERVER_GE_14
+            float? soonest = null;
+            foreach (SpawnableWaveBase wave in WaveManager.Waves)
+            {
+                if (wave is TimeBasedWave timed && wave is not IMiniWave && wave.Configuration.IsEnabled)
+                    soonest = soonest.HasValue ? Mathf.Min(soonest.Value, timed.Timer.TimeLeft) : timed.Timer.TimeLeft;
+            }
+
+            return Mathf.Max(0f, soonest ?? 0f);
 #elif SERVER_GE_10
             if (RespawnManager.Singleton == null)
                 return 0f;
@@ -42,6 +58,12 @@ public static class Respawn
             MTFRespawn ctrl = Controller;
             if (ctrl != null)
                 ctrl.timeToNextRespawn = Mathf.Max(0f, value);
+#elif SERVER_GE_14
+            foreach (SpawnableWaveBase wave in WaveManager.Waves)
+            {
+                if (wave is TimeBasedWave timed && wave is not IMiniWave)
+                    timed.Timer.SetTime(timed.Timer.SpawnIntervalSeconds - Mathf.Max(0f, value));
+            }
 #elif SERVER_GE_10
             if (RespawnManager.Singleton != null)
             {
@@ -61,6 +83,10 @@ public static class Respawn
             if (ctrl == null)
                 return Enums.Team.None;
             return ctrl.nextWaveIsCI ? Enums.Team.ChaosInsurgency : Enums.Team.FoundationForces;
+#elif SERVER_GE_14
+            return WaveManager.State != WaveQueueState.Idle && WaveManager._nextWave != null
+                ? FromFaction(WaveManager._nextWave.TargetFaction)
+                : Enums.Team.None;
 #elif SERVER_GE_10
             if (RespawnManager.Singleton == null)
                 return Enums.Team.None;
@@ -85,6 +111,20 @@ public static class Respawn
                 ctrl.nextWaveIsCI = true;
             else if (value == Enums.Team.FoundationForces)
                 ctrl.nextWaveIsCI = false;
+#elif SERVER_GE_14
+            // v14 picks a wave only when its timer runs out; this changes (or with None cancels) a wave already picked.
+            if (value == null || WaveManager.State == WaveQueueState.Idle || WaveManager._nextWave == null)
+                return;
+
+            if (value == Enums.Team.None)
+            {
+                WaveManager._nextWave = null;
+                WaveManager.State = WaveQueueState.Idle;
+            }
+            else if (TryGetWave(value, WaveManager._nextWave is IMiniWave, out SpawnableWaveBase wave))
+            {
+                WaveManager._nextWave = wave;
+            }
 #elif SERVER_GE_10
             if (RespawnManager.Singleton == null || value == null)
                 return;
@@ -106,6 +146,8 @@ public static class Respawn
 #if SERVER_LE_9
             MTFRespawn ctrl = Controller;
             return ctrl != null && (ctrl.loaded || ctrl.chopperStarted);
+#elif SERVER_GE_14
+            return WaveManager.State != WaveQueueState.Idle;
 #elif SERVER_GE_10
             if (RespawnManager.Singleton == null)
                 return false;
@@ -126,6 +168,9 @@ public static class Respawn
 
         ctrl.nextWaveIsCI = false;
         ctrl.RespawnDeadPlayers();
+#elif SERVER_GE_14
+        if (TryGetWave(Enums.Team.FoundationForces, false, out SpawnableWaveBase wave))
+            WaveManager.InitiateRespawn(wave);
 #elif SERVER_GE_10
         RespawnManager.Singleton?.ForceSpawnTeam(SpawnableTeamType.NineTailedFox);
 #endif
@@ -140,6 +185,9 @@ public static class Respawn
 
         ctrl.nextWaveIsCI = true;
         ctrl.RespawnDeadPlayers();
+#elif SERVER_GE_14
+        if (TryGetWave(Enums.Team.ChaosInsurgency, false, out SpawnableWaveBase wave))
+            WaveManager.InitiateRespawn(wave);
 #elif SERVER_GE_10
         RespawnManager.Singleton?.ForceSpawnTeam(SpawnableTeamType.ChaosInsurgency);
 #endif
@@ -154,8 +202,9 @@ public static class Respawn
     }
 
     /// <summary>
-    /// Gets a value indicating whether the running version decides respawn waves with tickets (v10-v11): each team
-    /// has a whole number of tickets that waves use up.
+    /// Gets a value indicating whether the running version decides respawn waves with tickets (v10-v11, v14+): each
+    /// team has a whole number of tickets that waves use up. On v14+ these are the respawn tokens of the team's main
+    /// wave (mini waves do not use them).
     /// </summary>
     public static bool SupportsTickets => VersionSupport.IsSupported(GameFeature.RespawnTickets);
 
@@ -166,7 +215,7 @@ public static class Respawn
     public static bool SupportsTokens => VersionSupport.IsSupported(GameFeature.RespawnTokens);
 
     /// <summary>
-    /// Gets the respawn tickets of a team (v10-v11).
+    /// Gets the respawn tickets of a team (v10-v11, v14+).
     /// </summary>
     /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
     /// <returns>The tickets, or 0 when unsupported.</returns>
@@ -176,6 +225,8 @@ public static class Respawn
         return RespawnTickets.Singleton != null && TryGetSpawnableTeam(team, out SpawnableTeamType type)
             ? RespawnTickets.Singleton.GetAvailableTickets(type)
             : 0;
+#elif SERVER_GE_14
+        return TryGetWave(team, false, out SpawnableWaveBase wave) && wave is ILimitedWave limited ? limited.RespawnTokens : 0;
 #else
         VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.GetTickets");
         return 0;
@@ -183,24 +234,26 @@ public static class Respawn
     }
 
     /// <summary>
-    /// Adds respawn tickets to a team (v10-v11); a negative amount removes them.
+    /// Adds respawn tickets to a team (v10-v11, v14+); a negative amount removes them.
     /// </summary>
     /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
     /// <param name="amount">The tickets to add.</param>
-    /// <param name="overrideLocks">Whether to grant even while the game locks tickets.</param>
+    /// <param name="overrideLocks">Whether to grant even while the game locks tickets (v10-v11).</param>
     /// <returns><see langword="true"/> if granted.</returns>
     public static bool GrantTickets(Enums.Team team, int amount, bool overrideLocks = false)
     {
 #if SERVER_GE_10 && SERVER_LE_11
         return RespawnTickets.Singleton != null && TryGetSpawnableTeam(team, out SpawnableTeamType type)
             && RespawnTickets.Singleton.GrantTickets(type, amount, overrideLocks);
+#elif SERVER_GE_14
+        return SetTickets(team, GetTickets(team) + amount);
 #else
         return VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.GrantTickets");
 #endif
     }
 
     /// <summary>
-    /// Sets the respawn tickets of a team (v10-v11).
+    /// Sets the respawn tickets of a team (v10-v11, v14+).
     /// </summary>
     /// <param name="team"><see cref="Enums.Team.FoundationForces"/> or <see cref="Enums.Team.ChaosInsurgency"/>.</param>
     /// <param name="amount">The new ticket count.</param>
@@ -209,6 +262,13 @@ public static class Respawn
     {
 #if SERVER_GE_10 && SERVER_LE_11
         return GrantTickets(team, Mathf.Max(0, amount) - GetTickets(team), true);
+#elif SERVER_GE_14
+        if (!TryGetWave(team, false, out SpawnableWaveBase wave) || wave is not ILimitedWave limited)
+            return false;
+
+        limited.RespawnTokens = Mathf.Max(0, amount);
+        WaveUpdateMessage.ServerSendUpdate(wave, UpdateMessageFlags.Tokens);
+        return true;
 #else
         return VersionSupport.Report(GameFeature.RespawnTickets, "Respawn.SetTickets");
 #endif
@@ -221,7 +281,7 @@ public static class Respawn
     /// <returns>The tokens, or 0 when unsupported.</returns>
     public static float GetTokens(Enums.Team team)
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
             return 0f;
 
@@ -241,7 +301,7 @@ public static class Respawn
     /// <returns><see langword="true"/> if granted.</returns>
     public static bool GrantTokens(Enums.Team team, float tokens)
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
             return false;
 
@@ -260,7 +320,7 @@ public static class Respawn
     /// <returns><see langword="true"/> if removed.</returns>
     public static bool RemoveTokens(Enums.Team team, float tokens)
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
             return false;
 
@@ -276,7 +336,7 @@ public static class Respawn
     /// </summary>
     public static void ResetTokens()
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         RespawnTokensManager.ResetTokens();
 #else
         VersionSupport.Report(GameFeature.RespawnTokens, "Respawn.ResetTokens");
@@ -290,7 +350,7 @@ public static class Respawn
     /// <returns>The dominance, or 0 when unsupported.</returns>
     public static float GetDominance(Enums.Team team)
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         return TryGetSpawnableTeam(team, out SpawnableTeamType type) ? RespawnTokensManager.GetTeamDominance(type) : 0f;
 #else
         VersionSupport.Report(GameFeature.RespawnDominance, "Respawn.GetDominance");
@@ -306,7 +366,7 @@ public static class Respawn
     /// <returns><see langword="true"/> if set.</returns>
     public static bool ForceDominance(Enums.Team team, float dominance)
     {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
         if (!TryGetSpawnableTeam(team, out SpawnableTeamType type))
             return false;
 
@@ -324,7 +384,7 @@ public static class Respawn
     {
         get
         {
-#if SERVER_GE_12
+#if SERVER_GE_12 && SERVER_LE_13
             return RespawnTokensManager.DominatingTeam switch
             {
                 SpawnableTeamType.NineTailedFox => Enums.Team.FoundationForces,
@@ -338,7 +398,37 @@ public static class Respawn
         }
     }
 
-#if SERVER_GE_10
+#if SERVER_GE_14
+    private static Enums.Team FromFaction(Faction faction) => faction switch
+    {
+        Faction.FoundationStaff => Enums.Team.FoundationForces,
+        Faction.FoundationEnemy => Enums.Team.ChaosInsurgency,
+        _ => Enums.Team.None,
+    };
+
+    private static bool TryGetWave(Enums.Team team, bool miniWave, out SpawnableWaveBase wave)
+    {
+        wave = null;
+        Faction faction;
+        if (team == Enums.Team.FoundationForces)
+            faction = Faction.FoundationStaff;
+        else if (team == Enums.Team.ChaosInsurgency)
+            faction = Faction.FoundationEnemy;
+        else
+            return false;
+
+        foreach (SpawnableWaveBase candidate in WaveManager.Waves)
+        {
+            if (candidate.TargetFaction == faction && candidate is IMiniWave == miniWave)
+            {
+                wave = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+#elif SERVER_GE_10
     private static bool TryGetSpawnableTeam(Enums.Team team, out SpawnableTeamType type)
     {
         if (team == Enums.Team.FoundationForces)

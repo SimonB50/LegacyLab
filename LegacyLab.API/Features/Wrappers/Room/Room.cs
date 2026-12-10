@@ -167,13 +167,19 @@ public partial class Room : IEquatable<Room>
     {
         EnsureCachePopulated();
 
+#if !SERVER_GE_14
+        // v14 moved the surface (about y = 300) and the pocket dimension; RoomUtils covers both there.
         if (position.y > 900f)
             return Get(RoomType.Surface);
 
         if (position.y < -1500f)
             return Get(RoomType.Pocket);
+#endif
 
-#if SERVER_GE_11
+#if SERVER_GE_14
+        if (MapGeneration.RoomUtils.TryGetRoom(position, out MapGeneration.RoomIdentifier identifier))
+            return Get(identifier);
+#elif SERVER_GE_11
         MapGeneration.RoomIdentifier identifier = MapGeneration.RoomIdUtils.RoomAtPosition(position);
         if (identifier == null)
         {

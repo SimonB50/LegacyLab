@@ -234,7 +234,7 @@ public partial class Player
     }
 #endif
 
-#if SERVER_IS_11 || SERVER_IS_12 || SERVER_IS_13
+#if SERVER_GE_11
     /// <summary>
     /// Drops all items and ammo from the player's inventory.
     /// </summary>
@@ -269,6 +269,27 @@ public partial class Player
         if (Inventory.items.Count > beforeCount)
             return new Item(this, Inventory.items[Inventory.items.Count - 1]);
         return null;
+#elif SERVER_GE_14
+        if (!InventoryItemLoader.AvailableItems.ContainsKey(itemType.Value))
+            return null;
+
+        // AdminCommand: the game inserts a full magazine itself (MagazineModule.OnAdded).
+        ItemBase added = Inventory.ServerAddItem(itemType.Value, ItemAddReason.AdminCommand);
+        if (added is Firearm firearm)
+        {
+            uint code = 0U;
+            if (ReferenceHub != null &&
+                AttachmentsServerHandler.PlayerPreferences.TryGetValue(ReferenceHub, out Dictionary<global::ItemType, uint> prefs) &&
+                prefs.TryGetValue(added.ItemTypeId, out uint prefCode))
+            {
+                code = prefCode;
+            }
+
+            FirearmModules.SetAttachments(firearm, firearm.ValidateAttachmentsCode(code));
+            FirearmModules.SetAmmo(firearm, FirearmModules.GetMaxAmmo(firearm));
+        }
+
+        return added != null ? new Item(this, added) : null;
 #elif SERVER_GE_11
         if (!InventoryItemLoader.AvailableItems.ContainsKey(itemType.Value))
             return null;

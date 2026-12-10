@@ -101,6 +101,49 @@ public static class SpawningPatch
         Spawnpoint = null;
     }
 }
+#elif SERVER_GE_14
+// v14: PlayerRoleManager.InitializeNewRole calls RoleSpawnpointManager.SetPosition, which moves the player to the
+// spawnpoint and raises the LabApi spawning events. It is replaced with the same logic plus our event.
+[HarmonyPatch(typeof(RoleSpawnpointManager), nameof(RoleSpawnpointManager.SetPosition))]
+public static class SpawningPatch
+{
+    public static bool Prefix(ReferenceHub hub, PlayerRoleBase newRole)
+    {
+        if (!NetworkServer.active || newRole is not IFpcRole fpcRole || fpcRole.SpawnpointHandler == null)
+            return false;
+
+        bool useSpawnPoint = fpcRole.SpawnpointHandler.TryGetSpawnpoint(out Vector3 position, out float horizontalRotation);
+        bool spawnFlag = newRole.ServerSpawnFlags.HasFlag(RoleSpawnFlags.UseSpawnpoint);
+
+        // Our event keeps its old meaning: raised only when the player is really moved to a spawnpoint.
+        PlayerWrapper player = hub != null ? PlayerWrapper.Get(hub.gameObject) : null;
+        if (player != null && useSpawnPoint && spawnFlag)
+        {
+            var ev = new PlayerSpawningEventArgs(player, Enums.RoleType.Of(newRole.RoleTypeId), position);
+            PlayerEvents.OnPlayerSpawning(ev);
+            position = ev.Position;
+        }
+
+        var labEv = new global::LabApi.Events.Arguments.PlayerEvents.PlayerSpawningEventArgs(hub, newRole, useSpawnPoint, position, horizontalRotation);
+        global::LabApi.Events.Handlers.PlayerEvents.OnSpawning(labEv);
+        if (!labEv.IsAllowed)
+            return false;
+
+        position = labEv.SpawnLocation;
+        horizontalRotation = labEv.HorizontalRotation;
+        useSpawnPoint = labEv.UseSpawnPoint;
+        if (spawnFlag && useSpawnPoint)
+        {
+            hub.transform.position = position;
+            if (fpcRole.FpcModule.MouseLook != null)
+                fpcRole.FpcModule.MouseLook.CurrentHorizontal = horizontalRotation;
+        }
+
+        global::LabApi.Events.Handlers.PlayerEvents.OnSpawned(
+            new global::LabApi.Events.Arguments.PlayerEvents.PlayerSpawnedEventArgs(hub, newRole, useSpawnPoint, position, horizontalRotation));
+        return false;
+    }
+}
 #else
 // v12+: RoleSpawnpointManager subscribes a lambda to PlayerRoleManager.OnRoleChanged that moves the player to the
 // spawnpoint. The lambda is replaced with the same logic plus the event.

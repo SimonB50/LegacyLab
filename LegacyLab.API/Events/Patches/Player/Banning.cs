@@ -21,7 +21,7 @@ namespace LegacyLab.API.Events.Patches.Player;
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(GameObject), typeof(long), typeof(string), typeof(string), typeof(bool) })]
 #elif SERVER_IS_12
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(ReferenceHub), typeof(CommandSystem.ICommandSender), typeof(string), typeof(long) })]
-#elif SERVER_IS_13
+#elif SERVER_GE_13
 [HarmonyPatch(typeof(BanPlayer), nameof(BanPlayer.BanUser), new[] { typeof(Footprinting.Footprint), typeof(CommandSystem.ICommandSender), typeof(string), typeof(long) })]
 #endif
 public class BanningPatch
@@ -97,7 +97,7 @@ public class BanningPatch
 
         return true;
     }
-#elif SERVER_IS_13
+#elif SERVER_GE_13
     public static bool Prefix(Footprinting.Footprint target, CommandSystem.ICommandSender issuer, ref string reason, long duration, ref bool __result)
     {
         // Duration 0 is forwarded to KickUser, which raises the kick events. Offline footprints have no player.

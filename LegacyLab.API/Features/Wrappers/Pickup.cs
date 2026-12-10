@@ -98,12 +98,21 @@ public class Pickup : IEquatable<Pickup>
 #elif SERVER_IS_10
             return Base.durability;
 #elif SERVER_GE_11
+#if SERVER_GE_14
+            if (Base is FirearmPickup firearmPickup)
+                return FirearmModules.GetPickupAmmo(firearmPickup);
+            if (Base is AmmoPickup ammoPickup)
+                return ammoPickup.SavedAmmo;
+            if (Base is MicroHIDPickup)
+                return FirearmModules.GetMicroHidEnergy(Base.Info.Serial) * 100f;
+#else
             if (Base is FirearmPickup firearmPickup)
                 return firearmPickup.Status.Ammo;
             if (Base is AmmoPickup ammoPickup)
                 return ammoPickup.SavedAmmo;
             if (Base is MicroHIDPickup hidPickup)
                 return hidPickup.Energy * 100f;
+#endif
             if (Base is RadioPickup radioPickup)
                 return radioPickup.SavedBattery * 100f;
 
@@ -122,6 +131,23 @@ public class Pickup : IEquatable<Pickup>
             Base.Networkinfo = info;
 #elif SERVER_IS_10
             Base.Networkdurability = value;
+#elif SERVER_GE_14
+            if (Base is FirearmPickup firearmPickup)
+            {
+                FirearmModules.SetPickupAmmo(firearmPickup, Mathf.RoundToInt(value));
+            }
+            else if (Base is AmmoPickup ammoPickup)
+            {
+                ammoPickup.NetworkSavedAmmo = (ushort)Mathf.Clamp(Mathf.RoundToInt(value), 0, ushort.MaxValue);
+            }
+            else if (Base is MicroHIDPickup)
+            {
+                FirearmModules.SetMicroHidEnergy(Base.Info.Serial, Mathf.Clamp01(value > 1f ? value / 100f : value));
+            }
+            else if (Base is RadioPickup radioPickup)
+            {
+                radioPickup.SavedBattery = Mathf.Clamp01(value > 1f ? value / 100f : value);
+            }
 #elif SERVER_GE_11
             if (Base is FirearmPickup firearmPickup)
             {
@@ -153,6 +179,12 @@ public class Pickup : IEquatable<Pickup>
 
 #if SERVER_LE_10
             return Type.IsWeapon || Type.IsAmmo ? Mathf.RoundToInt(Durability) : 0;
+#elif SERVER_GE_14
+            if (Base is FirearmPickup firearmPickup)
+                return FirearmModules.GetPickupAmmo(firearmPickup);
+            if (Base is AmmoPickup ammoPickup)
+                return ammoPickup.SavedAmmo;
+            return 0;
 #elif SERVER_GE_11
             if (Base is FirearmPickup firearmPickup)
                 return firearmPickup.Status.Ammo;
@@ -169,6 +201,15 @@ public class Pickup : IEquatable<Pickup>
 
 #if SERVER_LE_10
             Durability = Mathf.Max(0, value);
+#elif SERVER_GE_14
+            if (Base is FirearmPickup firearmPickup)
+            {
+                FirearmModules.SetPickupAmmo(firearmPickup, value);
+            }
+            else if (Base is AmmoPickup ammoPickup)
+            {
+                ammoPickup.NetworkSavedAmmo = (ushort)Mathf.Clamp(value, 0, ushort.MaxValue);
+            }
 #elif SERVER_GE_11
             if (Base is FirearmPickup firearmPickup)
             {
@@ -255,6 +296,8 @@ public class Pickup : IEquatable<Pickup>
             }
 
             return 0;
+#elif SERVER_GE_14
+            return FirearmModules.GetMaxAmmo(Type.Value);
 #elif SERVER_GE_11
             if (InventoryItemLoader.AvailableItems.TryGetValue(Type.Value, out ItemBase itemTemplate) &&
                 itemTemplate is Firearm firearmTemplate &&
@@ -285,6 +328,8 @@ public class Pickup : IEquatable<Pickup>
 #elif SERVER_IS_10
             global::Pickup.WeaponModifiers mods = Base.weaponMods;
             return (uint)((mods.Sight & 0xFF) | ((mods.Barrel & 0xFF) << 8) | ((mods.Other & 0xFF) << 16));
+#elif SERVER_GE_14
+            return Base is FirearmPickup firearmPickup ? FirearmModules.GetPickupAttachments(firearmPickup) : 0U;
 #elif SERVER_GE_11
             if (Base is FirearmPickup firearmPickup)
                 return firearmPickup.Status.Attachments;
@@ -301,6 +346,9 @@ public class Pickup : IEquatable<Pickup>
             SetAttachments((int)(value & 0xFF), (int)((value >> 8) & 0xFF), (int)((value >> 16) & 0xFF));
 #elif SERVER_IS_10
             SetAttachments((int)(value & 0xFF), (int)((value >> 8) & 0xFF), (int)((value >> 16) & 0xFF));
+#elif SERVER_GE_14
+            if (Base is FirearmPickup firearmPickup)
+                FirearmModules.SetPickupAttachments(firearmPickup, value);
 #elif SERVER_GE_11
             if (Base is FirearmPickup firearmPickup)
             {
@@ -405,7 +453,11 @@ public class Pickup : IEquatable<Pickup>
             InventoryItemLoader.AvailableItems.TryGetValue(Base.Info.ItemId, out ItemBase itemTemplate) &&
             itemTemplate is Firearm firearmTemplate)
         {
+#if SERVER_GE_14
+            uint code = FirearmModules.GetPickupAttachments(firearmPickup);
+#else
             uint code = firearmPickup.Status.Attachments;
+#endif
             code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.Sight, sight, out _);
             code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.Barrel, barrel, out _);
             code = SetCodeSlotIndex(firearmTemplate, code, AttachmentSlot.SideRail, other, out bool hadSide);
@@ -428,7 +480,11 @@ public class Pickup : IEquatable<Pickup>
             return -1;
         }
 
+#if SERVER_GE_14
+        uint code = FirearmModules.GetPickupAttachments(fp);
+#else
         uint code = fp.Status.Attachments;
+#endif
         uint bit = 1U;
         int slotIndex = 0;
         for (int i = 0; i < firearmTemplate.Attachments.Length; i++)
@@ -493,7 +549,7 @@ public class Pickup : IEquatable<Pickup>
             if (Base == null)
                 return Vector3.zero;
 
-#if SERVER_IS_13
+#if SERVER_GE_13
             return Base.Position;
 #else
             return Base.transform.position;
@@ -523,7 +579,7 @@ public class Pickup : IEquatable<Pickup>
             PickupSyncInfo info = Base.Info;
             info.ServerSetPositionAndRotation(value, Base.transform.rotation);
             Base.NetworkInfo = info;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
             Base.Position = value;
 #endif
         }
@@ -536,7 +592,7 @@ public class Pickup : IEquatable<Pickup>
             if (Base == null)
                 return Quaternion.identity;
 
-#if SERVER_IS_13
+#if SERVER_GE_13
             return Base.Rotation;
 #else
             return Base.transform.rotation;
@@ -566,7 +622,7 @@ public class Pickup : IEquatable<Pickup>
             PickupSyncInfo info = Base.Info;
             info.ServerSetPositionAndRotation(Base.transform.position, value);
             Base.NetworkInfo = info;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
             Base.Rotation = value;
 #endif
         }
@@ -895,7 +951,7 @@ public class Pickup : IEquatable<Pickup>
         Pickup wrapper = new(ipb);
         InitializeSpawnedPickupState(wrapper, itemTemplate, durability);
         return wrapper;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         if (!InventoryItemLoader.AvailableItems.TryGetValue(itemType.Value, out ItemBase itemTemplate) || itemTemplate?.PickupDropModel == null)
             return null;
 
@@ -913,6 +969,14 @@ public class Pickup : IEquatable<Pickup>
 #if SERVER_GE_11
     private static void InitializeSpawnedPickupState(Pickup wrapper, ItemBase itemTemplate, float? durability)
     {
+#if SERVER_GE_14
+        if (wrapper?.Base is FirearmPickup firearmPickup && itemTemplate is Firearm firearmTemplate)
+        {
+            FirearmModules.SetPickupAttachments(firearmPickup, firearmTemplate.ValidateAttachmentsCode(0U));
+            int ammo = durability.HasValue ? Mathf.RoundToInt(durability.Value) : FirearmModules.GetMaxAmmo(firearmTemplate.ItemTypeId);
+            FirearmModules.SetPickupAmmo(firearmPickup, ammo);
+        }
+#else
         if (wrapper?.Base is FirearmPickup firearmPickup && itemTemplate is Firearm firearmTemplate)
         {
             uint defaultCode = firearmTemplate.ValidateAttachmentsCode(0U);
@@ -923,6 +987,7 @@ public class Pickup : IEquatable<Pickup>
             FirearmStatusFlags flags = ammo > 0 ? FirearmStatusFlags.MagazineInserted : FirearmStatusFlags.None;
             firearmPickup.NetworkStatus = new FirearmStatus(ammo, flags, defaultCode);
         }
+#endif
         else if (durability.HasValue)
         {
             wrapper.Durability = durability.Value;

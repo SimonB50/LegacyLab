@@ -103,6 +103,60 @@ internal static class InteractingElevatorContext
         set => currentPlayer = value;
     }
 }
+#elif SERVER_GE_14
+/// <summary>
+/// Replaces <see cref="ElevatorChamber.ServerInteract"/> (the vanilla logic, LabAPI events included, is copied) to
+/// raise <c>InteractingElevator</c> (cancellable) and <c>InteractedElevator</c>.
+/// </summary>
+[HarmonyPatch(typeof(ElevatorChamber), nameof(ElevatorChamber.ServerInteract))]
+public static class InteractingElevatorPatch
+{
+    public static bool Prefix(ElevatorChamber __instance, ReferenceHub ply, byte colliderId)
+    {
+        if (__instance == null || ply == null)
+            return true;
+
+        bool isAllowed = __instance.IsReadyForUserInput && __instance.DestinationDoor.ActiveLocks == 0;
+
+        ElevatorPanel panel = null;
+        foreach (ElevatorPanel candidate in ElevatorPanel.AllPanels)
+        {
+            if (candidate.AssignedChamber == __instance && candidate.ColliderId == colliderId)
+            {
+                panel = candidate;
+                break;
+            }
+        }
+
+        if (panel == null)
+            return true;
+
+        PlayerWrapper player = PlayerWrapper.Get(ply.gameObject);
+        ElevatorWrapper elevator = ElevatorWrapper.Get(__instance);
+        if (isAllowed && player != null && elevator != null)
+        {
+            var ev = new InteractingElevatorEventArgs(player, elevator, true);
+            PlayerEvents.OnInteractingElevator(ev);
+            isAllowed = ev.IsAllowed;
+        }
+
+        var labApiInteracting = new global::LabApi.Events.Arguments.PlayerEvents.PlayerInteractingElevatorEventArgs(ply, __instance, panel)
+        {
+            IsAllowed = isAllowed,
+        };
+        global::LabApi.Events.Handlers.PlayerEvents.OnInteractingElevator(labApiInteracting);
+        if (!labApiInteracting.IsAllowed)
+            return false;
+
+        __instance.ServerSetDestination(__instance.NextLevel, false);
+        global::LabApi.Events.Handlers.PlayerEvents.OnInteractedElevator(new global::LabApi.Events.Arguments.PlayerEvents.PlayerInteractedElevatorEventArgs(ply, __instance, panel));
+
+        if (player != null && elevator != null)
+            PlayerEvents.OnInteractedElevator(new InteractedElevatorEventArgs(player, elevator));
+
+        return false;
+    }
+}
 #elif SERVER_GE_12
 [HarmonyPatch(typeof(ElevatorManager), "ServerReceiveMessage")]
 public static class InteractingElevatorPatch

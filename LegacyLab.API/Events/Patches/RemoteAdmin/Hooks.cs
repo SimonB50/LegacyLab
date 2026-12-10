@@ -648,7 +648,10 @@ public static class RemoteAdminProcessQueryLegacyPatch
 
         string command = query[0].ToUpper();
 
-        PlayerWrapper raSender = __instance != null ? PlayerWrapper.Get(__instance.gameObject) : null;
+        // Server.ExecuteRemoteAdminCommand runs through the host's processor: the sender is the server (null), as on v9+.
+        PlayerWrapper raSender = __instance != null && __instance != Server.CommandOutputCapture.HostProcessor
+            ? PlayerWrapper.Get(__instance.gameObject)
+            : null;
         RemoteAdminCommandExecutingEventArgs executing = Hooks.RaiseExecuting(raSender, q, query);
         if (executing != null)
         {

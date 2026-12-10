@@ -4,7 +4,7 @@ _layout: landing
 
 # Welcome to LegacyLab Documentation
 
-**LegacyLab** is a unified, multi-version plugin framework and API for **SCP: Secret Laboratory** dedicated servers. It enables developers to target **9 major game versions (`v5` through `v13`)** from a single codebase using MSBuild conditional properties, automatic assembly publicizing, and version-aware preprocessor symbols.
+**LegacyLab** is a unified, multi-version plugin framework and API for **SCP: Secret Laboratory** dedicated servers. It enables developers to target **10 major game versions (`v5` through `v14`)** from a single codebase using MSBuild conditional properties, automatic assembly publicizing, and version-aware preprocessor symbols.
 
 ---
 
@@ -24,7 +24,7 @@ Explore the documentation guides and API references:
 
 ## Key Highlights
 
-- **Multi-Version Targeting (`v5` – `v13`):** Supports legacy Mono .NET 3.5 UNet servers all the way up to modern .NET 4.8 Mirror servers seamlessly.
+- **Multi-Version Targeting (`v5` – `v14`):** Supports legacy Mono .NET 3.5 UNet servers all the way up to modern .NET 4.8 Mirror servers seamlessly.
 - **Unified Wrappers:** Clean, high-level object wrappers for `Player`, `Server`, `Round`, `Map`, `Room`, `Door`, `Elevator`, `TeslaGate`, `Item`, `Pickup`, and more.
 - **Modular Event System:** Subscribe via auto-registered `EventModule` subclasses or static event delegates (`ServerEvents`, `PlayerEvents`, `RoundEvents`, etc.).
 - **Built-in Safe Execution:** Event handler exceptions are caught and logged per-plugin, preventing crashes from cascading to other plugins or the server engine.

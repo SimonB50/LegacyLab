@@ -85,7 +85,7 @@ public static class EndingRoundPatch
         }
 #endif
 
-        var team = (LeadingTeam)(int)leadingTeam;
+        var team = ToLeadingTeam(leadingTeam);
         var ev = new RoundEndingEventArgs(team);
         RoundEvents.OnEnding(ev);
 
@@ -96,8 +96,10 @@ public static class EndingRoundPatch
             __instance.roundEnded = false;
 #elif SERVER_IS_11
             __instance.RoundEnded = false;
-#elif SERVER_IS_10 || SERVER_IS_12 || SERVER_IS_13
+#elif SERVER_IS_10 || (SERVER_GE_12 && SERVER_LE_13)
             __instance._roundEnded = false;
+#elif SERVER_GE_14
+            __instance.IsRoundEnded = false;
 #endif
             return false;
         }
@@ -120,9 +122,26 @@ public static class EndingRoundPatch
         }
 #endif
 
-        var team = (LeadingTeam)(int)leadingTeam;
+        var team = ToLeadingTeam(leadingTeam);
         RoundWrapper.OnRoundEnded();
         RoundEvents.OnEnded(new RoundEndedEventArgs(team, RoundWrapper.Duration));
+    }
+
+    private static LeadingTeam ToLeadingTeam(RoundSummary.LeadingTeam leadingTeam)
+    {
+#if SERVER_GE_14
+        // v14 inserted Flamingos before Draw, so the values no longer line up.
+        return leadingTeam switch
+        {
+            RoundSummary.LeadingTeam.FacilityForces => LeadingTeam.FacilityForces,
+            RoundSummary.LeadingTeam.ChaosInsurgency => LeadingTeam.ChaosInsurgency,
+            RoundSummary.LeadingTeam.Anomalies => LeadingTeam.Anomalies,
+            RoundSummary.LeadingTeam.Flamingos => LeadingTeam.Flamingos,
+            _ => LeadingTeam.Draw,
+        };
+#else
+        return (LeadingTeam)(int)leadingTeam;
+#endif
     }
 #endif
 }

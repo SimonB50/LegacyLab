@@ -1,6 +1,6 @@
 # In-Game Testing & Verification
 
-LegacyLab compiles against **9 major game versions (`v5` through `v13`)**, but compile-time success does not guarantee that Harmony runtime patches intercept the exact intended IL offset or that network packets behave identically across all client versions.
+LegacyLab compiles against **10 major game versions (`v5` through `v14`)**, but compile-time success does not guarantee that Harmony runtime patches intercept the exact intended IL offset or that network packets behave identically across all client versions.
 
 To validate stability and event firing under live conditions, every feature and event category ships with comprehensive verification test handlers and diagnostic commands in **`LegacyLab.ExamplePlugin`**. This document describes how to execute the test suite, test scenarios, and track verification status.
 
@@ -89,6 +89,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | **`v9` / `v10`** | Transition to **Mirror** networking | `CommandProcessor`, network scale synchronization, `CufferId` handcuffs with automatic release logic. |
 | **`v11`** | `InventorySystem` overhaul | New inventory architecture, `DisarmedPlayers`, first server-reported spectator targets. |
 | **`v13`** *(or `v12`)* | `PlayerRoles` & Modern Engine | Modern role and movement architecture (`PlayerRoleManager`, `FpcExtensionMethods`). |
+| **`v14`** | LabApi, wave respawns, firearm modules | Patches that now chain after LabApi events (`IsAllowed`), new Cassie, SCP-914 upgrader, reserved slots on the transport. |
 
 ---
 
@@ -99,49 +100,49 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 - `—` Not applicable / feature not available on that engine version.
 - *(empty)* Test pending live confirmation.
 
-| Feature / Event Hook | `v5` | `v6` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12` | `v13` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Handler Exception Isolation | ✔ | | | | | | | | |
-| `RemoteAdminCommandExecuting` (Log + Block) | ✔ | | | | | | | | |
-| `ConsoleCommandExecuting` (`lltest`) | ✔ | | | | | | | | |
-| `PlayerConsoleCommandExecuting` (`.lltest`) | — | — | — | | | | | | |
-| `PlayerSpawning` (`SPAWNPOS`) | — | | | | | | | | |
-| `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | — | — | — | — | — | — | | | |
-| Handcuffs (`PlayerHandcuffing` / `PlayerUncuffing`) | | | | | | | | | |
-| Network hot paths (`TESTNET hide`/`fake*`, optimised) | | | | | | | | | |
-| `PlayerSpawningRagdoll` (`EVENTBLOCK ragdoll`) | | | | | | | | | |
-| `ExplodingGrenade` (`EVENTBLOCK grenade`) | | | | | | | | | |
-| `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | |
-| `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | |
-| `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | |
-| `Scp049Reviving` (`EVENTBLOCK revive`) | | | | | | | | | |
-| `Scp096Enraging` / `Scp096RageEnded` (`EVENTBLOCK enrage`) | | | | | | | | | |
-| `Scp106Containing` (`EVENTBLOCK contain`) | | | | | | | | — | — |
-| `EnteringPocketDimension` (`EVENTBLOCK pocket`) | | | | | | | | | |
-| `Escaping`/`FailingEscapePocketDimension` (`pdescape`, `pddeath`) | — | | | | | | | | |
-| `Scp079GainingExperience` / `Scp079GainingLevel` (`079exp`, `079boost`, `079level`) | — | — | — | | | | | | |
-| `Scp079InteractingDoor` / `Scp079LockingDoor` (`079door`, `079lock`) | — | — | — | | | | | | |
-| `Scp079InteractingTesla` / `Scp079InteractingElevator` (`079tesla`, `079elevator`) | — | — | — | | | | | | |
-| `Scp079LockingDown` (`079lockdown`) | — | — | — | | | | | | |
-| `Scp079UsingSpeaker` (`079speaker`) | — | — | — | | | | | — | — |
-| `Scp106CreatingPortal` (`106portal`) | | | | | | | | — | — |
-| `Scp106Teleporting` / `Scp106UsingHuntersAtlas` (`106tp`) | — | | | | | | | | |
-| `Scp106Stalking` (`106stalk`) | — | — | — | — | — | — | — | | |
-| `Scp096AddingTarget` / `Charging` / `PryingGate` (`096target`, `096charge`, `096pry`) | — | — | — | — | — | | | | |
-| `Scp173PlacingTantrum` / `UsingBreakneck` / `Blinking` (`173tantrum`, `173breakneck`, `173blink`) | — | — | — | — | — | — | | | |
-| `Scp939PlacingAmnesticCloud` / `Lunging` (`939cloud`, `939lunge`) | — | — | — | — | — | — | — | | |
-| `Scp049UsingSense` / `UsingCall` (`049sense`, `049call`) | — | — | — | — | — | — | — | | |
-| Lights: blackout (`LIGHTS blackout`) | — | — | — | | | | | | |
-| Lights: on/off, intensity, color (`LIGHTS on/off/intensity/color`) | — | — | — | — | — | | | | |
-| Artificial health (`TESTPLAYER <id> ahp`) | — | — | — | — | | | | | |
-| Lockers (`LOCKERS`) | | | | | | | | | |
-| Generators (`GENERATORS`) | — | — | — | | | | | | |
-| Ragdolls (`RAGDOLLS`) | | | | | | | | | |
-| Status effects (`EFFECTS`) | — | — | — | — | | | | | |
-| Stamina (`TESTPLAYER <id> stamina`) | — | — | — | — | — | | | | |
-| Dummies (`DUMMY`) | — | — | — | — | — | — | — | — | |
-| Scheduler (`TIMING`) | | | | | | | | | |
-| `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | |
+| Feature / Event Hook | `v5` | `v6` | `v7` | `v8` | `v9` | `v10` | `v11` | `v12` | `v13` | `v14` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Handler Exception Isolation | ✔ | | | | | | | | | |
+| `RemoteAdminCommandExecuting` (Log + Block) | ✔ | | | | | | | | | |
+| `ConsoleCommandExecuting` (`lltest`) | ✔ | | | | | | | | | |
+| `PlayerConsoleCommandExecuting` (`.lltest`) | — | — | — | | | | | | | |
+| `PlayerSpawning` (`SPAWNPOS`) | — | | | | | | | | | |
+| `PlayerChangedSpectatedPlayer` / `SpectatedPlayer` | — | — | — | — | — | — | | | | |
+| Handcuffs (`PlayerHandcuffing` / `PlayerUncuffing`) | | | | | | | | | | |
+| Network hot paths (`TESTNET hide`/`fake*`, optimised) | | | | | | | | | | |
+| `PlayerSpawningRagdoll` (`EVENTBLOCK ragdoll`) | | | | | | | | | | |
+| `ExplodingGrenade` (`EVENTBLOCK grenade`) | | | | | | | | | | |
+| `PlayerFlashed` (`EVENTBLOCK flash`) | — | — | — | — | — | — | | | | |
+| `InteractingLocker` (`EVENTBLOCK locker`) | | | | | | | | | | |
+| `InteractingGenerator` / `GeneratorActivated` (`EVENTBLOCK generator`) | — | — | — | | | | | | | |
+| `Scp049Reviving` (`EVENTBLOCK revive`) | | | | | | | | | | |
+| `Scp096Enraging` / `Scp096RageEnded` (`EVENTBLOCK enrage`) | | | | | | | | | | |
+| `Scp106Containing` (`EVENTBLOCK contain`) | | | | | | | | — | — | — |
+| `EnteringPocketDimension` (`EVENTBLOCK pocket`) | | | | | | | | | | |
+| `Escaping`/`FailingEscapePocketDimension` (`pdescape`, `pddeath`) | — | | | | | | | | | |
+| `Scp079GainingExperience` / `Scp079GainingLevel` (`079exp`, `079boost`, `079level`) | — | — | — | | | | | | | |
+| `Scp079InteractingDoor` / `Scp079LockingDoor` (`079door`, `079lock`) | — | — | — | | | | | | | |
+| `Scp079InteractingTesla` / `Scp079InteractingElevator` (`079tesla`, `079elevator`) | — | — | — | | | | | | | |
+| `Scp079LockingDown` (`079lockdown`) | — | — | — | | | | | | | |
+| `Scp079UsingSpeaker` (`079speaker`) | — | — | — | | | | | — | — | — |
+| `Scp106CreatingPortal` (`106portal`) | | | | | | | | — | — | — |
+| `Scp106Teleporting` / `Scp106UsingHuntersAtlas` (`106tp`) | — | | | | | | | | | |
+| `Scp106Stalking` (`106stalk`) | — | — | — | — | — | — | — | | | |
+| `Scp096AddingTarget` / `Charging` / `PryingGate` (`096target`, `096charge`, `096pry`) | — | — | — | — | — | | | | | |
+| `Scp173PlacingTantrum` / `UsingBreakneck` / `Blinking` (`173tantrum`, `173breakneck`, `173blink`) | — | — | — | — | — | — | | | | |
+| `Scp939PlacingAmnesticCloud` / `Lunging` (`939cloud`, `939lunge`) | — | — | — | — | — | — | — | | | |
+| `Scp049UsingSense` / `UsingCall` (`049sense`, `049call`) | — | — | — | — | — | — | — | | | |
+| Lights: blackout (`LIGHTS blackout`) | — | — | — | | | | | | | |
+| Lights: on/off, intensity, color (`LIGHTS on/off/intensity/color`) | — | — | — | — | — | | | | | |
+| Artificial health (`TESTPLAYER <id> ahp`) | — | — | — | — | | | | | | |
+| Lockers (`LOCKERS`) | | | | | | | | | | |
+| Generators (`GENERATORS`) | — | — | — | | | | | | | |
+| Ragdolls (`RAGDOLLS`) | | | | | | | | | | |
+| Status effects (`EFFECTS`) | — | — | — | — | | | | | | |
+| Stamina (`TESTPLAYER <id> stamina`) | — | — | — | — | — | | | | | |
+| Dummies (`DUMMY`) | — | — | — | — | — | — | — | — | | |
+| Scheduler (`TIMING`) | | | | | | | | | | |
+| `[Command]` attribute commands (`llping`, `llheal`, `.llme`) | | | | | | | | | | |
 
 ---
 
@@ -494,17 +495,32 @@ As a human class (SCPs have no stamina). On `v5`–`v9` the command replies that
 
 ### 20. Dummies
 
-`v13` only for now; other versions reply that dummies are not supported.
+`v13`+ only for now; other versions reply that dummies are not supported. On `v14` dummies get the game's own dummy user id (`ID_Dummy`) and connection type, so the game also treats them as dummies (dummy badge, RA list). All of them share that user id.
 
 | Step | Action | Expected |
 | :---: | :--- | :--- |
 | **1** | `DUMMY spawn Bob` | A Tutorial named Bob appears next to you after ~0.5 s; it is in the RA player list and the console logs a player join. Nobody gets kicked after the auth timeout (~30 s). |
-| **2** | `DUMMY info <id>` | `IsDummy=True`, a `dummy-N@dummy` user id, full HP. |
+| **2** | `DUMMY info <id>` | `IsDummy=True`, a `dummy-N@dummy` user id (`ID_Dummy` on `v14`), full HP. |
 | **3** | `DUMMY role <id> ClassD`, shoot it | It takes damage and dies like a player (ragdoll, death event). |
 | **4** | `DUMMY spawn Ann NtfCaptain`, `TESTPLAYER <id> god`, `EFFECTS <id> enable Ensnared` | The normal Player API works on the dummy. |
 | **5** | Restart the round with dummies alive | No dummy gets an SCP or human role at round start (they stay out of role assignment); they are gone after the restart. |
 | **6** | As a spectator, wait for a respawn wave with a dead dummy | The dummy is not respawned. |
 | **7** | RA `kick` a dummy; `DUMMY destroy all` | The dummy leaves (console logs a player leaving); the server player count on the server list never included dummies. |
+
+### 21. Running Commands (`Server.ExecuteCommand` / `ExecuteRemoteAdminCommand`)
+
+All versions. The command still prints to the server console as usual (except console command results on `v5`–`v7`, which are only returned); `EXEC` also replies with what was collected.
+
+| Step | Action | Expected |
+| :---: | :--- | :--- |
+| **1** | `EXEC console help` (`v5`–`v8`: `EXEC console seed`) | The reply contains the same text the console shows for that command. |
+| **2** | `EXEC console nosuchcommand` | The reply contains the game's "does not exist" message. |
+| **3** | `EXEC console lltest abc`, `EXEC console llping` | The `ConsoleCommandExecuting` handler (`lltest`) and the `[Command]` (`llping`, source `ServerConsole`) answer; their responses are returned. |
+| **4** | `EXEC ra bc 5 Hello` | Everyone sees the broadcast; the reply is the game's confirmation without the `BC#` prefix. On `v6`–`v7` it must not say the permission is missing. |
+| **5** | `EXEC ra llping`, `EXEC ra llthrow` | Plugin Remote Admin commands run as the server (`llping` shows source `RemoteAdmin`, sender: server); `llthrow` returns the error reply instead of crashing. |
+| **6** | `EXEC thread console help`, `EXEC thread ra bc 3 Hi` | The output arrives in the server console and in your console a moment later, from the main thread (same thread id as `TIMING thread` reports for main). |
+| **7** | `EXEC ra exec console help` | Nested execution: both levels return the help text, nothing is lost or duplicated. |
+| **8** | `v5`–`v8`: `EXEC ra request_data player_list` | Not a text reply: an empty result is expected (documented limitation). |
 
 ---
 

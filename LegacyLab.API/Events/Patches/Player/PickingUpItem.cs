@@ -70,6 +70,30 @@ public class PickingUpItemPatch
 
         return ev.IsAllowed;
     }
+#elif SERVER_GE_14
+    public static void Postfix(SearchCoordinator __instance, ref SearchSession? session, ref ISearchCompletor completor)
+    {
+        if (__instance == null || session == null || completor is not PickupSearchCompletor pickupCompletor)
+            return;
+
+        var targetPickup = pickupCompletor.TargetPickup;
+        if (targetPickup == null)
+            return;
+
+        var player = Features.Wrappers.Player.Get(__instance.Hub.gameObject);
+        if (player == null)
+            return;
+
+        var pickup = Features.Wrappers.Pickup.Get(targetPickup);
+        var ev = new PlayerPickingUpItemEventArgs(player, pickup);
+        PlayerEvents.OnPlayerPickingUpItem(ev);
+
+        if (!ev.IsAllowed)
+        {
+            session = null;
+            completor = null;
+        }
+    }
 #elif SERVER_GE_10
     public static void Postfix(SearchCoordinator __instance, ref SearchSession? session, ref SearchCompletor completor)
     {

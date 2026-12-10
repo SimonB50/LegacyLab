@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace LegacyLab.API.Features.Wrappers;
 
-public static class Server
+public static partial class Server
 {
     public static IEnumerable<Player> Players => Player.List;
 

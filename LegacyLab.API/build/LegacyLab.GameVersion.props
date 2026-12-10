@@ -22,6 +22,7 @@
     <DefineConstants Condition="$(MajorVersion) &gt;= 11">$(DefineConstants);SERVER_GE_11</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &gt;= 12">$(DefineConstants);SERVER_GE_12</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &gt;= 13">$(DefineConstants);SERVER_GE_13</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &gt;= 14">$(DefineConstants);SERVER_GE_14</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &lt;= 5">$(DefineConstants);SERVER_LE_5</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &lt;= 6">$(DefineConstants);SERVER_LE_6</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &lt;= 7">$(DefineConstants);SERVER_LE_7</DefineConstants>
@@ -31,6 +32,7 @@
     <DefineConstants Condition="$(MajorVersion) &lt;= 11">$(DefineConstants);SERVER_LE_11</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &lt;= 12">$(DefineConstants);SERVER_LE_12</DefineConstants>
     <DefineConstants Condition="$(MajorVersion) &lt;= 13">$(DefineConstants);SERVER_LE_13</DefineConstants>
+    <DefineConstants Condition="$(MajorVersion) &lt;= 14">$(DefineConstants);SERVER_LE_14</DefineConstants>
   </PropertyGroup>
 
 </Project>

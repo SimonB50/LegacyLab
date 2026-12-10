@@ -62,6 +62,12 @@ public class Elevator : IEquatable<Elevator>
                             Get(lift);
                     }
                 }
+#elif SERVER_GE_14
+                foreach (ElevatorChamber chamber in ElevatorChamber.AllChambers)
+                {
+                    if (chamber != null)
+                        Get(chamber);
+                }
 #elif SERVER_GE_12
                 if (ElevatorManager.SpawnedChambers != null && ElevatorManager.SpawnedChambers.Count > 0)
                 {
@@ -132,6 +138,10 @@ public class Elevator : IEquatable<Elevator>
 
 #if SERVER_LE_11
             return (ElevatorStatus)(int)Base.status;
+#elif SERVER_GE_14
+            if (!Base.IsReady)
+                return ElevatorStatus.Moving;
+            return Base.DestinationLevel == 0 ? ElevatorStatus.Down : ElevatorStatus.Up;
 #elif SERVER_GE_12
             if (!Base.IsReady)
                 return ElevatorStatus.Moving;
@@ -168,6 +178,8 @@ public class Elevator : IEquatable<Elevator>
             return Base.locked;
 #elif SERVER_GE_10 && SERVER_LE_11
             return Base._locked;
+#elif SERVER_GE_14
+            return Base.ActiveLocksAnyDoors != DoorLockReason.None;
 #elif SERVER_GE_12
             return Base.ActiveLocks != DoorLockReason.None;
 #endif
@@ -268,6 +280,11 @@ public class Elevator : IEquatable<Elevator>
         return true;
 #elif SERVER_GE_8 && SERVER_LE_11
         return Base.UseLift();
+#elif SERVER_GE_14
+        if (!Base.IsReadyForUserInput)
+            return false;
+        Base.ServerSetDestination(Base.NextLevel, false);
+        return true;
 #elif SERVER_GE_12
         int nextLevel = Base.CurrentLevel == 0 ? 1 : 0;
         return ElevatorManager.TrySetDestination(Base.AssignedGroup, nextLevel, false);

@@ -104,19 +104,19 @@ public enum GameFeature
     /// <summary>
     /// Respawn tickets: <c>Respawn.GetTickets</c> and related methods.
     /// </summary>
-    [SupportedVersions(10, 11, Note = "v12+ use tokens")]
+    [SupportedVersions(10, Except = new[] { 12, 13 }, Note = "v12-v13 use tokens; on v14+ these are the main waves' respawn tokens")]
     RespawnTickets,
 
     /// <summary>
     /// Respawn tokens: <c>Respawn.GetTokens</c> and related methods.
     /// </summary>
-    [SupportedVersions(12, Note = "v10-v11 use tickets")]
+    [SupportedVersions(12, 13, Note = "v10-v11 and v14+ use tickets")]
     RespawnTokens,
 
     /// <summary>
     /// Respawn dominance: <c>Respawn.GetDominance</c> and related methods.
     /// </summary>
-    [SupportedVersions(12)]
+    [SupportedVersions(12, 13)]
     RespawnDominance,
 
     /// <summary>

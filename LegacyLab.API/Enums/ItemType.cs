@@ -108,7 +108,7 @@ public class ItemType : IEquatable<ItemType>
         new ItemType(ItemTypes.KeycardSeniorGuard);
 #elif SERVER_GE_11 && SERVER_LE_12
         new ItemType(ItemTypes.KeycardNTFOfficer);
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.KeycardMTFPrivate);
 #endif
 
@@ -128,7 +128,7 @@ public class ItemType : IEquatable<ItemType>
         new ItemType(7);
 #elif SERVER_GE_9 && SERVER_LE_12
         new ItemType(ItemTypes.KeycardNTFLieutenant);
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.KeycardMTFOperative);
 #endif
 
@@ -139,7 +139,7 @@ public class ItemType : IEquatable<ItemType>
         new ItemType(8);
 #elif SERVER_GE_9 && SERVER_LE_12
         new ItemType(ItemTypes.KeycardNTFCommander);
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.KeycardMTFCaptain);
 #endif
 
@@ -488,29 +488,134 @@ public class ItemType : IEquatable<ItemType>
     public static ItemType AntiSCP207 { get; } =
 #if SERVER_LE_12
         ItemType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.AntiSCP207);
 #endif
 
     public static ItemType GunFRMG0 { get; } =
 #if SERVER_LE_12
         ItemType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.GunFRMG0);
 #endif
 
     public static ItemType GunA7 { get; } =
 #if SERVER_LE_12
         ItemType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.GunA7);
 #endif
 
     public static ItemType Lantern { get; } =
 #if SERVER_LE_12
         ItemType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new ItemType(ItemTypes.Lantern);
+#endif
+
+    public static ItemType SCP1344 { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.SCP1344);
+#endif
+
+    public static ItemType Snowball { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.Snowball);
+#endif
+
+    public static ItemType Coal { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.Coal);
+#endif
+
+    public static ItemType SpecialCoal { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.SpecialCoal);
+#endif
+
+    public static ItemType SCP1507Tape { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.SCP1507Tape);
+#endif
+
+    public static ItemType DebugRagdollMover { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.DebugRagdollMover);
+#endif
+
+    public static ItemType SurfaceAccessPass { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.SurfaceAccessPass);
+#endif
+
+    public static ItemType GunSCP127 { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.GunSCP127);
+#endif
+
+    public static ItemType KeycardCustomTaskForce { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.KeycardCustomTaskForce);
+#endif
+
+    public static ItemType KeycardCustomSite02 { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.KeycardCustomSite02);
+#endif
+
+    public static ItemType KeycardCustomManagement { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.KeycardCustomManagement);
+#endif
+
+    public static ItemType KeycardCustomMetalCase { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.KeycardCustomMetalCase);
+#endif
+
+    public static ItemType MarshmallowItem { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.MarshmallowItem);
+#endif
+
+    public static ItemType SCP1509 { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.SCP1509);
+#endif
+
+    public static ItemType Scp021J { get; } =
+#if SERVER_LE_13
+        ItemType.None;
+#else
+        new ItemType(ItemTypes.Scp021J);
 #endif
 
     #region Category Helpers
@@ -520,7 +625,7 @@ public class ItemType : IEquatable<ItemType>
         get
         {
             int id = ToInt();
-            return id >= 0 && id <= 11;
+            return (id >= 0 && id <= 11) || id == 61 || (id >= 63 && id <= 66);
         }
     }
 
@@ -530,7 +635,7 @@ public class ItemType : IEquatable<ItemType>
         {
             int id = ToInt();
             return id == 13 || id == 16 || id == 20 || id == 21 || id == 23 || id == 24 || id == 30 ||
-                   id == 39 || id == 40 || id == 41 || id == 47 || id == 48 || id == 50 || id == 52 || id == 53;
+                   id == 39 || id == 40 || id == 41 || id == 47 || id == 48 || id == 50 || id == 52 || id == 53 || id == 62;
         }
     }
 
@@ -548,7 +653,8 @@ public class ItemType : IEquatable<ItemType>
         get
         {
             int id = ToInt();
-            return id == 17 || id == 18 || id == 31 || id == 32 || id == 42 || id == 43 || id == 44 || id == 45 || id == 46 || id == 49 || id == 51;
+            return id == 17 || id == 18 || id == 31 || id == 32 || id == 42 || id == 43 || id == 44 || id == 45 || id == 46 || id == 49 || id == 51 ||
+                   id == 55 || id == 59 || id == 62 || id == 68 || id == 69;
         }
     }
 
@@ -566,7 +672,7 @@ public class ItemType : IEquatable<ItemType>
         get
         {
             int id = ToInt();
-            return id == 25 || id == 26 || id == 31 || id == 43;
+            return id == 25 || id == 26 || id == 31 || id == 43 || id == 56 || id == 57 || id == 58;
         }
     }
 
@@ -701,6 +807,21 @@ public class ItemType : IEquatable<ItemType>
         { "guna7", () => GunA7 },
         { "a7", () => GunA7 },
         { "lantern", () => Lantern },
+        { "scp1344", () => SCP1344 },
+        { "snowball", () => Snowball },
+        { "coal", () => Coal },
+        { "specialcoal", () => SpecialCoal },
+        { "scp1507tape", () => SCP1507Tape },
+        { "debugragdollmover", () => DebugRagdollMover },
+        { "surfaceaccesspass", () => SurfaceAccessPass },
+        { "gunscp127", () => GunSCP127 },
+        { "keycardcustomtaskforce", () => KeycardCustomTaskForce },
+        { "keycardcustomsite02", () => KeycardCustomSite02 },
+        { "keycardcustommanagement", () => KeycardCustomManagement },
+        { "keycardcustommetalcase", () => KeycardCustomMetalCase },
+        { "marshmallowitem", () => MarshmallowItem },
+        { "scp1509", () => SCP1509 },
+        { "scp021j", () => Scp021J },
     };
 
     public static bool TryParse(string input, out ItemType itemType)

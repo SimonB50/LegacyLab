@@ -2,7 +2,7 @@
 <Project>
 
   <PropertyGroup>
-    <SupportedGameVersions Condition="'$(SupportedGameVersions)' == ''">11;12;13</SupportedGameVersions>
+    <SupportedGameVersions Condition="'$(SupportedGameVersions)' == ''">11;12;13;14</SupportedGameVersions>
     <MajorVersion Condition="'$(MajorVersion)' == ''">TARGET_GAME_VERSION</MajorVersion>
     <MajorVersion Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(MajorVersion)', '^\d+$'))">13</MajorVersion>
     <BaseIntermediateOutputPath>obj\v$(MajorVersion)\</BaseIntermediateOutputPath>
@@ -31,7 +31,7 @@
   <PropertyGroup Condition="'$(MajorVersion)' == '6' Or '$(MajorVersion)' == '8' Or '$(MajorVersion)' == '9' Or '$(MajorVersion)' == '10' Or '$(MajorVersion)' == '11'">
     <TargetFramework>net472</TargetFramework>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MajorVersion)' == '12' Or '$(MajorVersion)' == '13'">
+  <PropertyGroup Condition="'$(MajorVersion)' == '12' Or '$(MajorVersion)' == '13' Or '$(MajorVersion)' == '14'">
     <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == ''">

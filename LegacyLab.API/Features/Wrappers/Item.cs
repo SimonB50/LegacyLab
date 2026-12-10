@@ -81,10 +81,17 @@ public class Item : IEquatable<Item>
 
             return _cachedDurability;
 #elif SERVER_GE_11
+#if SERVER_GE_14
+            if (Base is Firearm firearm)
+                return FirearmModules.GetAmmo(firearm);
+            if (Base is MicroHIDItem hid)
+                return FirearmModules.GetMicroHidEnergy(hid.ItemSerial) * 100f;
+#else
             if (Base is Firearm firearm)
                 return firearm.Status.Ammo;
             if (Base is MicroHIDItem hid)
                 return hid.RemainingEnergy * 100f;
+#endif
             if (Base is RadioItem radio)
             {
 #if SERVER_IS_11
@@ -108,6 +115,16 @@ public class Item : IEquatable<Item>
                 Owner.Inventory.items[index] = info;
             }
 #elif SERVER_GE_11
+#if SERVER_GE_14
+            if (Base is Firearm firearm)
+            {
+                FirearmModules.SetAmmo(firearm, Mathf.RoundToInt(value));
+            }
+            else if (Base is MicroHIDItem hid)
+            {
+                hid.EnergyManager.ServerSetEnergy(hid.ItemSerial, Mathf.Clamp01(value > 1f ? value / 100f : value));
+            }
+#else
             if (Base is Firearm firearm)
             {
                 byte ammo = (byte)Mathf.Clamp(Mathf.RoundToInt(value), 0, byte.MaxValue);
@@ -117,6 +134,7 @@ public class Item : IEquatable<Item>
             {
                 hid.RemainingEnergy = Mathf.Clamp01(value > 1f ? value / 100f : value);
             }
+#endif
             else if (Base is RadioItem radio)
             {
 #if SERVER_IS_11
@@ -175,6 +193,10 @@ public class Item : IEquatable<Item>
         {
 #if SERVER_LE_10
             return IsWeapon || IsAmmo ? Mathf.RoundToInt(Durability) : 0;
+#elif SERVER_GE_14
+            if (Base is Firearm firearm)
+                return FirearmModules.GetAmmo(firearm);
+            return 0;
 #elif SERVER_GE_11
             if (Base is Firearm firearm)
                 return firearm.Status.Ammo;
@@ -186,6 +208,9 @@ public class Item : IEquatable<Item>
         {
 #if SERVER_LE_10
             Durability = Mathf.Max(0, value);
+#elif SERVER_GE_14
+            if (Base is Firearm firearm)
+                FirearmModules.SetAmmo(firearm, value);
 #elif SERVER_GE_11
             if (Base is Firearm firearm)
             {
@@ -232,6 +257,8 @@ public class Item : IEquatable<Item>
             }
 
             return 0;
+#elif SERVER_GE_14
+            return Base is Firearm firearm ? FirearmModules.GetMaxAmmo(firearm) : 0;
 #elif SERVER_GE_11
             if (Base is Firearm firearm && firearm.AmmoManagerModule != null)
                 return firearm.AmmoManagerModule.MaxAmmo;
@@ -281,6 +308,9 @@ public class Item : IEquatable<Item>
                     (int)((value >> 8) & 0xFF),
                     (int)((value >> 16) & 0xFF));
             }
+#elif SERVER_GE_14
+            if (Base is Firearm firearm)
+                FirearmModules.SetAttachments(firearm, value);
 #elif SERVER_GE_11
             if (Base is Firearm firearm)
             {
@@ -486,6 +516,9 @@ public class Item : IEquatable<Item>
             bit *= 2U;
         }
 
+#if SERVER_GE_14
+        FirearmModules.SetAttachments(firearm, code);
+#else
         firearm.ApplyAttachmentsCode(code, true);
         FirearmStatusFlags flags = firearm.Status.Flags | FirearmStatusFlags.MagazineInserted;
         if (firearm.HasAdvantageFlag(AttachmentDescriptiveAdvantages.Flashlight))
@@ -496,6 +529,7 @@ public class Item : IEquatable<Item>
         byte maxAmmo = firearm.AmmoManagerModule != null ? firearm.AmmoManagerModule.MaxAmmo : firearm.Status.Ammo;
         byte ammo = firearm.Status.Ammo > maxAmmo ? maxAmmo : firearm.Status.Ammo;
         firearm.Status = new FirearmStatus(ammo, flags, firearm.GetCurrentAttachmentsCode());
+#endif
         return true;
     }
 #endif

@@ -178,7 +178,7 @@ public partial class Player
         CharacterClassManager != null ? CharacterClassManager.SteamId : string.Empty;
 #elif SERVER_GE_9 && SERVER_LE_12
         CharacterClassManager != null ? CharacterClassManager.UserId : string.Empty;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         ReferenceHub?.authManager != null ? ReferenceHub.authManager.UserId : string.Empty;
 #endif
 
@@ -201,7 +201,7 @@ public partial class Player
     public string IpAddress =>
 #if SERVER_LE_12
         Connection != null ? Connection.address : string.Empty;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         Connection is NetworkConnectionToClient conn ? conn.address : string.Empty;
 #endif
 
@@ -210,7 +210,7 @@ public partial class Player
         CharacterClassManager != null && CharacterClassManager.IsVerified;
 #elif SERVER_IS_12
         CharacterClassManager != null && CharacterClassManager.InstanceMode != ClientInstanceMode.Unverified;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         ReferenceHub?.authManager != null && ReferenceHub.authManager.InstanceMode != CentralAuth.ClientInstanceMode.Unverified;
 #endif
 
@@ -297,7 +297,7 @@ public partial class Player
 #endif
     }
 
-#if SERVER_IS_12 || SERVER_IS_13
+#if SERVER_GE_12
     /// <summary>
     /// Gets the player's current <see cref="PlayerRoleBase"/>.
     /// </summary>
@@ -428,7 +428,11 @@ public partial class Player
             MovementSync?.OverridePosition(value, null, false);
 #elif SERVER_GE_12
             if (ReferenceHub != null)
+#if SERVER_GE_14
+                FpcExtensionMethods.TryOverridePosition(ReferenceHub, value);
+#else
                 FpcExtensionMethods.TryOverridePosition(ReferenceHub, value, Vector3.zero);
+#endif
 #endif
         }
     }
@@ -489,8 +493,14 @@ public partial class Player
 #elif SERVER_GE_12
             if (ReferenceHub != null)
             {
+#if SERVER_GE_14
+                // v14 sets the look rotation absolutely (vertical, horizontal); the pitch is kept, as on v12-v13.
+                if (ReferenceHub.roleManager.CurrentRole is IFpcRole fpcRole)
+                    FpcExtensionMethods.TryOverrideRotation(ReferenceHub, new Vector2(fpcRole.FpcModule.MouseLook.CurrentVertical, euler.y));
+#else
                 float deltaY = euler.y - GameObject.transform.eulerAngles.y;
                 FpcExtensionMethods.TryOverridePosition(ReferenceHub, Position, new Vector3(0f, deltaY, 0f));
+#endif
             }
 #endif
         }
@@ -1241,7 +1251,13 @@ public partial class Player
                 return null;
 #endif
             PermissionsHandler handler = ServerStatic.PermissionsHandler;
-            return handler != null && !string.IsNullOrEmpty(UserId) && handler._members.TryGetValue(UserId, out string name) ? name : null;
+            if (handler == null || string.IsNullOrEmpty(UserId))
+                return null;
+#if SERVER_GE_14
+            return handler.Members.TryGetValue(UserId, out string name) ? name : null;
+#else
+            return handler._members.TryGetValue(UserId, out string name) ? name : null;
+#endif
 #endif
         }
     }
@@ -1595,7 +1611,11 @@ public partial class Player
             if (receiver != this && ReferenceHub != null && receiver.ReferenceHub != null &&
                 _fakeRoles.TryGetValue(receiver.Id, out Enums.RoleType fakeRoleSync) && fakeRoleSync != null)
             {
+#if SERVER_GE_14
+                receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRoleSync.Value, receiver.ReferenceHub, null));
+#else
                 receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRoleSync.Value, receiver.ReferenceHub));
+#endif
             }
 #endif
         }
@@ -1688,7 +1708,11 @@ public partial class Player
 #if SERVER_GE_12
         if (ReferenceHub != null && receiver.ReferenceHub != null)
         {
+#if SERVER_GE_14
+            receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRole.Value == Enums.RoleType.None.Value ? RoleType.Value : fakeRole.Value, receiver.ReferenceHub, null));
+#else
             receiver.Connection.Send(new RoleSyncInfo(ReferenceHub, fakeRole.Value == Enums.RoleType.None.Value ? RoleType.Value : fakeRole.Value, receiver.ReferenceHub));
+#endif
         }
 #else
         if (NetworkIdentity != null && CharacterClassManager != null)
@@ -1862,7 +1886,11 @@ public partial class Player
 #elif SERVER_GE_12
         if (ReferenceHub != null && receiver.ReferenceHub != null)
         {
+#if SERVER_GE_14
+            FpcExtensionMethods.TryOverridePosition(ReferenceHub, fakePosition);
+#else
             FpcExtensionMethods.TryOverridePosition(ReferenceHub, fakePosition, Vector3.zero);
+#endif
         }
 #endif
     }

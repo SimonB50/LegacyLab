@@ -1,6 +1,6 @@
 # Commands
 
-LegacyLab offers two ways to add commands. Both work identically on every supported game version (`v5`–`v13`); they differ in purpose.
+LegacyLab offers two ways to add commands. Both work identically on every supported game version (`v5`–`v14`); they differ in purpose.
 
 | | `[Command]` attribute | `Hooks.Register` |
 | :--- | :--- | :--- |

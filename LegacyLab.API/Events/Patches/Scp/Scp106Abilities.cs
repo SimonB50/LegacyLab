@@ -102,8 +102,59 @@ public static class Scp106TeleportingPatch
     }
 }
 #endif
+#elif SERVER_GE_14
+// v14+: the Hunter's Atlas validates the destination and raises LabAPI's UsingHunterAtlas; that call is wrapped and
+// the event runs only when LabAPI allowed it (with LabAPI's possibly changed destination).
+[HarmonyPatch(typeof(global::PlayerRoles.PlayableScps.Scp106.Scp106HuntersAtlasAbility), nameof(global::PlayerRoles.PlayableScps.Scp106.Scp106HuntersAtlasAbility.ServerProcessCmd))]
+public static class Scp106UsingHuntersAtlasPatch
+{
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        return ScpTranspilers.ReplaceCalls(
+            instructions,
+            method => method.Name == nameof(global::LabApi.Events.Handlers.Scp106Events.OnUsingHunterAtlas) && method.DeclaringType == typeof(global::LabApi.Events.Handlers.Scp106Events),
+            AccessTools.Method(typeof(Scp106UsingHuntersAtlasPatch), nameof(OnUsingHunterAtlas)),
+            "Scp106UsingHuntersAtlas");
+    }
+
+    public static void OnUsingHunterAtlas(global::LabApi.Events.Arguments.Scp106Events.Scp106UsingHunterAtlasEventArgs args)
+    {
+        global::LabApi.Events.Handlers.Scp106Events.OnUsingHunterAtlas(args);
+        if (!args.IsAllowed)
+            return;
+
+        PlayerWrapper player = PlayerWrapper.Get(args.Player?.ReferenceHub);
+        if (player == null)
+            return;
+
+        Vector3 destination = args.DestinationPosition;
+        var ev = new Scp106UsingHuntersAtlasEventArgs(player, destination.x, destination.y, destination.z, RoomWrapper.GetByPosition(destination));
+        ScpEvents.OnScp106UsingHuntersAtlas(ev);
+        args.IsAllowed = ev.IsAllowed;
+    }
+}
+
+// v14+: Scp106StalkAbility.ServerSetStalk switches the stalk; entering it (stalkActive = true) is reported.
+[HarmonyPatch(typeof(global::PlayerRoles.PlayableScps.Scp106.Scp106StalkAbility), nameof(global::PlayerRoles.PlayableScps.Scp106.Scp106StalkAbility.ServerSetStalk))]
+public static class Scp106StalkingPatch
+{
+    public static bool Prefix(global::PlayerRoles.PlayableScps.Scp106.Scp106StalkAbility __instance, bool stalkActive)
+    {
+        if (!stalkActive || __instance.StalkActive)
+            return true;
+
+        PlayerWrapper player = PlayerWrapper.Get(__instance.Owner);
+        if (player == null)
+            return true;
+
+        var ev = new Scp106StalkingEventArgs(player);
+        ScpEvents.OnScp106Stalking(ev);
+        return ev.IsAllowed;
+    }
+}
 #else
-// v12+: the Hunter's Atlas validates the destination and calls SetSubmerged(true); the call is wrapped.
+// v12-v13: the Hunter's Atlas validates the destination and calls SetSubmerged(true); the call is wrapped.
 [HarmonyPatch(typeof(global::PlayerRoles.PlayableScps.Scp106.Scp106HuntersAtlasAbility), nameof(global::PlayerRoles.PlayableScps.Scp106.Scp106HuntersAtlasAbility.ServerProcessCmd))]
 public static class Scp106UsingHuntersAtlasPatch
 {

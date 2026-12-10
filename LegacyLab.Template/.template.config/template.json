@@ -22,7 +22,8 @@
         { "choice": "10", "description": "v10 (net472)" },
         { "choice": "11", "description": "v11 (net472)" },
         { "choice": "12", "description": "v12 (net48)" },
-        { "choice": "13", "description": "v13 (net48)" }
+        { "choice": "13", "description": "v13 (net48)" },
+        { "choice": "14", "description": "v14 (net48)" }
       ],
       "defaultValue": "13",
       "replaces": "TARGET_GAME_VERSION"

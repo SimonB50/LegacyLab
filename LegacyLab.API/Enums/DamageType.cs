@@ -370,14 +370,14 @@ public class DamageType : IEquatable<DamageType>
     public static DamageType Scp3114Slap { get; } =
 #if SERVER_LE_12
         DamageType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new DamageType(PlayerStatsSystem.DeathTranslations.Scp3114Slap);
 #endif
 
     public static DamageType MarshmallowMan { get; } =
 #if SERVER_LE_12
         DamageType.None;
-#elif SERVER_IS_13
+#elif SERVER_GE_13
         new DamageType(PlayerStatsSystem.DeathTranslations.MarshmallowMan);
 #endif
 
@@ -436,7 +436,7 @@ public class DamageType : IEquatable<DamageType>
         if (handler is PlayerRoles.PlayableScps.Scp939.Scp939DamageHandler)
             return Scp939;
 #endif
-#if SERVER_IS_13
+#if SERVER_GE_13
         if (handler is PlayerRoles.PlayableScps.Scp3114.Scp3114DamageHandler)
             return Scp3114Slap;
 #endif
