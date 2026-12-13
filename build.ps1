@@ -28,6 +28,11 @@
 .PARAMETER PackageOutput
     Output folder for generated NuGet packages. Defaults to ~/.nuget/local-packages.
 
+.PARAMETER ReleaseVersion
+    Optional LegacyLab version (for example 1.2.0 or 1.2.0-beta.1) passed to MSBuild as Version
+    when building. Without it the default from LegacyLab.props is used. -Pack ignores it, because
+    LegacyLab.Template still references LegacyLab.API 1.0.0.
+
 .EXAMPLE
     .\build.ps1
 
@@ -36,6 +41,9 @@
 
 .EXAMPLE
     .\build.ps1 -Pack
+
+.EXAMPLE
+    .\build.ps1 -Configuration Release -ReleaseVersion 1.2.0
 #>
 [CmdletBinding()]
 param(
@@ -48,7 +56,9 @@ param(
 
     [switch]$Pack,
 
-    [string]$PackageOutput = "$([System.Environment]::GetFolderPath('UserProfile'))\.nuget\local-packages"
+    [string]$PackageOutput = "$([System.Environment]::GetFolderPath('UserProfile'))\.nuget\local-packages",
+
+    [string]$ReleaseVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,6 +121,16 @@ function Clear-ProjectCache
     }
 }
 
+function Get-VersionArguments
+{
+    if ($ReleaseVersion)
+    {
+        return @("--property:Version=$ReleaseVersion")
+    }
+
+    return @()
+}
+
 function Invoke-VersionBuild
 {
     param(
@@ -130,7 +150,7 @@ function Invoke-VersionBuild
         '--disable-build-servers',
         '--nologo',
         '--verbosity', 'minimal'
-    )
+    ) + @(Get-VersionArguments)
 
     $output = & dotnet @arguments 2>&1
     $exitCode = $LASTEXITCODE
@@ -277,6 +297,10 @@ Write-Host ''
 Write-Host 'LegacyLab multi-version build' -ForegroundColor Yellow
 Write-Host "  Configuration: $Configuration"
 Write-Host "  Versions:      $($Versions -join ', ')"
+if ($ReleaseVersion)
+{
+    Write-Host "  Release:       $ReleaseVersion"
+}
 if ($Pack)
 {
     if (-not (Test-Path -LiteralPath $PackageOutput))

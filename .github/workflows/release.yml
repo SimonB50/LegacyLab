@@ -1,0 +1,179 @@
+name: Release
+
+# Builds LegacyLab for every supported game version (v5-v14) and the standalone Patcher,
+# then creates a draft GitHub release with all of them. Publish the draft by hand after checking it.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: LegacyLab version, e.g. 1.0.0 or 1.1.0-beta.1 (the release tag is v<version>)
+        required: true
+        type: string
+      prerelease:
+        description: Mark the release as a pre-release
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      # A read-only token cannot see draft releases.
+      contents: write
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$VERSION' is not a valid version (expected e.g. 1.0.0 or 1.1.0-beta.1)."
+            exit 1
+          fi
+
+          tag="v$VERSION"
+
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::A release (or draft) for $tag already exists."
+            exit 1
+          fi
+
+          if git ls-remote --exit-code --tags "https://github.com/$GH_REPO.git" "refs/tags/$tag" > /dev/null; then
+            echo "::error::Tag $tag already exists."
+            exit 1
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    # Windows, like the docs workflow: the game versions target .NET Framework (net35, net472, net48).
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v7
+
+      # .NET 9: the Bootstrap build runs LegacyLab.Patcher (net9.0) to patch Assembly-CSharp.dll.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            9.0.x
+            10.0.x
+
+      - name: Build v${{ matrix.game }}
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -Versions ${{ matrix.game }} -ReleaseVersion $env:VERSION
+
+      # Same layout as the server setup in docs/GettingStarted.md.
+      - name: Stage release files
+        shell: pwsh
+        run: |
+          $bin = "bin/Release/v${{ matrix.game }}"
+          $managed = New-Item -ItemType Directory -Force -Path 'stage/SCPSL_Data/Managed'
+          $dependencies = New-Item -ItemType Directory -Force -Path 'stage/LegacyLab/global/dependencies'
+
+          Copy-Item "$bin/Assembly-CSharp.dll" $managed
+          Copy-Item "$bin/LegacyLab.API.dll", "$bin/0Harmony.dll" $dependencies
+          Copy-Item "$bin/LegacyLab.Bootstrap.dll" 'stage'
+
+          Get-ChildItem -Recurse -File stage | ForEach-Object { $_.FullName }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game-v${{ matrix.game }}
+          path: stage/
+          if-no-files-found: error
+
+  patcher:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      # Release builds are single-file and trimmed (see LegacyLab.Patcher.csproj).
+      - name: Publish
+        run: |
+          for rid in win-x64 linux-x64; do
+            dotnet publish LegacyLab.Patcher/LegacyLab.Patcher.csproj -c Release -r "$rid" --self-contained true \
+              -p:Version="$VERSION" -o "out/$rid"
+          done
+          ls -l out/*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patcher
+          path: |
+            out/win-x64/LegacyLab.Patcher-Win.exe
+            out/linux-x64/LegacyLab.Patcher-Linux
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, build, patcher]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Smoke test the Linux Patcher
+        run: |
+          patcher=artifacts/patcher/linux-x64/LegacyLab.Patcher-Linux
+          chmod +x "$patcher"
+          "$patcher" deps/v14/Assembly-CSharp.dll artifacts/game-v14/LegacyLab.Bootstrap.dll "$RUNNER_TEMP/Assembly-CSharp.dll"
+          test -s "$RUNNER_TEMP/Assembly-CSharp.dll"
+
+      - name: Package
+        run: |
+          mkdir dist
+          dist="$PWD/dist"
+
+          for dir in artifacts/game-v*; do
+            game="${dir##*/game-}"
+            (cd "$dir" && zip -r -9 "$dist/LegacyLab-$VERSION-SCPSL-$game.zip" .)
+          done
+
+          (cd artifacts/patcher/win-x64 && zip -9 "$dist/LegacyLab.Patcher-$VERSION-win-x64.zip" LegacyLab.Patcher-Win.exe)
+          tar -czf "$dist/LegacyLab.Patcher-$VERSION-linux-x64.tar.gz" -C artifacts/patcher/linux-x64 LegacyLab.Patcher-Linux
+
+          ls -l dist
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          args=(--draft --target "$GITHUB_SHA" --title "LegacyLab $VERSION" --generate-notes)
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+
+          gh release create "$TAG" dist/* "${args[@]}"

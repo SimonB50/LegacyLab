@@ -112,11 +112,36 @@ dotnet LegacyLab.Patcher/bin/Debug/LegacyLab.Patcher.dll <Assembly-CSharp.dll> [
 
 Without arguments the patcher asks for the input path interactively.
 
+### 6. Releases (GitHub Actions)
+
+The [`Release`](.github/workflows/release.yml) workflow is started by hand (**Actions → Release → Run workflow**) with a `version` such as `1.2.0` or `1.2.0-beta.1`. It builds every game version (`v5`–`v14`) with `build.ps1 -Configuration Release -ReleaseVersion <version>`, publishes the standalone Patcher for Windows and Linux, and creates a **draft** release `v<version>` with:
+
+| Asset | Contents |
+| :--- | :--- |
+| `LegacyLab-<version>-SCPSL-v<N>.zip` | Server files for game version `N` (see [Installing on a Server](#installing-on-a-server)). |
+| `LegacyLab.Patcher-<version>-win-x64.zip` | `LegacyLab.Patcher-Win.exe`, self-contained. |
+| `LegacyLab.Patcher-<version>-linux-x64.tar.gz` | `LegacyLab.Patcher-Linux`, self-contained. |
+
+Check the draft and publish it on GitHub; the tag is created on publish. Locally, `-ReleaseVersion` sets the same version: `.\build.ps1 -Configuration Release -ReleaseVersion 1.2.0`.
+
 ---
 
 ## Installing on a Server
 
-Copy the patched `bin/<Configuration>/v<N>/Assembly-CSharp.dll` into the server's `SCPSL_Data/Managed/` (back up the original first), then start the server once to create the LegacyLab directories. Directory layout and plugin installation: [Getting Started](docs/GettingStarted.md#server-setup).
+Download `LegacyLab-<version>-SCPSL-v<N>.zip` for your game version from [Releases](https://github.com/SimonB50/LegacyLab/releases) and copy its folders into place:
+
+| From the zip | To |
+| :--- | :--- |
+| `SCPSL_Data/Managed/Assembly-CSharp.dll` | the server's `SCPSL_Data/Managed/` (back up the original first) |
+| `LegacyLab/` | `%AppData%` (Windows) or `~/.config` (Linux) |
+
+The patched `Assembly-CSharp.dll` is built from a specific game release (for example 14.2.9 for `v14`, see [Version Support](docs/VersionSupport.md#game-versions)). For another minor release, patch the server's own `Assembly-CSharp.dll` with the Patcher from the same release and the `LegacyLab.Bootstrap.dll` from the zip:
+
+```powershell
+.\LegacyLab.Patcher-Win.exe <server>\SCPSL_Data\Managed\Assembly-CSharp.dll LegacyLab.Bootstrap.dll Assembly-CSharp.dll
+```
+
+When building from source, copy the patched `bin/<Configuration>/v<N>/Assembly-CSharp.dll` instead. Start the server once to create the LegacyLab directories. Directory layout and plugin installation: [Getting Started](docs/GettingStarted.md#server-setup).
 
 ---
 

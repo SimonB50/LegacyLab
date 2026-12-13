@@ -8,7 +8,22 @@ This page covers setting up a server with LegacyLab and writing a first plugin. 
 
 ### 1. Install the Patched Server Assembly
 
-Building `LegacyLab.Bootstrap` for a game version patches that version's `Assembly-CSharp.dll` so it loads LegacyLab on startup. Copy the patched file from:
+The easiest way is a release: download `LegacyLab-<version>-SCPSL-v<N>.zip` for your game version from [GitHub Releases](https://github.com/SimonB50/LegacyLab/releases). It contains:
+
+```text
+SCPSL_Data/Managed/Assembly-CSharp.dll        # patched game assembly
+LegacyLab/global/dependencies/LegacyLab.API.dll
+LegacyLab/global/dependencies/0Harmony.dll
+LegacyLab.Bootstrap.dll                       # only needed to patch another game build with the Patcher
+```
+
+Copy `SCPSL_Data/Managed/Assembly-CSharp.dll` over the server's own (back up the original first) and the `LegacyLab` folder into `%AppData%` (Windows) or `~/.config` (Linux). The zip's assembly is built from one game release (see [Version Support](VersionSupport.md#game-versions)); for another minor release, patch the server's `Assembly-CSharp.dll` with `LegacyLab.Patcher-Win.exe` / `LegacyLab.Patcher-Linux` from the same release:
+
+```text
+LegacyLab.Patcher-Linux <server>/SCPSL_Data/Managed/Assembly-CSharp.dll LegacyLab.Bootstrap.dll Assembly-CSharp.dll
+```
+
+When building from source instead, building `LegacyLab.Bootstrap` for a game version patches that version's `Assembly-CSharp.dll` so it loads LegacyLab on startup. Copy the patched file from:
 
 ```text
 bin/<Configuration>/v<MajorVersion>/Assembly-CSharp.dll
