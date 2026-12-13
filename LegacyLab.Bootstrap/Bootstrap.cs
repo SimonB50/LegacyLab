@@ -21,7 +21,6 @@ public static class Bootstrap
 {
     private const string LogPrefix = "[LegacyLab.Bootstrap]";
     private const string RootDirectoryName = "LegacyLab";
-    private const string LegacyRootDirectoryName = "MistakenLab";
 
     private static readonly string[] CoreDependencies = { "0Harmony.dll", "LegacyLab.API.dll" };
 
@@ -47,8 +46,6 @@ public static class Bootstrap
 
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             string rootPath = Path.Combine(appData, RootDirectoryName);
-
-            MigrateLegacyRoot(Path.Combine(appData, LegacyRootDirectoryName), rootPath);
 
             string dependenciesPath = Path.Combine(Path.Combine(rootPath, "global"), "dependencies");
             Directory.CreateDirectory(dependenciesPath);
@@ -78,26 +75,6 @@ public static class Bootstrap
         catch (Exception exception)
         {
             Log($"LegacyLab loading error: {exception}");
-        }
-    }
-
-    /// <summary>
-    /// Moves an existing pre-rebrand <c>MistakenLab</c> directory to the new location, keeping configs and plugins.
-    /// </summary>
-    private static void MigrateLegacyRoot(string legacyRoot, string root)
-    {
-        if (!Directory.Exists(legacyRoot) || Directory.Exists(root))
-            return;
-
-        try
-        {
-            Directory.Move(legacyRoot, root);
-            Log($"Migrated {legacyRoot} -> {root}.");
-            Log("Plugins and dependencies built against MistakenLab.API must be rebuilt against LegacyLab.API.");
-        }
-        catch (Exception exception)
-        {
-            Log($"Could not migrate {legacyRoot} to {root}, continuing with a fresh directory: {exception.Message}");
         }
     }
 
