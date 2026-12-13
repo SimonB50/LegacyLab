@@ -1,0 +1,13 @@
+# API reference filter for docfx (see docfx.json -> metadata.filter).
+# Rules are checked in order; the first rule that matches a symbol's uid decides.
+
+apiRules:
+  # Hooks and RaContext are plugin-facing (Remote Admin command hooks), although they live next to the patches.
+  - include:
+      uidRegex: ^LegacyLab\.API\.Events\.Patches\.RemoteAdmin$
+  - include:
+      uidRegex: ^LegacyLab\.API\.Events\.Patches\.RemoteAdmin\.(Hooks|RaContext)(\.|$)
+
+  # Harmony patch classes: internal plumbing, not useful to plugin authors.
+  - exclude:
+      uidRegex: ^LegacyLab\.API\.Events\.Patches(\.|$)

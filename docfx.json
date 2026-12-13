@@ -9,20 +9,21 @@
           ]
         }
       ],
-      "dest": "api"
+      "dest": "api",
+      "filter": "filterConfig.yml",
+      "properties": {
+        "MajorVersion": "14"
+      }
     }
   ],
   "build": {
     "content": [
       {
         "files": [
-          "**/*.{md,yml}"
-        ],
-        "exclude": [
-          "_site/**",
-          "README.md",
-          "bin/**",
-          "obj/**"
+          "index.md",
+          "toc.yml",
+          "docs/**/*.{md,yml}",
+          "api/**/*.{md,yml}"
         ]
       }
     ],
@@ -41,8 +42,7 @@
     "globalMetadata": {
       "_appName": "LegacyLab",
       "_appTitle": "LegacyLab",
-      "_enableSearch": true,
-      "pdf": true
+      "_enableSearch": true
     }
   }
 }

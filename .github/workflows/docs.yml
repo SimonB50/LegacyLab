@@ -1,0 +1,74 @@
+name: Docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - docs/**
+      - index.md
+      - toc.yml
+      - docfx.json
+      - filterConfig.yml
+      - LegacyLab.API/**
+      - LegacyLab.props
+      - Directory.Build.props
+      - Directory.Build.targets
+      - stylecop.json
+      - deps/v14/**
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push does not cancel a deployment that is already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # The API reference is generated from the LegacyLab.API build for this game version (deps/v{N}).
+  # Keep in sync with metadata.properties.MajorVersion in docfx.json.
+  DOCS_GAME_VERSION: 14
+  DOCFX_VERSION: 2.81.0
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    # Windows has the .NET Framework 4.8 targeting pack that LegacyLab.API (net48 for v12-v14) builds against.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install docfx
+        run: dotnet tool install --global docfx --version ${{ env.DOCFX_VERSION }}
+
+      # docfx reads the project through MSBuild; building first restores packages and publicizes the game assemblies.
+      - name: Build LegacyLab.API
+        run: dotnet build LegacyLab.API/LegacyLab.API.csproj -c Release -p:MajorVersion=${{ env.DOCS_GAME_VERSION }}
+
+      - name: Build site
+        run: docfx docfx.json
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
