@@ -19,8 +19,8 @@
     <Authors>Mistaken Development</Authors>
     <Copyright>Copyright © $(Authors) 2026</Copyright>
     <RepositoryType>Git</RepositoryType>
-    <RepositoryUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</RepositoryUrl>
-    <PackageProjectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SimonB50/LegacyLab</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/SimonB50/LegacyLab</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 

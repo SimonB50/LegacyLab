@@ -18,7 +18,7 @@
 | [Version Support](docs/VersionSupport.md) | Per-version notes, unsupported-feature behaviour, runtime version checks. |
 | [In-Game Testing](docs/Testing.md) | ExamplePlugin test scenarios, commands and verification status. |
 
-The same pages, plus the generated API reference, are published as a documentation site built with [docfx](https://dotnet.github.io/docfx/) (see [Documentation Site](#documentation-site)).
+The same pages, plus the generated API reference, are published at **https://simonb50.github.io/LegacyLab/** (built with [docfx](https://dotnet.github.io/docfx/), see [Documentation Site](#documentation-site)).
 
 ---
 

@@ -11,8 +11,8 @@
     </packageTypes>
     <tags>dotnet-new templates scpsl legacylab</tags>
     <license type="expression">MIT</license>
-    <projectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</projectUrl>
-    <repository type="git" url="https://git.tajemniczy.xyz/SimonB50/MistakenLab" />
+    <projectUrl>https://github.com/SimonB50/LegacyLab</projectUrl>
+    <repository type="git" url="https://github.com/SimonB50/LegacyLab" />
   </metadata>
   <files>
     <file src="**\*" target="content\" exclude="bin\**;obj\**;*.nuspec" />
