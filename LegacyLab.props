@@ -21,7 +21,7 @@
     <RepositoryType>Git</RepositoryType>
     <RepositoryUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</RepositoryUrl>
     <PackageProjectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</PackageProjectUrl>
-    <PackageLicenseExpression>CC-BY-SA-3.0</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
   <!-- Game version -> target framework -->

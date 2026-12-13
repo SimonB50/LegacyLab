@@ -10,7 +10,7 @@
       <packageType name="Template" />
     </packageTypes>
     <tags>dotnet-new templates scpsl legacylab</tags>
-    <license type="expression">CC-BY-SA-3.0</license>
+    <license type="expression">MIT</license>
     <projectUrl>https://git.tajemniczy.xyz/SimonB50/MistakenLab</projectUrl>
     <repository type="git" url="https://git.tajemniczy.xyz/SimonB50/MistakenLab" />
   </metadata>
