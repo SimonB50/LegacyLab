@@ -1,6 +1,6 @@
 # Scheduler (Timing)
 
-`LegacyLab.API.Features.Timing` runs code later on the game's main thread: after a delay, periodically, in the next frame, or as a coroutine. It behaves identically on every supported game version (`v5`–`v13`, including the .NET 3.5 builds) and does not require plugins to reference `UnityEngine`.
+`LegacyLab.API.Features.Timing` runs code later on the game's main thread: after a delay, periodically, in the next frame, or as a coroutine. It behaves identically on every supported game version (`v5`–`v14`, including the .NET 3.5 builds) and does not require plugins to reference `UnityEngine`.
 
 For in-game verification see [In-Game Testing](Testing.md#10-scheduler-timing).
 

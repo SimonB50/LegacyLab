@@ -8,11 +8,31 @@ Every LegacyLab build targets exactly one SCP: Secret Laboratory major version (
 
 Everything below lives in `LegacyLab.API.Features` (and `GameFeature` in `LegacyLab.API.Enums`).
 
+## Game Versions
+
+Each build compiles against the reference assemblies in `deps/v{N}` and defines the `SERVER_IS_N` / `SERVER_GE_N` / `SERVER_LE_N` preprocessor symbols for that version.
+
+| Version | Target Framework | Networking | Key Version Notes |
+| :---: | :---: | :---: | :--- |
+| **v5** (5.1.1) | `net35` | UNet | Legacy Mono .NET 3.5 runtime, `Init()` coroutine, 3-arg `HitInfo`, legacy `Pickup.inv` & `QueryProcessor.playerID`. |
+| **v6** (6.2.0) | `net472` | UNet | .NET 4.7.2, MEC `_Init()` coroutine, 4-arg `HitInfo`, software `GodMode` & `BypassMode` patches. |
+| **v7** | `net35` | UNet | Native `CharacterClassManager.GodMode` & `ServerRoles.BypassMode`, `Scp079PlayerScript` introduced. |
+| **v8** | `net472` | UNet | `DecontaminationLCZ` controller introduced (`v8`–`v9`), weapon attachment modifiers array on `PickupInfo`. |
+| **v9** | `net472` | Mirror | Transition from UNet to **Mirror** (network `localScale` sync via `SendSpawnMessage`), `Pickup.IsLocked`. |
+| **v10** | `net472` | Mirror | `ReferenceHub` architecture, `PlayerMovementSync`, `DoorVariant` system (`Interactables.Interobjects`), `LightContainmentZoneDecontamination`. |
+| **v11** | `net472` | Mirror | New `InventorySystem` (`ItemBase` / `ItemPickupBase`), `PlayerStatsSystem` (`HealthStat` / `DamageHandlerBase`), `CommandSystem.Core` RA processor. |
+| **v12** | `net48` | Mirror | .NET 4.8, `PlayerRoles` (`PlayerRoleManager`), `FirstPersonMovementModule` (`FpcExtensionMethods`), `VoiceChatMuteFlags`. |
+| **v13** (13.5.1) | `net48` | Mirror | `ServerRoles.GetColoredRoleString()` removal, `FirearmBasicMessagesHandler`, updated `Pickup.Position`/`Rotation` properties. |
+| **v14** (14.2.9) | `net48` | Mirror | LabApi replaces PluginAPI, wave-based respawns (`WaveManager`), firearm modules (`MagazineModule`, `ShotBacktrackData`), new Cassie, `ElevatorChamber.ServerInteract`. Built against 14.2.9; earlier 14.x builds are untested. |
+
+> [!NOTE]
+> The [API reference](xref:LegacyLab.API.Features.Wrappers) on this site is generated from the `v14` build of `LegacyLab.API`. On other versions, check the supported versions noted on each member.
+
 ## `GameVersion`
 
 | Member | Description |
 | :--- | :--- |
-| `Major` | The major version this build targets (5–13). |
+| `Major` | The major version this build targets (5–14). |
 | `Oldest` / `Newest` | The oldest/newest major version LegacyLab supports. |
 | `Full` | The game's own version string, e.g. `13.5.1` (same as `GameInfo.GetVersion()`). |
 | `Is(n)`, `IsAtLeast(n)`, `IsAtMost(n)`, `IsBetween(min, max)` | Compare `Major`. |

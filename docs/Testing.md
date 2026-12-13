@@ -20,9 +20,9 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [4. Spectator Tracking (v11+)](#4-spectator-tracking-v11)
   - [5. Handcuffs & Automatic Release (All Versions)](#5-handcuffs--automatic-release-all-versions)
   - [6. Network Hot Paths (Performance Regression Checks)](#6-network-hot-paths-performance-regression-checks)
-  - [7. Ragdolls (All Versions)](#7-ragdolls-all-versions)
+  - [7. Ragdoll Event (All Versions)](#7-ragdoll-event-all-versions)
   - [8. Grenades & Flashbangs](#8-grenades--flashbangs)
-  - [9. Lockers & Generators](#9-lockers--generators)
+  - [9. Locker & Generator Events](#9-locker--generator-events)
   - [10. Scheduler (Timing)](#10-scheduler-timing)
   - [11. Attribute Commands](#11-attribute-commands)
   - [12. SCP Events & Pocket Dimension](#12-scp-events--pocket-dimension)
@@ -30,10 +30,12 @@ For a complete reference on all events, arguments, and version quirks, see [Even
   - [14. SCP Abilities](#14-scp-abilities)
   - [15. Map Lights](#15-map-lights)
   - [16. Artificial Health](#16-artificial-health)
-  - [17. Lockers, Generators, Ragdolls](#17-lockers-generators-ragdolls)
+  - [17. Locker, Generator & Ragdoll Wrappers](#17-locker-generator--ragdoll-wrappers)
   - [18. Status Effects](#18-status-effects)
   - [19. Stamina](#19-stamina)
   - [20. Dummies](#20-dummies)
+  - [21. Running Commands](#21-running-commands-serverexecutecommand--executeremoteadmincommand)
+- [ExamplePlugin Commands](#exampleplugin-commands)
 - [EVENTBLOCK Diagnostic Command Reference](#eventblock-diagnostic-command-reference)
 
 ---
@@ -84,7 +86,7 @@ Because the SCP:SL server architecture evolved in distinct stages, testing one v
 | Version | Architectural Milestone | Key Areas Validated |
 | :---: | :--- | :--- |
 | **`v5`** | Mono .NET 3.5, UNet networking | Oldest supported engine, client-authoritative spawnpoints, legacy `QueryProcessor` Remote Admin. |
-| **`v6` / `v7`** | Early .NET 4.7.2, UNet | First server-authoritative spawnpoint handling (`PlayerSpawning`), legacy handcuff mechanics. |
+| **`v6` / `v7`** | .NET 4.7.2 (`v6`) / .NET 3.5 (`v7`), UNet | First server-authoritative spawnpoint handling (`PlayerSpawning`), legacy handcuff mechanics. |
 | **`v8`** | Pre-Mirror transition | Introduction of client console commands (`.cmd`), pre-Mirror Remote Admin command handling. |
 | **`v9` / `v10`** | Transition to **Mirror** networking | `CommandProcessor`, network scale synchronization, `CufferId` handcuffs with automatic release logic. |
 | **`v11`** | `InventorySystem` overhaul | New inventory architecture, `DisarmedPlayers`, first server-reported spectator targets. |
@@ -273,11 +275,11 @@ These paths were rewritten without reflection or per-call allocations; their beh
 | `v5`–`v8` | Switch items / reload while an item block is active (`EVENTBLOCK use`, `EVENTBLOCK reload`) | The client is resynced exactly as before. |
 | `v7`–`v8` | `TESTNET <id> hide`, the observer rejoins, then hide again | The player stays hidden for the right receiver (connection → player map). |
 | `v9`–`v11` | `TESTNET <id> hide`, then `show` | Same as above (transmit buffer read directly). |
-| `v12`–`v13` | `SyncingPosition` (direct field reads) | ExamplePlugin no longer subscribes to this event; verify with a plugin that uses it. |
+| `v12+` | `SyncingPosition` (direct field reads) | ExamplePlugin no longer subscribes to this event; verify with a plugin that uses it. |
 
 ---
 
-### 7. Ragdolls (All Versions)
+### 7. Ragdoll Event (All Versions)
 
 | Step | Action | Expected Output |
 | :---: | :--- | :--- |
@@ -296,13 +298,13 @@ Give yourself grenades with `INV <id> give <item>` (frag / flash).
 | :---: | :--- | :--- |
 | **1** | Throw a frag grenade | Console logs: `Frag grenade of <thrower> exploding at (x, y, z)` (`unknown player (<role>)` on `v5`). |
 | **2** | `v7+`: throw a flashbang | Same log with `Flash`. |
-| **3** | `EVENTBLOCK grenade on`, throw a frag next to another player and a door | No damage; `v7+` doors/windows stay intact. Visuals: still shown on `v5`–`v12` (client-side), none on `v13`. `v9`–`v10`: the grenade object disappears. |
+| **3** | `EVENTBLOCK grenade on`, throw a frag next to another player and a door | No damage; `v7+` doors/windows stay intact. Visuals: still shown on `v5`–`v12` (client-side), none on `v13+`. `v9`–`v10`: the grenade object disappears. |
 | **4** | `v11+`: `EVENTBLOCK flash on`, throw a flashbang at another player | Console logs `<nick> is being flashed by <thrower>` and `Blocked flash`; the player is not blinded. |
 | **5** | `EVENTBLOCK clear` | Grenades work normally. |
 
 ---
 
-### 9. Lockers & Generators
+### 9. Locker & Generator Events
 
 | Step | Action | Expected Output |
 | :---: | :--- | :--- |
@@ -358,7 +360,7 @@ Needs two players (or one player plus `FORCECLASS` on yourself). Useful roles: `
 | **2** | `EVENTBLOCK revive on`, revive another body | The revive finishes but the player stays dead; console logs `Blocked SCP-049 revive`. |
 | **3** | Look at SCP-096's face (`v10+`: until it screams) | Console logs `SCP-096 <nick> is enraging.`; after the rage `SCP-096 <nick> calmed down (rage ended).` |
 | **4** | `EVENTBLOCK enrage on`, look at SCP-096 again | SCP-096 stays calm; console logs `Blocked SCP-096 rage` (repeatedly while you keep looking). |
-| **5** | As SCP-106, catch a human | Console logs `SCP-106 <nick> is sending <target> to the pocket dimension.` and the target lands in the pocket dimension (`v13`: on the second hit). |
+| **5** | As SCP-106, catch a human | Console logs `SCP-106 <nick> is sending <target> to the pocket dimension.` and the target lands in the pocket dimension (`v13+`: on the second hit). |
 | **6** | `EVENTBLOCK pocket on`, catch the human again | No damage and no teleport; console logs `Blocked SCP-106 attack`. |
 | **7** | `v6+`: in the pocket dimension, walk through exits | Correct exit: `<nick> is escaping the pocket dimension.`; wrong exit: `<nick> took a wrong pocket dimension exit.` |
 | **8** | `v6+`: `EVENTBLOCK pdescape on` / `EVENTBLOCK pddeath on`, walk through the exits again | The player stays in the pocket dimension / survives the wrong exit. |
@@ -442,7 +444,7 @@ Each ability is logged as `SCP-xxx <nick> is ...`; enable the toggle and repeat 
 
 ---
 
-### 17. Lockers, Generators, Ragdolls
+### 17. Locker, Generator & Ragdoll Wrappers
 
 Commands from ExamplePlugin; `near` targets act on the object closest to you (within 5 m), so stand next to it.
 
@@ -507,6 +509,8 @@ As a human class (SCPs have no stamina). On `v5`–`v9` the command replies that
 | **6** | As a spectator, wait for a respawn wave with a dead dummy | The dummy is not respawned. |
 | **7** | RA `kick` a dummy; `DUMMY destroy all` | The dummy leaves (console logs a player leaving); the server player count on the server list never included dummies. |
 
+---
+
 ### 21. Running Commands (`Server.ExecuteCommand` / `ExecuteRemoteAdminCommand`)
 
 All versions. The command still prints to the server console as usual (except console command results on `v5`–`v7`, which are only returned); `EXEC` also replies with what was collected.
@@ -521,6 +525,49 @@ All versions. The command still prints to the server console as usual (except co
 | **6** | `EXEC thread console help`, `EXEC thread ra bc 3 Hi` | The output arrives in the server console and in your console a moment later, from the main thread (same thread id as `TIMING thread` reports for main). |
 | **7** | `EXEC ra exec console help` | Nested execution: both levels return the help text, nothing is lost or duplicated. |
 | **8** | `v5`–`v8`: `EXEC ra request_data player_list` | Not a text reply: an empty result is expected (documented limitation). |
+
+---
+
+## ExamplePlugin Commands
+
+When `LegacyLab.ExamplePlugin.dll` is loaded, the following Remote Admin commands are available for testing. They are registered with the `[Command]` attribute (see [Commands](Commands.md)); only the `GOD` hook uses `Hooks.Register`. The plugin also answers `lltest` in the server console and `.lltest` / `.lltestfail` in a player console (`v8+`).
+
+| Command | Usage | Description |
+| :--- | :--- | :--- |
+| `TESTPLAYER` | `TESTPLAYER <id> <info\|scale\|hp\|god\|bypass\|noclip\|role\|badge\|nick> [Value]` | Tests `Player` properties, flags, scaling, and roles. |
+| `TESTROUND` | `TESTROUND <start\|end\|restart\|lock\|unlock\|llock\|lunlock\|status>` | Tests `Round` state, locks, and controls. |
+| `TESTRESPAWN` | `TESTRESPAWN <mtf\|chaos\|time\|status> [seconds]` | Tests `Respawn` wave forcing (`SpawnMtf`, `SpawnChaos`) and timer. |
+| `TESTCASSIE` | `TESTCASSIE <say\|glitch\|clear\|status> [words]` | Tests `Cassie` announcements, glitchy phrases, and queue clearing. |
+| `TESTELEVATOR` | `TESTELEVATOR <use\|lock\|unlock\|status>` | Tests `Elevator` movement, locking, unlocking, and status across the map. |
+| `TESTTESLA` | `TESTTESLA <trigger\|burst\|status>` | Tests `TeslaGate` normal and instant bursts across the map. |
+| `TESTWARHEAD` | `TESTWARHEAD <start\|stop\|detonate\|lever\|button\|status>` | Tests `Warhead` countdown, lever, button, and locks. |
+| `TESTDECONT` | `TESTDECONT <force\|enable\|disable\|status>` | Tests `Decontamination` timer, phases, and instant disable/force. |
+| `TESTINTERCOM` | `TESTINTERCOM <reset\|text\|status> [message]` | Tests `Intercom` speaker state, cooldowns, and custom text. |
+| `TEST914` | `TEST914 <status\|start\|knob\|mode\|lock\|unlock\|open\|close\|upgradenow\|tpintake\|tpoutput\|recipe> [arg]` | Tests `Scp914` knob settings, upgrade modes, instant upgrades, door control, chamber teleports, and recipe lookups. |
+| `LIGHTS` | `LIGHTS <status\|on\|off\|blackout <s>\|intensity <x>\|color <r> <g> <b>\|color <#hex>\|reset> [all\|here\|lcz\|hcz\|ez\|surface]` | Tests `Room` / `Map` light control (see [Map Lights](#15-map-lights)). |
+| `LOCKERS` | `LOCKERS <list\|near\|open [chamber\|all]\|close [chamber\|all]>` | Tests `Locker` on the locker nearest to you (5 m). |
+| `GENERATORS` | `GENERATORS <list\|open\|close\|unlock\|lock\|activate\|stop\|engage> [near\|all\|index]`, `GENERATORS time <s> [target]` | Tests `Generator` (`v8+`). |
+| `RAGDOLLS` | `RAGDOLLS <list\|near\|destroy\|mine\|clear>` | Tests `Ragdoll` listing, owners and removal. |
+| `EFFECTS` | `EFFECTS [ids] <list\|active\|enable <effect> [s] [add]\|set <effect> <intensity> [s]\|time <effect> <s> [add]\|disable <effect>\|clear>` | Tests status effects (`v9+`); without ids it targets you. |
+| `EXEC` | `EXEC <console\|ra\|thread <console\|ra>> <command>` | Tests `Server.ExecuteCommand` / `ExecuteRemoteAdminCommand` (all versions). |
+| `DUMMY` | `DUMMY <spawn [nick] [role]\|list\|destroy <id\|all>\|role <id\|all> <role>\|bring <id\|all>\|info <id>>` | Tests dummies (`v13+`). |
+| `TESTDOORS` | `TESTDOORS <open\|close\|lock\|unlock\|count>` | Tests `Door` wrapper queries and actions across the map. |
+| `INV` | `INV <id> <list\|give\|mag\|mods\|clear\|drop\|loadout>` | Tests `Player` inventory management, ammo, attachments, and `Item` wrappers. |
+| `PICKUP` | `PICKUP [id] <count\|spawn\|scale\|clear>` | Tests `Pickup` spawning, clearing, and scaling. |
+| `NOTIFY` / `PBC` | `NOTIFY <Hint\|BC\|Console\|Clear> <Message> <Time>` | Tests global (`NOTIFY`) and per-player (`PBC`) Broadcasts, Hints, and Console messages. |
+| `KILLWITH` / `HURTWITH` | `KILLWITH <id> [DamageType\|CustomReason]` | Tests `Player.Kill` and `Player.Hurt` with `DamageType` or custom reasons. |
+| `TESTMUTE` | `TESTMUTE <id> <status\|mute\|unmute\|imute\|iunmute> [temp\|persistent]` | Tests normal and intercom mutes across all versions. |
+| `TESTMAP` | `TESTMAP <seed\|rooms\|clearpickups\|clearragdolls\|status>` | Tests `Map` seed, room count, and world cleanup (`ClearPickups`, `ClearRagdolls`). |
+| `TESTROOM` | `TESTROOM <list\|tp <RoomType>\|info [%player%]\|relpos [%player%]>` | Tests `Room` queries, teleports, and `RelativePosition` local-to-world transformations. |
+| `TESTNET` | `TESTNET <id> <hide\|show\|fakeapp\|fakenick\|fakebadge\|fakescale\|ghostpickup\|fakedoor\|resync> [Args]` | Tests per-observer visibility (`HideFrom`/`ShowTo`), appearance/nickname/badge/scale/door desync, ghost pickups (`Pickup.SpawnFor`) and resync. |
+| `PERMS` | `PERMS <reload\|groups\|group [id]\|check <id> <node>>` | *(Built into the API.)* Reloads `permissions.yml` and inspects player groups and permissions. Requires `legacylab.permissions`. |
+| `TESTHUD` | `TESTHUD <id> <demo\|text\|timed\|dynamic\|global\|gamehint\|remove\|clear\|status> [Text]` | Tests the HUD hint framework: positioned, timed, dynamic and global elements, and merging of plain hints. Requires `exampleplugin.hud`. |
+| `EVENTBLOCK` | `EVENTBLOCK <status\|shoot\|reload\|pickup\|drop\|use\|throw\|mute\|hurt\|die\|role\|escape\|elevator\|tesla\|respawn\|914\|ban\|cuff\|uncuff\|ragdoll\|grenade\|flash\|locker\|generator\|racmd\|exception\|all\|clear> [on\|off]` | Toggles cancellation of player, combat, role, item, handcuff, elevator, tesla, respawn, SCP-914, ban and Remote Admin command events; `exception` makes a test handler throw. See the [EVENTBLOCK reference](#eventblock-diagnostic-command-reference). |
+| `SPAWNPOS` | `SPAWNPOS <id\|clear>` | Moves every spawn to the player's current position (`PlayerSpawning`, v6+). |
+| `SPECTATORS` | `SPECTATORS` | Lists dead players and whom they spectate (`Player.SpectatedPlayer`, v11+). |
+| `CUFFS` | `CUFFS` | Lists handcuffed players and their cuffers (`Player.Cuffer`). |
+| `TIMING` | `TIMING <delay [sec]\|repeat [interval] [count]\|countdown [n]\|thread\|throw\|restart\|status\|cancel>` | Tests the `Timing` scheduler: delayed, periodic and coroutine tasks, cross-thread scheduling, exception isolation and round-restart cancellation. |
+| `llping` / `llheal` / `.llme` / `llthrow` | `llping` (any source), `llheal <players>` (RA/console, permission `exampleplugin.heal`), `.llme` (player console), `llthrow` | `[Command]` attribute examples: sources, permissions, aliases (`llhp`), instance state, exception handling. |
 
 ---
 

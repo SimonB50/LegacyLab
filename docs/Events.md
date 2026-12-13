@@ -203,7 +203,7 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `PlayerDying` | `all` | `PlayerDyingEventArgs` | `IsAllowed` | Fires before a player dies. Cancelling keeps the player alive. Contains `Attacker` and `DamageType`. |
 | `PlayerDied` | `all` | `PlayerDiedEventArgs` | — | Fires after a player has died. |
 | `PlayerFlashed` | `v11+` | `PlayerFlashedEventArgs` | `IsAllowed` | Fires for every player a flashbang is about to blind/deafen. Contains `Player` and `Thrower`. Cancelling protects that player only. Not available before `v11`: `v7`–`v9` blind on the client, `v10` in one server loop without a per-player hook (cancel the whole flash with `MapEvents.ExplodingGrenade` there). |
-| `PlayerSpawningRagdoll` | `all` | `PlayerSpawningRagdollEventArgs` | `IsAllowed` | Fires before the body of a player who died is spawned. Contains `Player` (`null` if they already left), `Role`, `Position` (`PositionX/Y/Z`, read-only) and `DamageType`. Cancelling leaves no body; round statistics (SCP kills, `v5`–`v9`) are still counted. Without a body SCP-049 cannot revive the player. Only death ragdolls are reported (not e.g. SCP-3114 decoy bodies on `v13`). |
+| `PlayerSpawningRagdoll` | `all` | `PlayerSpawningRagdollEventArgs` | `IsAllowed` | Fires before the body of a player who died is spawned. Contains `Player` (`null` if they already left), `Role`, `Position` (`PositionX/Y/Z`, read-only) and `DamageType`. Cancelling leaves no body; round statistics (SCP kills, `v5`–`v9`) are still counted. Without a body SCP-049 cannot revive the player. Only death ragdolls are reported (not e.g. SCP-3114 decoy bodies on `v13+`). |
 | `PlayerShooting` | `all` | `PlayerShootingEventArgs` | `IsAllowed` | Contains rich weapon telemetry: `Weapon`, `WeaponType`, `Target`, `SourcePosition`, `TargetPosition`, `Direction`, `Hitbox`, `Distance`, `AngleToTarget`, and position desync offsets (`ClaimedPositionDesync`). Raised **before** the game's own shot validation, so it also fires for shots the game would reject (cooldown, no ammo, invalid positions). |
 | `PlayerReloadingWeapon` | `all` | `PlayerReloadingWeaponEventArgs` | `IsAllowed` | Fires when a player begins reloading a weapon. |
 | `PlayerHandcuffing` | `all` | `PlayerHandcuffingEventArgs` | `IsAllowed` | Raised only after engine checks (distance, disarmer equipped, valid target team) pass. Contains `Cuffer` and `Target`. On `v5`–`v8`, cancelling also preserves the target's inventory (the base game would otherwise drop it). Admin cuffs without a cuffer (`v10` `ForceCuff`, `v11+` RA `disarm`) are **not** reported. |
@@ -241,7 +241,7 @@ Static container: `LegacyLab.API.Events.PlayerEvents`
 | `TriggeringTesla` | `all` *(except v6)* | `TriggeringTeslaEventArgs` | `IsAllowed` | Fires when a player approaches a Tesla gate. Setting `IsAllowed = false` prevents the gate from bursting. *(Not available on `v6` due to engine differences).* |
 | `InteractingLocker` | `all` | `PlayerInteractingLockerEventArgs` | `IsAllowed` | Fires before a player uses a locker. Contains `Player`, `Chamber` (`-1` on `v5`–`v8`) and `Position` (`PositionX/Y/Z`). `v5`–`v7`: taking the single item out of an old item locker; `v8`: opening an old locker; `v9+`: opening/closing a chamber (weapon lockers, SCP pedestals, ...). Raised after the game's range/cooldown checks. |
 | `InteractingGenerator` | `v8+` | `PlayerInteractingGeneratorEventArgs` | `IsAllowed` | Fires before a player uses an SCP-079 generator. Contains `Player`, `Position` and `Action` (`GeneratorAction.Door` = unlock/open/close, `Activate` = insert tablet (`v8`–`v10`) / pull lever (`v11+`), `Deactivate` = eject tablet / lever or cancel button while running). Generators do not exist before `v8`. |
-| `EnteringPocketDimension` | `all` | `PlayerEnteringPocketDimensionEventArgs` | `IsAllowed` | Fires when SCP-106 catches a player and is about to send them to the pocket dimension. Contains `Player` and `Scp106`. Raised after the game's range/line-of-sight checks; cancelling stops the whole attack (no damage, no teleport). `v5`–`v11`: not raised while SCP-106 is recontained (the attack kills then). `v13`: the first hit only applies corrosion; the event fires for the hit that teleports. |
+| `EnteringPocketDimension` | `all` | `PlayerEnteringPocketDimensionEventArgs` | `IsAllowed` | Fires when SCP-106 catches a player and is about to send them to the pocket dimension. Contains `Player` and `Scp106`. Raised after the game's range/line-of-sight checks; cancelling stops the whole attack (no damage, no teleport). `v5`–`v11`: not raised while SCP-106 is recontained (the attack kills then). `v13+`: the first hit only applies corrosion; the event fires for the hit that teleports. |
 | `EscapingPocketDimension` | `v6+` | `PlayerEscapingPocketDimensionEventArgs` | `IsAllowed` | Fires when a player walks through the pocket dimension exit and is about to be teleported out. Cancelling keeps the player inside. `v5` handles the exits on the client. |
 | `FailingEscapePocketDimension` | `v6+` | `PlayerFailingEscapePocketDimensionEventArgs` | `IsAllowed` | Fires when a player walks through a wrong pocket dimension exit and is about to die (also for the right exit when the game kills anyway: SCP-106 recontained on `v6`–`v11`, warhead detonated on `v12+`). Cancelling keeps the player alive inside. |
 
@@ -329,7 +329,7 @@ Static container: `LegacyLab.API.Events.MapEvents`
 > - **`v7`–`v8`:** clients simulate the explosion; damage, destroyed doors/windows and chained grenades are cancelled. Flashes blind on the client and cannot be stopped.
 > - **`v9`–`v10`:** the fuse runs on the server; damage, doors, windows, chains and (`v10`) server-side blinding are cancelled, and the grenade object is removed. Whether clients still show the explosion visual depends on client code (verify in game).
 > - **`v11`–`v12`:** the server's part of the explosion (damage, doors, blinding) is cancelled; clients still play the visual when the projectile disappears.
-> - **`v13`:** the grenade is removed without exploding at all (no damage, no visual).
+> - **`v13+`:** the grenade is removed without exploding at all (no damage, no visual).
 
 ---
 
@@ -395,7 +395,7 @@ The `Player` wrapper maintains persistent tracking state utilized across various
 When contributing a new event to the LegacyLab codebase, follow this standard procedure:
 
 1. **Verify Version Support:**
-   - Inspect the target logic across decompiled assemblies for `v5`, `v7`, `v9`, `v11`, and `v13`.
+   - Inspect the target logic across decompiled assemblies for `v5`, `v7`, `v9`, `v11`, `v13` and `v14`.
    - Prefer events supported uniformly on all versions. If older server builds lack necessary structures, document the version boundary and note whether a fallback is possible.
 
 2. **Define EventArgs & Event Signature:**
@@ -409,7 +409,7 @@ When contributing a new event to the LegacyLab codebase, follow this standard pr
    - Patch central state mutations (e.g. setters or single dispatcher methods) rather than individual caller locations to guarantee coverage.
 
 4. **Verify Compilation Across All Versions:**
-   - Run `.\build.ps1` to ensure all 9 target versions compile with 0 warnings.
+   - Run `.\build.ps1` to ensure all 10 supported versions compile without new warnings.
    - Validate that Harmony target methods exist on every supported version.
 
 5. **Add Test Verification Handlers:**

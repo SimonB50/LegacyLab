@@ -14,11 +14,16 @@ Explore the documentation guides and API references:
 
 | Section | Description |
 | :--- | :--- |
+| **[Getting Started](docs/GettingStarted.md)** | Installing LegacyLab on a server, creating a plugin from the `dotnet new` template or by hand, and how configs are stored. |
+| **[API Overview](docs/ApiOverview.md)** | A tour of the wrappers (`Player`, `Server`, `Round`, `Map`, ...), version-independent enums and networking helpers. |
 | **[Events Reference](docs/Events.md)** | Complete guide to all server, round, player, facility, and network events, including version availability, writable arguments, and handler conventions. |
-| **[Scheduler (Timing)](docs/Timing.md)** | Delayed, periodic and coroutine tasks on the main thread, with automatic cancellation on round restart and plugin disable. Identical on every game version. |
 | **[Commands](docs/Commands.md)** | `[Command]` attribute commands for Remote Admin, server console and player console with permissions and aliases, and `Hooks.Register` for intercepting game commands. |
+| **[Scheduler (Timing)](docs/Timing.md)** | Delayed, periodic and coroutine tasks on the main thread, with automatic cancellation on round restart and plugin disable. Identical on every game version. |
+| **[Permissions](docs/Permissions.md)** | One permission system for plugin commands on every version, configured in `permissions.yml`. |
+| **[HUD (Hint Framework)](docs/Hud.md)** | Per-player HUD that combines hint elements from all plugins into the single hint the game can show. |
+| **[Version Support](docs/VersionSupport.md)** | Supported game versions, what each one lacks, and runtime checks with `GameVersion` and `VersionSupport`. |
 | **[In-Game Testing](docs/Testing.md)** | Instructions for testing plugins and patches in real servers, covering the `ExamplePlugin` test suite, verification matrices, and the `EVENTBLOCK` test command. |
-| **[API Reference](xref:LegacyLab.API.Events)** | Full .NET API reference documentation for the `LegacyLab.API` assembly, including wrappers, enums, events, and loader systems. |
+| **[API Reference](xref:LegacyLab.API.Features.Wrappers)** | Full .NET API reference for the `LegacyLab.API` assembly (generated from the `v14` build), including wrappers, enums, events, and the plugin loader. |
 
 ---
 

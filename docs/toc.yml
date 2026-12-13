@@ -1,10 +1,18 @@
+- name: Getting Started
+  href: GettingStarted.md
+- name: API Overview
+  href: ApiOverview.md
 - name: Events Reference
   href: Events.md
-- name: Version Support
-  href: VersionSupport.md
-- name: Scheduler (Timing)
-  href: Timing.md
 - name: Commands
   href: Commands.md
+- name: Scheduler (Timing)
+  href: Timing.md
+- name: Permissions
+  href: Permissions.md
+- name: HUD (Hint Framework)
+  href: Hud.md
+- name: Version Support
+  href: VersionSupport.md
 - name: In-Game Testing
   href: Testing.md
