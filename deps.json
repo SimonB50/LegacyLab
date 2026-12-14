@@ -46,9 +46,9 @@
     },
     "8": {
       "gameVersion": "8.0.1",
-      "app": 996560,
-      "depot": 996561,
-      "manifest": "6342771969830605814",
+      "app": 700330,
+      "depot": 700331,
+      "manifest": "8083032121875433812",
       "files": {
         "Assembly-CSharp-firstpass.dll": "91916e9549dc73a36c39e12c8cf049a1ad9317ec79574d84ffacb31af3ef9edd",
         "Assembly-CSharp.dll": "dfc4f66f28776e6ef07ecd8e992fb44822c8407c6881d4d40921104d577032c2",
