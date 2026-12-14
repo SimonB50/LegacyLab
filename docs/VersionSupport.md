@@ -25,6 +25,8 @@ Each build compiles against the game assemblies in `deps/v{N}` (fetched with `fe
 | **v13** (13.5.1) | `net48` | Mirror | `ServerRoles.GetColoredRoleString()` removal, `FirearmBasicMessagesHandler`, updated `Pickup.Position`/`Rotation` properties. |
 | **v14** (14.2.9) | `net48` | Mirror | LabApi replaces PluginAPI, wave-based respawns (`WaveManager`), firearm modules (`MagazineModule`, `ShotBacktrackData`), new Cassie, `ElevatorChamber.ServerInteract`. Built against 14.2.9; earlier 14.x builds are untested. |
 
+The Steam depots and manifests of these game builds, for downloading a matching client or server, are listed in [Game Builds](GameBuilds.md).
+
 > [!NOTE]
 > The [API reference](xref:LegacyLab.API.Features.Wrappers) on this site is generated from the `v14` build of `LegacyLab.API`. On other versions, check the supported versions noted on each member.
 

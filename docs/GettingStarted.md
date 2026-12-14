@@ -17,7 +17,7 @@ LegacyLab/global/dependencies/0Harmony.dll
 LegacyLab.Bootstrap.dll                       # only needed to patch another game build with the Patcher
 ```
 
-Copy `SCPSL_Data/Managed/Assembly-CSharp.dll` over the server's own (back up the original first) and the `LegacyLab` folder into `%AppData%` (Windows) or `~/.config` (Linux). The zip's assembly is built from one game release (see [Version Support](VersionSupport.md#game-versions)); for another minor release, patch the server's `Assembly-CSharp.dll` with `LegacyLab.Patcher-Win.exe` / `LegacyLab.Patcher-Linux` from the same release:
+Copy `SCPSL_Data/Managed/Assembly-CSharp.dll` over the server's own (back up the original first) and the `LegacyLab` folder into `%AppData%` (Windows) or `~/.config` (Linux). The zip's assembly is built from one game release (see [Game Builds](GameBuilds.md) for that release and how to download it); for another minor release, patch the server's `Assembly-CSharp.dll` with `LegacyLab.Patcher-Win.exe` / `LegacyLab.Patcher-Linux` from the same release:
 
 ```text
 LegacyLab.Patcher-Linux <server>/SCPSL_Data/Managed/Assembly-CSharp.dll LegacyLab.Bootstrap.dll Assembly-CSharp.dll

@@ -16,6 +16,7 @@
 | [Permissions](docs/Permissions.md) | `permissions.yml` groups and permission nodes for plugin commands. |
 | [HUD (Hint Framework)](docs/Hud.md) | Per-player HUD combining hint elements from all plugins. |
 | [Version Support](docs/VersionSupport.md) | Per-version notes, unsupported-feature behaviour, runtime version checks. |
+| [Game Builds](docs/GameBuilds.md) | Steam depots and manifests of the game build behind each version, for clients, servers and `deps/`. |
 | [In-Game Testing](docs/Testing.md) | ExamplePlugin test scenarios, commands and verification status. |
 
 The same pages, plus the generated API reference, are published at **https://simonb50.github.io/LegacyLab/** (built with [docfx](https://dotnet.github.io/docfx/), see [Documentation Site](#documentation-site)).
@@ -43,7 +44,7 @@ The same pages, plus the generated API reference, are published at **https://sim
 | `net472` | `v9`, `v10`, `v11` | Mirror |
 | `net48` | `v12`, `v13`, `v14` | Mirror |
 
-Each version compiles against the game assemblies in `deps/v{N}/` (not in the repository, see [Game Assemblies](#game-assemblies-deps)) and outputs to `bin/{Configuration}/v{N}/`. Per-version notes: [Version Support](docs/VersionSupport.md#game-versions).
+Each version compiles against the game assemblies in `deps/v{N}/` (not in the repository, see [Game Assemblies](#game-assemblies-deps)) and outputs to `bin/{Configuration}/v{N}/`. Per-version notes: [Version Support](docs/VersionSupport.md#game-versions). The exact game build of each version, with its Steam depot and manifest for downloading a matching client or server: [Game Builds](docs/GameBuilds.md).
 
 ---
 
@@ -51,7 +52,7 @@ Each version compiles against the game assemblies in `deps/v{N}/` (not in the re
 
 ### Game Assemblies (`deps/`)
 
-The game's own assemblies are not redistributable, so they are not in the repository. [`deps.json`](deps.json) lists, for every version, the Steam app, depot and manifest they come from and the SHA-256 of every DLL; [`fetch-deps.ps1`](fetch-deps.ps1) fills `deps/v{N}/` and checks every file against those hashes:
+The game's own assemblies are not redistributable, so they are not in the repository. [`deps.json`](deps.json) lists, for every version, the Steam app, depot and manifest they come from (also in [Game Builds](docs/GameBuilds.md#for-developers)) and the SHA-256 of every DLL; [`fetch-deps.ps1`](fetch-deps.ps1) fills `deps/v{N}/` and checks every file against those hashes:
 
 ```powershell
 # From your own game install (one version at a time; the game folder or its SCPSL_Data/Managed)
@@ -152,7 +153,7 @@ Download `LegacyLab-<version>-SCPSL-v<N>.zip` for your game version from [Releas
 | `SCPSL_Data/Managed/Assembly-CSharp.dll` | the server's `SCPSL_Data/Managed/` (back up the original first) |
 | `LegacyLab/` | `%AppData%` (Windows) or `~/.config` (Linux) |
 
-The patched `Assembly-CSharp.dll` is built from a specific game release (for example 14.2.9 for `v14`, see [Version Support](docs/VersionSupport.md#game-versions)). For another minor release, patch the server's own `Assembly-CSharp.dll` with the Patcher from the same release and the `LegacyLab.Bootstrap.dll` from the zip:
+The patched `Assembly-CSharp.dll` is built from a specific game release (for example 14.2.9 for `v14`, see [Game Builds](docs/GameBuilds.md)). For another minor release, patch the server's own `Assembly-CSharp.dll` with the Patcher from the same release and the `LegacyLab.Bootstrap.dll` from the zip:
 
 ```powershell
 .\LegacyLab.Patcher-Win.exe <server>\SCPSL_Data\Managed\Assembly-CSharp.dll LegacyLab.Bootstrap.dll Assembly-CSharp.dll
