@@ -10,7 +10,7 @@ Everything below lives in `LegacyLab.API.Features` (and `GameFeature` in `Legacy
 
 ## Game Versions
 
-Each build compiles against the reference assemblies in `deps/v{N}` and defines the `SERVER_IS_N` / `SERVER_GE_N` / `SERVER_LE_N` preprocessor symbols for that version.
+Each build compiles against the game assemblies in `deps/v{N}` (fetched with `fetch-deps.ps1`, listed in `deps.json`) and defines the `SERVER_IS_N` / `SERVER_GE_N` / `SERVER_LE_N` preprocessor symbols for that version.
 
 | Version | Target Framework | Networking | Key Version Notes |
 | :---: | :---: | :---: | :--- |

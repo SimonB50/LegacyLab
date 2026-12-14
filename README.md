@@ -43,11 +43,28 @@ The same pages, plus the generated API reference, are published at **https://sim
 | `net472` | `v9`, `v10`, `v11` | Mirror |
 | `net48` | `v12`, `v13`, `v14` | Mirror |
 
-Each version compiles against the reference assemblies in `deps/v{N}/` and outputs to `bin/{Configuration}/v{N}/`. Per-version notes: [Version Support](docs/VersionSupport.md#game-versions).
+Each version compiles against the game assemblies in `deps/v{N}/` (not in the repository, see [Game Assemblies](#game-assemblies-deps)) and outputs to `bin/{Configuration}/v{N}/`. Per-version notes: [Version Support](docs/VersionSupport.md#game-versions).
 
 ---
 
 ## Building
+
+### Game Assemblies (`deps/`)
+
+The game's own assemblies are not redistributable, so they are not in the repository. [`deps.json`](deps.json) lists, for every version, the Steam app, depot and manifest they come from and the SHA-256 of every DLL; [`fetch-deps.ps1`](fetch-deps.ps1) fills `deps/v{N}/` and checks every file against those hashes:
+
+```powershell
+# From your own game install (one version at a time; the game folder or its SCPSL_Data/Managed)
+.\fetch-deps.ps1 -Versions 14 -GamePath 'C:\SteamLibrary\steamapps\common\SCP Secret Laboratory Dedicated Server'
+
+# From Steam, every version (or -Versions 13,14)
+$env:STEAM_USERNAME = '...'; $env:STEAM_PASSWORD = '...'; $env:STEAM_SHARED_SECRET = '...'
+.\fetch-deps.ps1
+```
+
+Downloading from Steam uses [DepotDownloader](https://github.com/SteamRE/DepotDownloader) (fetched into `.tools/`, needs the .NET 9 runtime) and an account that has the game in its library and a mobile authenticator: `STEAM_SHARED_SECRET` is the authenticator's base64 `shared_secret`, from which the script generates Steam Guard codes. A version from a different patch release fails the hash check; `-NoVerify` copies it anyway.
+
+In GitHub Actions the [`Game assemblies`](.github/workflows/deps.yml) workflow does this once and keeps the result in the Actions cache (keyed on `deps.json`); the release and docs workflows restore it. It needs the repository secrets `STEAM_USERNAME`, `STEAM_PASSWORD` and `STEAM_SHARED_SECRET` for a dedicated CI account, and logs in to Steam only when `deps.json` changed or the cache entry expired (unused for 7 days).
 
 ### 1. All Supported Versions (`build.ps1`)
 

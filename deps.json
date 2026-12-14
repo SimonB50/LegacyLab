@@ -1,0 +1,149 @@
+{
+  "$comment": "Game assemblies for each supported SCP:SL version, fetched by fetch-deps.ps1. app/depot/manifest identify the Steam download (manifest as a string: the ids are 64-bit); files lists every DLL with its SHA-256.",
+  "depotDownloader": {
+    "version": "3.4.0",
+    "sha256": null
+  },
+  "versions": {
+    "5": {
+      "gameVersion": "5.1.1",
+      "app": 700330,
+      "depot": 700331,
+      "manifest": "7960107926416647076",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "3b3f2966696578f890e960a83cfb45e97490a172536585f8c74d5f47e5691c82",
+        "Assembly-CSharp.dll": "e8b6e25c98943db428eaafc474b67d34a226e830a3c025113274b78b83a63bf4",
+        "UnityEngine.CoreModule.dll": "2103b669844bf03a52c19aa3fb0ea16569566586ae4f4c105e7bfefd7272b965",
+        "UnityEngine.Networking.dll": "eb0254ac6a0eea4cf21a5502d78810f214a57ce75dd63bd24ce99102f3d33dbb",
+        "UnityEngine.dll": "7bd482e8494aaba675ade29527fa38a2d115d80286dea74d43c1f3faf7f81622"
+      }
+    },
+    "6": {
+      "gameVersion": "6.2.0",
+      "app": 700330,
+      "depot": 700331,
+      "manifest": "6705444165996262589",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "b377ff106e0c05e5273bb79030d11a9d33f66b3ada4ee553df6de4c34358acfc",
+        "Assembly-CSharp.dll": "594bd668b89711dab4957e81307a71e873916ab8266125c18ef9c56cab8acc3d",
+        "UnityEngine.CoreModule.dll": "1ee1091051f5dc8d23dd74507f4f71735a34f0c12b733f14d63d797d57dadf7a",
+        "UnityEngine.Networking.dll": "02ca14b93d3695ae2f965297bca918e8a7a042e5374619188679dfe84f0f1352",
+        "UnityEngine.dll": "5c5dd0ffe8c1c4a73db1d335a6e83b405226ca12264328453d7e2f6d68f61efe"
+      }
+    },
+    "7": {
+      "gameVersion": "7.4.0",
+      "app": 700330,
+      "depot": 700331,
+      "manifest": "5653396476121600928",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "ee10946baea1ee409c70f7f6f91aa4c50e5aec8bcc99268fa2738363310a0175",
+        "Assembly-CSharp.dll": "e3234bca358a4560f6ccbf1cd1ed0ac3a5a08e5c977fd1764ac08bceb7445cfe",
+        "UnityEngine.CoreModule.dll": "dada72419873dd40e27d32ccba1336e02e437eac909beb9fc33aac5d7a22ce92",
+        "UnityEngine.Networking.dll": "0f0d0a54356b93900dff92f1140870a114f4e5e423e7607577fc8ed0cf90481d",
+        "UnityEngine.dll": "0613defcbe1e30bfba003d1a18e06000d6606fe14958e89752ba4c74cc7dd673"
+      }
+    },
+    "8": {
+      "gameVersion": "8.0.1",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "6342771969830605814",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "91916e9549dc73a36c39e12c8cf049a1ad9317ec79574d84ffacb31af3ef9edd",
+        "Assembly-CSharp.dll": "dfc4f66f28776e6ef07ecd8e992fb44822c8407c6881d4d40921104d577032c2",
+        "UnityEngine.CoreModule.dll": "f65bec39f0d3e75bac559130775fc7c965bcb3af03e1b44bc59c004f72f8645f",
+        "UnityEngine.Networking.dll": "397375c562793e7b1f3e500ff0f94942a1c76513029266d43f2b133c241d46c3",
+        "UnityEngine.dll": "0613defcbe1e30bfba003d1a18e06000d6606fe14958e89752ba4c74cc7dd673"
+      }
+    },
+    "9": {
+      "gameVersion": "9.1.3",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "99388947414185048",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "b4b41259d139b35e2ac03bba14a2704e4b7dd4d1d66a576e955cf7b488e3afe2",
+        "Assembly-CSharp.dll": "8a80809269f0647732d7db172400ce4a59f16cb7df24610d0c61fb63a53db409",
+        "Mirror.dll": "08a9a6ba83abf61017a064a4da8d71ce252be374054c79a72b58106490274aa5",
+        "UnityEngine.CoreModule.dll": "2fb3cf304f37c32ee1e29d917d7e298c5d93751e52c4033f12194c494f10ddbf",
+        "UnityEngine.dll": "49f42ce3a4ddfbf51e7fee365084c6d1d743dd8d5ae9a8abbba64c4952f83256"
+      }
+    },
+    "10": {
+      "gameVersion": "10.2.2",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "1788586879501809405",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "852912c8583b828e848e9ea0cb8fb0748e39cf177ffab62d68e79ba0d00815a1",
+        "Assembly-CSharp.dll": "875d6690d6a08b1d2a677ce440714d83b57ab5d679cecb79327ec41688e973a6",
+        "Mirror.dll": "30572b6cd489ec2393556493c6757a3755cf1f753298409e9232d0896a08b52f",
+        "UnityEngine.CoreModule.dll": "0f3e71e4c335efb66b488a6e1a4412fdbadd37f570051ee4de7be34faf1e6d06",
+        "UnityEngine.dll": "78014c03a6dedc1ebe7f4699afc1a3662c3c05ce557910392ccec304d82497a8"
+      }
+    },
+    "11": {
+      "gameVersion": "11.2.1",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "2966125571119585131",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "bbedfed45b687c4af4dacc825fe8e1a27fdc81a22c6f2071d4de20389658e778",
+        "Assembly-CSharp.dll": "e65516fca1ef590e548ac1e869def102461f7bb68344dfc52dbeaedf0c7879a1",
+        "CommandSystem.Core.dll": "2f07cb5333cfdd6ed026e2976c26de1557f21bf6e5994504f188ab2afa82b939",
+        "Mirror.dll": "11baa4a933d8f33237b43e0dfbedf51fabe3361ef87c813a740d8b1fdb7a03be",
+        "UnityEngine.CoreModule.dll": "0f3e71e4c335efb66b488a6e1a4412fdbadd37f570051ee4de7be34faf1e6d06",
+        "UnityEngine.dll": "78014c03a6dedc1ebe7f4699afc1a3662c3c05ce557910392ccec304d82497a8"
+      }
+    },
+    "12": {
+      "gameVersion": "12.0.2",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "3445036804950868429",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "e257e746a6741667fbaed9ab00a431860d93332f83c4e3482054fd27dfdcaac1",
+        "Assembly-CSharp.dll": "71f3e4103e27b51d08c69fe762571d7d74a80ea59fbb7ee3f204287326dc3995",
+        "CommandSystem.Core.dll": "230f1efe94deaf05d44a5f692e696bbd7792e4d83073522a17311e6c27f489ae",
+        "Mirror.dll": "430969d12c559c34e0685bc416907e7c16e50ded54b4195af20f37f59718a96c",
+        "PluginAPI.dll": "09a0aa63532012febf69977107960e5b9cf10fe1f1090a21b591680c6165efb3",
+        "UnityEngine.CoreModule.dll": "0f3e71e4c335efb66b488a6e1a4412fdbadd37f570051ee4de7be34faf1e6d06",
+        "UnityEngine.dll": "78014c03a6dedc1ebe7f4699afc1a3662c3c05ce557910392ccec304d82497a8"
+      }
+    },
+    "13": {
+      "gameVersion": "13.5.1",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "7087927181256981069",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "fec4c04bbcac882c787d461ace2ddb4913e68cf9ec4c3e4f652a3d314157dab2",
+        "Assembly-CSharp.dll": "a725d1bc4f642643a0c37a4155fe02301c3b69c7136ddacf2bbbe4a9f18c07ea",
+        "CommandSystem.Core.dll": "5e2f6f803935f454f9b0f2543431bf5a18e8c16ae79b5218526882b866296d2d",
+        "Mirror.dll": "c55c78eea97d363a4828801d511f4dd1001cb56687b49422e5cfb03865603e39",
+        "PluginAPI.dll": "25cc50b390300f5275ae5a60523ce463e36db77e87008eaf9eee11b4c3a3cb3a",
+        "Pooling.dll": "76bf7f74d893c335f077a59d7f6f39cfa72d864eb6d86c5b9314c5d6a1112da1",
+        "UnityEngine.CoreModule.dll": "d2decad3bc49100a5fa3d595accf7d73bb849c457e100bd326108709588dd706",
+        "UnityEngine.dll": "a96057e5dd87d4809abfb0ab973008ef29a88cf1304378424b127e6c787c7c0a"
+      }
+    },
+    "14": {
+      "gameVersion": "14.2.9",
+      "app": 996560,
+      "depot": 996561,
+      "manifest": "4793666700579664613",
+      "files": {
+        "Assembly-CSharp-firstpass.dll": "67bf73e81a8c0b69d615b51c0e3f6c3b52791ea53ceadc3ae7a0a2fe6118faf8",
+        "Assembly-CSharp.dll": "e098a8dda09d6ce12c5d145b8cdfc6b50c4163463fed8e12100ea0512897d6c2",
+        "CommandSystem.Core.dll": "a208474656119cec431f977516a4b7d64d861347fe0265d731118121b785278e",
+        "LabApi.dll": "87e0ed61ac027bdf0cf4f03bb06c73e7f15a82763571f05bdc2f6960eadb5696",
+        "Mirror.dll": "4d56a0b90e0659397efb818f5ef0cea698d63a275571610dd40ce8b031bb4e69",
+        "NorthwoodLib.dll": "0672cdae67f0ccc1af0b7cb60914c46fe4a067ed9b42a70dc5f4fd16e2df7bce",
+        "Pooling.dll": "018ac2b5a25ca2b0db71902a2aa115fd8993be66709118db92a80a168ccf5c03",
+        "UnityEngine.CoreModule.dll": "4daefe9737c4bc32350957490bb47eb13dddf3b47b7fae8dfd0fded9ddf24832",
+        "UnityEngine.dll": "2b50add050fd9287ed6cea220e4d4068f865a9fca04fc6c4bdbd54f97ec09304"
+      }
+    }
+  }
+}

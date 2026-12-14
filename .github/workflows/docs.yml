@@ -14,7 +14,9 @@ on:
       - Directory.Build.props
       - Directory.Build.targets
       - stylecop.json
-      - deps/v14/**
+      - deps.json
+      - fetch-deps.ps1
+      - .github/workflows/deps.yml
       - .github/workflows/docs.yml
   workflow_dispatch:
 
@@ -37,11 +39,24 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
+  deps:
+    uses: ./.github/workflows/deps.yml
+    secrets: inherit
+
   build:
+    needs: deps
     # Windows has the .NET Framework 4.8 targeting pack that LegacyLab.API (net48 for v12-v14) builds against.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+
+      # Game assemblies from the cache filled by the deps job (deps.yml).
+      - uses: actions/cache/restore@v6
+        with:
+          path: deps
+          key: game-deps-${{ hashFiles('deps.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
 
       - uses: actions/setup-dotnet@v6
         with:

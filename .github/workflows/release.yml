@@ -60,8 +60,14 @@ jobs:
 
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  build:
+  # Logs in to Steam only when the game assemblies are not cached yet, so after the version check.
+  deps:
     needs: prepare
+    uses: ./.github/workflows/deps.yml
+    secrets: inherit
+
+  build:
+    needs: [prepare, deps]
     # Windows, like the docs workflow: the game versions target .NET Framework (net35, net472, net48).
     runs-on: windows-latest
     strategy:
@@ -70,6 +76,14 @@ jobs:
         game: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v7
+
+      # Game assemblies from the cache filled by the deps job (deps.yml).
+      - uses: actions/cache/restore@v6
+        with:
+          path: deps
+          key: game-deps-${{ hashFiles('deps.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
 
       # .NET 9: the Bootstrap build runs LegacyLab.Patcher (net9.0) to patch Assembly-CSharp.dll.
       - uses: actions/setup-dotnet@v6
@@ -142,6 +156,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
+
+      # The smoke test patches deps/v14/Assembly-CSharp.dll.
+      - uses: actions/cache/restore@v6
+        with:
+          path: deps
+          key: game-deps-${{ hashFiles('deps.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
 
       - name: Smoke test the Linux Patcher
         run: |

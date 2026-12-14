@@ -340,7 +340,7 @@ foreach ($version in $Versions)
 
     if (-not (Test-Path -LiteralPath $referenceAssembly))
     {
-        Write-Host "  Missing reference assembly: $referenceAssembly" -ForegroundColor Red
+        Write-Host "  Missing reference assembly: $referenceAssembly (run .\fetch-deps.ps1 -Versions $version)" -ForegroundColor Red
         $results.Add([pscustomobject]@{
             Version   = $version
             API       = 'SKIP'

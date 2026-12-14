@@ -31,7 +31,7 @@
     <TargetFramework Condition="'$(MajorVersion)' == '12' Or '$(MajorVersion)' == '13' Or '$(MajorVersion)' == '14'">net48</TargetFramework>
   </PropertyGroup>
 
-  <!-- Supported versions, used by build.ps1 for version discovery. Keep in sync with deps\v*. -->
+  <!-- Supported versions, used by build.ps1 for version discovery. Keep in sync with deps.json. -->
   <PropertyGroup>
     <SupportedGameVersions>5;6;7;8;9;10;11;12;13;14</SupportedGameVersions>
   </PropertyGroup>

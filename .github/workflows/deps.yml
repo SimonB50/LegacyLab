@@ -1,0 +1,60 @@
+name: Game assemblies
+
+# Makes the game assemblies (deps/v*) available to the other workflows. They are not in the repository:
+# fetch-deps.ps1 downloads them from Steam and this job saves them to the Actions cache, keyed on deps.json.
+# Steam is only contacted when that cache entry is missing, and then only from this one job, so the
+# account logs in once per run. Callers restore the cache with the same key (see release.yml).
+#
+# The game files go to the cache only, never to an artifact: artifacts of a public repository can be
+# downloaded by anyone.
+#
+# Secrets (a Steam account with SCP: Secret Laboratory in its library and a mobile authenticator):
+#   STEAM_USERNAME, STEAM_PASSWORD, STEAM_SHARED_SECRET (the authenticator's base64 shared_secret)
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: deps
+          key: game-deps-${{ hashFiles('deps.json') }}
+          # Saved on Linux, restored by the Windows build jobs too.
+          enableCrossOsArchive: true
+          lookup-only: true
+
+      # DepotDownloader targets .NET 9.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Fetch from Steam
+        shell: pwsh
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
+          STEAM_SHARED_SECRET: ${{ secrets.STEAM_SHARED_SECRET }}
+        run: ./fetch-deps.ps1
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: deps
+          key: game-deps-${{ hashFiles('deps.json') }}
+          enableCrossOsArchive: true
